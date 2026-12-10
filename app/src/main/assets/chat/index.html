@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src https: http: data:; media-src https:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="vendor/styles.css"><link rel="stylesheet" href="host.css">
+<title>群聊消息</title></head><body>
+<main id="viewport" aria-label="群聊消息"><button id="older" class="fh-page" type="button">加载更早消息</button><div id="messages" class="cm-list" role="log" aria-live="polite"></div><button id="newer" class="fh-page" type="button" hidden>查看更新消息</button><div id="tail"></div></main>
+<button id="bottom" type="button" hidden aria-label="回到最新消息">↓ 最新消息</button>
+<script type="module" src="renderer.js"></script>
+</body></html>

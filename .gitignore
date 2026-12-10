@@ -16,3 +16,4 @@ keystore/
 dist/
 app/src/main/jniLibs/
 rust/forhappy-net/target/
+node_modules/

@@ -27,6 +27,10 @@ class RequestSchedulerInterceptor(
 
     companion object {
         private const val MAX_REDIRECTS = 5
+
+        internal fun canFallbackAfterIo(request: Request): Boolean =
+            request.method in setOf("GET", "HEAD", "OPTIONS") &&
+                request.body?.isOneShot() != true && request.body?.isDuplex() != true
     }
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -78,8 +82,8 @@ class RequestSchedulerInterceptor(
             val response = try {
                 chain.proceed(wireRequest)
             } catch (ioe: IOException) {
-                // If loopback gateway failed unexpectedly on initial contact, retry direct once
-                if (shouldRouteViaRust) {
+                // An IOException does not prove the upstream failed to execute a write.
+                if (shouldRouteViaRust && canFallbackAfterIo(preparedOrig)) {
                     chain.proceed(preparedOrig)
                 } else {
                     throw ioe

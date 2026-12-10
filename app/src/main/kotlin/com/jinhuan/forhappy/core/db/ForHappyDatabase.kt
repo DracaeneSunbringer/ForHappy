@@ -19,9 +19,10 @@ import kotlinx.serialization.encodeToString
  * - Cached chat messages and offline inflight message queue
  * - Web asset cache index (`asset_cache_meta`)
  */
-class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
+class ForHappyDatabase(context: Context, name: String = DB_NAME) : SQLiteOpenHelper(context, name, null, DB_VERSION) {
 
     companion object {
+        fun chatDatabaseName(accountId: Long?): String = "forhappy-chat-${accountId?.takeIf { it > 0L } ?: 0L}.db"
         private const val DB_NAME = "forhappy.db"
         private const val DB_VERSION = 3
 

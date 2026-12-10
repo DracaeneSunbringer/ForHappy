@@ -189,13 +189,45 @@ fun ForHappyShell(
     onTogglePrivacyShield: (Boolean) -> Unit,
     onChangeIconAlias: (AppIconAlias) -> Unit,
 ) {
+    val chatController by app.chatControllers.collectAsState()
+    androidx.compose.runtime.key(chatController) {
+        AccountForHappyShell(
+            app, chatController, themeMode, uiStyle, accentConfig, privacyConfig,
+            bossKeyActive, privacyShieldEnabled, activeIconAlias, incomingIntents,
+            onChangeTheme, onChangeUiStyle, onChangeAccentConfig, onChangeDisguise,
+            onUpdatePrivacyConfig, onSetBossKeyActive, onTogglePrivacyShield, onChangeIconAlias,
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun AccountForHappyShell(
+    app: ForHappyApp,
+    chatController: com.jinhuan.forhappy.core.chat.ChatSessionController,
+    themeMode: AppThemeMode,
+    uiStyle: AppUiStyle = AppUiStyle.MODERN,
+    accentConfig: AccentColorConfig = AccentColorConfig(),
+    privacyConfig: PrivacyStealthConfig,
+    bossKeyActive: Boolean,
+    privacyShieldEnabled: Boolean,
+    activeIconAlias: AppIconAlias,
+    incomingIntents: Flow<Intent> = emptyFlow(),
+    onChangeTheme: (AppThemeMode) -> Unit,
+    onChangeUiStyle: (AppUiStyle) -> Unit = {},
+    onChangeAccentConfig: (AccentColorConfig) -> Unit = {},
+    onChangeDisguise: (AppDisguiseMode) -> Unit,
+    onUpdatePrivacyConfig: (PrivacyStealthConfig) -> Unit,
+    onSetBossKeyActive: (Boolean) -> Unit,
+    onTogglePrivacyShield: (Boolean) -> Unit,
+    onChangeIconAlias: (AppIconAlias) -> Unit,
+) {
     val palette = LocalForHappyPalette.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val api = app.apiClient
-    val chatController = app.chatController
 
     var activeTab by remember { mutableStateOf("wall") } // "wall" | "messages" | "discover" | "me"
     var me by remember { mutableStateOf(api.loadCachedMeBlocking()) }

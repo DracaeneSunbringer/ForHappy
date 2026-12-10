@@ -8,6 +8,9 @@ import com.jinhuan.forhappy.core.network.cookie.PersistentCookieJar
 import com.jinhuan.forhappy.core.network.rust.RustNetManager
 import com.jinhuan.forhappy.core.seen.SeenTracker
 import com.jinhuan.forhappy.core.update.AppUpdateController
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Application root container owning the SQLite store, CookieJar, Rust ECH+H2+EdgePin engine,
@@ -22,8 +25,9 @@ class ForHappyApp : Application() {
         private set
     lateinit var apiClient: ForHappyApiClient
         private set
-    lateinit var chatController: ChatSessionController
-        private set
+    private lateinit var _chatControllers: MutableStateFlow<ChatSessionController>
+    val chatControllers: StateFlow<ChatSessionController> get() = _chatControllers.asStateFlow()
+    private var chatAccountId: Long? = null
     lateinit var updateController: AppUpdateController
         private set
     lateinit var seenTracker: SeenTracker
@@ -49,8 +53,25 @@ class ForHappyApp : Application() {
                 tracker.bindUserBlocking(cachedMe.id)
             }
         }
-        chatController = ChatSessionController(
-            db = db,
+        chatAccountId = apiClient.loadCachedMeBlocking()?.id
+        _chatControllers = MutableStateFlow(createChatController(chatAccountId))
+        apiClient.onAccountChanged = ::bindChatAccount
+    }
+
+    @Synchronized
+    private fun bindChatAccount(accountId: Long?) {
+        if (chatAccountId == accountId) return
+        _chatControllers.value.close()
+        chatAccountId = accountId
+        _chatControllers.value = createChatController(accountId)
+    }
+
+    private fun createChatController(accountId: Long?): ChatSessionController =
+        ChatSessionController(
+            // Never attribute the old, unscoped chat cache to a newly logged-in account.
+            // Keep it intact; all new message caches, drafts and cursors are account-owned.
+            db = ForHappyDatabase(this, ForHappyDatabase.chatDatabaseName(accountId)),
+            settingsDb = db,
             fetchGroupsFn = { apiClient.fetchChatGroups() },
             fetchMessagesFn = { gid, afterId, sinceSec, beforeId ->
                 apiClient.fetchChatMessages(gid, afterId, sinceSec, beforeId)
@@ -67,7 +88,6 @@ class ForHappyApp : Application() {
             fetchDmThreadsFn = { apiClient.fetchDmThreads() },
             fetchGroupsEnvelopeFn = { apiClient.fetchChatGroupsEnvelope() },
         )
-    }
 
     override fun onTerminate() {
         rustNetManager.stop()

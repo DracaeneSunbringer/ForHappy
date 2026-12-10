@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import java.util.concurrent.Executors
@@ -62,6 +64,7 @@ class RustNetManager(
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lifecycleMutex = Mutex()
     private val proxyExec = Executors.newSingleThreadExecutor()
 
     private val _status = MutableStateFlow(RustNetStatus())
@@ -95,8 +98,12 @@ class RustNetManager(
         }
     }
 
+    private fun launchEngineTask(block: suspend () -> Unit) = scope.launch {
+        lifecycleMutex.withLock { block() }
+    }
+
     fun start() {
-        scope.launch {
+        launchEngineTask {
             val savedState = db.getKv(KV_SELECT_STATE).orEmpty()
             val savedNodes = db.getKv(KV_CUSTOM_NODES)?.let { raw ->
                 runCatching { ForHappyJson.decodeFromString<List<CustomEdgeNode>>(raw) }.getOrNull()
@@ -121,46 +128,44 @@ class RustNetManager(
                     phase = "fallback_okhttp",
                     lastError = "Rust JNI 库未加载 (${RustNetBridge.loadError ?: "unknown"})，已降级标准网络",
                 )
-                return@launch
+                return@launchEngineTask
             }
 
-            val ackRaw = runCatching {
-                RustNetBridge.nativeStart(ForHappyJson.encodeToString(cfg))
-            }.getOrElse { """{"ok":false,"error":"${it.message}"}""" }
-
-            val ack = runCatching { ForHappyJson.decodeFromString<StartAck>(ackRaw) }
-                .getOrDefault(StartAck(ok = false, error = ackRaw))
-
-            if (ack.ok && ack.port > 0) {
-                gatewayPort = ack.port
-                applyWebViewProxy(ack.port)
-                refreshStatusNow()
-                startStatusLoop()
-                registerConnectivityObserver()
-            } else {
-                gatewayPort = 0
-                _status.value = RustNetStatus(
-                    running = false,
-                    phase = "failed",
-                    lastError = ack.error ?: "Rust gateway failed to start",
-                )
-            }
+            startEngine(cfg)
         }
     }
 
     fun stop() {
-        statusPollJob?.cancel()
         gatewayPort = 0
-        if (RustNetBridge.libraryLoaded) {
-            runCatching { RustNetBridge.nativeStop() }
+        launchEngineTask {
+            statusPollJob?.cancel()
+            gatewayPort = 0
+            clearWebViewProxy()
+            if (RustNetBridge.libraryLoaded) runCatching { RustNetBridge.nativeStop() }
+            _status.value = RustNetStatus(running = false, phase = "stopped")
         }
-        clearWebViewProxy()
+    }
+
+    private fun startEngine(cfg: RustNetConfig) {
+        val ack = runCatching {
+            ForHappyJson.decodeFromString<StartAck>(RustNetBridge.nativeStart(ForHappyJson.encodeToString(cfg)))
+        }.getOrElse { StartAck(false, error = it.message ?: "Rust gateway failed to start") }
+        if (ack.ok && ack.port > 0) {
+            gatewayPort = ack.port
+            applyWebViewProxy(ack.port)
+            startStatusLoop()
+            registerConnectivityObserver()
+        } else {
+            gatewayPort = 0
+            clearWebViewProxy()
+            _status.value = RustNetStatus(running = false, phase = "failed", lastError = ack.error)
+        }
     }
 
     fun onForegroundChanged(foreground: Boolean) {
         appInForeground = foreground
         if (foreground && RustNetBridge.libraryLoaded) {
-            scope.launch {
+            launchEngineTask {
                 runCatching { RustNetBridge.nativeOnAppResumed() }
                 refreshStatusNow()
             }
@@ -169,7 +174,7 @@ class RustNetManager(
 
     fun triggerReselect() {
         if (!RustNetBridge.libraryLoaded) return
-        scope.launch {
+        launchEngineTask {
             runCatching { RustNetBridge.nativeReselect() }
             refreshStatusNow()
         }
@@ -180,7 +185,7 @@ class RustNetManager(
         echEnabled: Boolean? = null,
         customNodes: List<CustomEdgeNode>? = null,
     ) {
-        scope.launch {
+        launchEngineTask {
             val cur = _config.value
             val next = cur.copy(
                 ipv6Mode = ipv6Mode ?: cur.ipv6Mode,
@@ -194,17 +199,15 @@ class RustNetManager(
             db.putKv(KV_CUSTOM_NODES, ForHappyJson.encodeToString(next.customNodes))
             _config.value = next
 
-            // Restart Rust engine cleanly with updated ECH / IPv6 / custom node config
+            // Publish unavailability before stopping the listener. No stale port survives failure.
+            statusPollJob?.cancel()
+            gatewayPort = 0
+            clearWebViewProxy()
             if (RustNetBridge.libraryLoaded) {
                 runCatching { RustNetBridge.nativeStop() }
-                val ackRaw = runCatching { RustNetBridge.nativeStart(ForHappyJson.encodeToString(next)) }.getOrNull()
-                val ack = ackRaw?.let { runCatching { ForHappyJson.decodeFromString<StartAck>(it) }.getOrNull() }
-                if (ack?.ok == true && ack.port > 0) {
-                    gatewayPort = ack.port
-                    applyWebViewProxy(ack.port)
-                    refreshStatusNow()
-                }
+                startEngine(next)
             }
+
         }
     }
 
@@ -212,7 +215,7 @@ class RustNetManager(
         statusPollJob?.cancel()
         statusPollJob = scope.launch {
             while (isActive) {
-                refreshStatusNow()
+                lifecycleMutex.withLock { refreshStatusNow() }
                 delay(if (appInForeground) 1_500L else 12_000L)
             }
         }
@@ -222,8 +225,10 @@ class RustNetManager(
         if (!RustNetBridge.libraryLoaded) return
         val raw = runCatching { RustNetBridge.nativeGetStatusJson() }.getOrNull() ?: return
         val parsed = runCatching { ForHappyJson.decodeFromString<RustNetStatus>(raw) }.getOrNull() ?: return
-        if (parsed.port > 0) {
-            gatewayPort = parsed.port
+        val nextPort = if (parsed.running && parsed.port > 0) parsed.port else 0
+        if (nextPort != gatewayPort) {
+            gatewayPort = nextPort
+            if (nextPort > 0) applyWebViewProxy(nextPort) else clearWebViewProxy()
         }
         _status.value = parsed
         val ss = parsed.selectStateJson
@@ -238,7 +243,7 @@ class RustNetManager(
         val sig = computeNetworkSignature()
         if (sig == _config.value.networkSig) return
         _config.value = _config.value.copy(networkSig = sig)
-        scope.launch {
+        launchEngineTask {
             runCatching { RustNetBridge.nativeOnNetworkChanged(sig) }
             refreshStatusNow()
         }

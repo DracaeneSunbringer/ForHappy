@@ -1,0 +1,1 @@
+{"private":true,"type":"module","scripts":{"vendor":"node vendor.mjs"},"devDependencies":{"acorn":"8.15.0","postcss":"8.5.32"}}

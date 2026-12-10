@@ -1,6 +1,7 @@
 package com.jinhuan.forhappy.core.network.api
 
 import android.content.Context
+import com.jinhuan.forhappy.core.network.awaitUse
 import android.os.Build
 import coil3.ImageLoader
 import coil3.disk.DiskCache
@@ -163,6 +164,10 @@ class ForHappyApiClient(
     val rustNetManager: RustNetManager,
     val cookieJar: PersistentCookieJar,
 ) {
+    @Volatile
+    var onAccountChanged: ((Long?) -> Unit)? = null
+    private val authRevision = java.util.concurrent.atomic.AtomicLong()
+    private val authStateLock = Any()
     companion object {
         const val ORIGIN = "https://52dmeme.com"
         private const val KV_MODULES_CACHE = "dynamic.topbar_modules"
@@ -194,6 +199,7 @@ class ForHappyApiClient(
     }
 
     val okHttpClient: OkHttpClient = OkHttpClient.Builder()
+        .retryOnConnectionFailure(false)
         .followRedirects(false)
         .followSslRedirects(false)
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -274,15 +280,18 @@ class ForHappyApiClient(
             .header("Cache-Control", "no-store")
             .build()
         try {
-            okHttpClient.newCall(req).execute().use { resp ->
+            val result = okHttpClient.newCall(req).awaitUse { resp ->
                 val retryAfter = resp.header("Retry-After")?.trim()?.toLongOrNull()
                 val bodyStr = resp.body?.string().orEmpty()
-                runCatching {
-                    val obj = ForHappyJson.parseToJsonElement(bodyStr).jsonObject
-                    obj["now"]?.jsonPrimitive?.doubleOrNull?.let { ServerClock.calibrateFromServerSec(it) }
-                }
                 PetCoexistenceCoordinator.RawHttpResult(resp.code, bodyStr, retryAfter)
             }
+            runCatching {
+                val obj = ForHappyJson.parseToJsonElement(result.body).jsonObject
+                obj["now"]?.jsonPrimitive?.doubleOrNull?.let { ServerClock.calibrateFromServerSec(it) }
+            }
+            result
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             PetCoexistenceCoordinator.RawHttpResult(0, "", null)
         }
@@ -416,15 +425,28 @@ class ForHappyApiClient(
     }
 
     suspend fun fetchMe(): MeUser? {
+        val revision = authRevision.get()
         val res = executeRawJson("GET", "/api/me")
-        if (res.code !in 200..299) return null
-        val parsed = runCatching { ForHappyJson.decodeFromString<MeResponse>(res.body) }.getOrNull()
-        if (parsed != null) {
-            parsed.now?.let { ServerClock.calibrateFromServerSec(it) }
-            BadgeAndCosmeticRegistry.updateFromMeResponse(parsed)
-            runCatching { db.putKv(KV_COSMETICS_ME_CATALOG, res.body) }
+        return withContext(Dispatchers.IO) {
+            synchronized(authStateLock) {
+                // Check and publish together: logout cannot interleave with a suspended DB write.
+                if (revision != authRevision.get()) return@synchronized null
+                if (res.code == 401) {
+                    authRevision.incrementAndGet()
+                    db.putKvBlocking(KV_COSMETICS_ME_CATALOG, "")
+                    onAccountChanged?.invoke(null)
+                }
+                if (res.code !in 200..299) return@synchronized null
+                val parsed = runCatching { ForHappyJson.decodeFromString<MeResponse>(res.body) }.getOrNull()
+                if (parsed != null) {
+                    parsed.now?.let { ServerClock.calibrateFromServerSec(it) }
+                    BadgeAndCosmeticRegistry.updateFromMeResponse(parsed)
+                    db.putKvBlocking(KV_COSMETICS_ME_CATALOG, res.body)
+                    onAccountChanged?.invoke(parsed.user?.id)
+                }
+                parsed?.user
+            }
         }
-        return parsed?.user
     }
 
     suspend fun fetchCommunitySkinsCatalog(): Boolean {
@@ -443,7 +465,14 @@ class ForHappyApiClient(
         }.toString()
         val res = executeRawJson("POST", "/api/auth/password-login", body)
         if (res.code in 200..299) {
-            CookieSyncBridge.pushJarToWebView(cookieJar)
+            withContext(Dispatchers.IO) {
+                synchronized(authStateLock) {
+                    authRevision.incrementAndGet()
+                    db.putKvBlocking(KV_COSMETICS_ME_CATALOG, "")
+                    CookieSyncBridge.pushJarToWebView(cookieJar)
+                    onAccountChanged?.invoke(null)
+                }
+            }
             return Result.success(Unit)
         }
         val errMsg = runCatching {
@@ -453,10 +482,18 @@ class ForHappyApiClient(
     }
 
     suspend fun logout() {
+        synchronized(authStateLock) { authRevision.incrementAndGet() }
         runCatching { executeRawJson("POST", "/api/auth/logout", "{}") }
-        runCatching { db.putKv(KV_COSMETICS_ME_CATALOG, "") }
-        cookieJar.clearAll()
-        CookieSyncBridge.clearWebViewCookies()
+        withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
+            synchronized(authStateLock) {
+                db.putKvBlocking(KV_COSMETICS_ME_CATALOG, "")
+                cookieJar.clearAll()
+                CookieSyncBridge.clearWebViewCookies()
+                // Also invalidate /me requests that began while logout was in flight.
+                authRevision.incrementAndGet()
+                onAccountChanged?.invoke(null)
+            }
+        }
     }
 
     suspend fun recordSiteVisit(): JsonObject? {

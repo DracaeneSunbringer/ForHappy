@@ -1,0 +1,207 @@
+{
+  "repository": "https://github.com/kourou25/jinhuan",
+  "revision": "a36cd6f197a3c8507e84296b80a4aa8b19a4f564",
+  "appSha256": "f5c3acbf2dd8119dfd47142cf04cc7cf7bad25930886f9575e5edaeae6ca856a",
+  "sources": [
+    {
+      "file": "dekaranger-sync.js",
+      "sha256": "611200cc7869d3515b1e25e02cabccd9c93833819f63f9a5f1eaa0eaa6b04380"
+    },
+    {
+      "file": "community-skins.js",
+      "sha256": "25c41ce992b29f127a7f65f4c244aee8d9c31a4bbeedd6aee31267436fe5aa3c"
+    },
+    {
+      "file": "title-collection.js",
+      "sha256": "1277b7e3745f4ec7f7eb1347f90287f73f01101fd5487ea8c0f9b11ceefdc461"
+    },
+    {
+      "file": "chat-scroll-anchor.js",
+      "sha256": "8203e851be178f381c16f0e4d3a8ac1a694e685976b92bba4cb7b719214a54ae"
+    },
+    {
+      "file": "resource-memory.js",
+      "sha256": "21686e90bc7118f113a414d01e9a6526af35c080ec25e01cb16f76a7df56b627"
+    },
+    {
+      "file": "owner52.js",
+      "sha256": "f57a57bf6fbec8f54d9d0b002157f0722aea7ba75da91f041237f1488f1b6768"
+    },
+    {
+      "file": "shiguang-runtime.js",
+      "sha256": "92aa79bf55419c30b063e3f60f6b2b3a67b7fde06d2c665623a37f8fa83600f6"
+    },
+    {
+      "file": "shiguang-host.js",
+      "sha256": "d3f87fedc90cbaf4e1daa91a4c312f66e6c3463d45d461727bf08c48b17cacd3"
+    },
+    {
+      "file": "title-bubble-bursts.js",
+      "sha256": "3dab66830c6d86aba63ec999b60ce5498c66bf34a4e48265e234999569d67730"
+    },
+    {
+      "file": "oldfarmer-details.js",
+      "sha256": "5a636c53357e7782ca0f08d7b3951d702d17ee735fc0dc636509635e07722e03"
+    },
+    {
+      "file": "title-bubble-details.js",
+      "sha256": "bd913d04087aa86558706f12f3de270ddb96cbbaad96b5fc0a30f34b42d7f9e4"
+    },
+    {
+      "file": "title-visuals.js",
+      "sha256": "bf0bf54214dcf6d7686655e08caca33d02f3c38a358bb87199f82750a6fee4ff"
+    },
+    {
+      "file": "title-symbols.js",
+      "sha256": "fceb9ffcd2ae4ad2560dceb7fb588e5fc04b3fa3b5eacae042f3b22a0b365a30"
+    },
+    {
+      "file": "growth-v5.js",
+      "sha256": "0a4425e020e1f90696558541f77b80688751dd7df8127141137bdb9426c645bf"
+    },
+    {
+      "file": "badge-art.js",
+      "sha256": "84d258981f9fd486dc5e18fb825a1cbc2c585cf032b4e89bc50e10e8341f8662"
+    },
+    {
+      "file": "personal-catalog.js",
+      "sha256": "724fe965c4e7a16b9c18451e3cf325884d9279ce3483037305624b150374fb84"
+    },
+    {
+      "file": "personal-v2-catalog.js",
+      "sha256": "dd5ac4a0f705e1f245678c8f744dea6f5a858f37027810d446f0a3b76e323c87"
+    },
+    {
+      "file": "bubble-visibility.js",
+      "sha256": "bcd79316fecfc2c03ad5844eb60b07c1eed4e654c9d754d33ecef8cd75347719"
+    },
+    {
+      "file": "avatar-view.js",
+      "sha256": "3574699f95bc74f421b650a31568ff11eded7f9d1385f3f96072a20b1119070f"
+    },
+    {
+      "file": "style.css",
+      "sha256": "694074a235d80c27f31d09b2a7dc44906b9ce61e3c4af6afc52ebd1dd781f740"
+    },
+    {
+      "file": "skin.css",
+      "sha256": "a90266557c793c7bc1e9e9313f75699670a6bcfcda34f67d8b9e7e6d4e542852"
+    },
+    {
+      "file": "site-themes.css",
+      "sha256": "1e95e40897acf8ea13c1d7d5ef9c092e95df7eabcda9ee3cf7f9e765c1d4f25e"
+    },
+    {
+      "file": "dcoin.css",
+      "sha256": "c3b3b0a6e34810a7f8bd56754873014adc60ca4e3c9fbf9c13221099f480d309"
+    },
+    {
+      "file": "chat.css",
+      "sha256": "4c0d1936aed573cddc496b6e953f78b5a8e2cd06a97c4c88605ff167e02f3cd4"
+    },
+    {
+      "file": "chat-abyss.css",
+      "sha256": "5460c5c6a11893c25d38f3b45c6417cf828ca01d75fbc0d80a2d3a90419b86b0"
+    },
+    {
+      "file": "official-titles.css",
+      "sha256": "07861b3536d15c25f729768974c70cf412b5474d03c46b452a637fae3ccd2186"
+    },
+    {
+      "file": "bubble-options.css",
+      "sha256": "2165201353a98c9724b56af91f37c77e5d772b7746061cbd4abe89d6942ca8d4"
+    },
+    {
+      "file": "title-raffle.css",
+      "sha256": "f7df9aff184c89b26b2dccee606296305f7f7a4efa46ff0614402bf2cd63bcc8"
+    },
+    {
+      "file": "linuxdo.css",
+      "sha256": "b3e5ae89604d050eea0caf38fe32a92fc4c1000add1df3247bd171c98aec2d79"
+    },
+    {
+      "file": "collection.css",
+      "sha256": "fceae60bebd21daf360e7a8bbbba4f7efcfa0952cd02f9e96e3f0171f14536d4"
+    },
+    {
+      "file": "personal-palettes.css",
+      "sha256": "c386e50600477f5604807ee1d6d8e45d7d59506e1fdd3380024304467cef68cf"
+    },
+    {
+      "file": "personal.css",
+      "sha256": "56d1a92f19777f5aa856f709c75025a958d9bc7974a417c14bdb24fa37e128be"
+    },
+    {
+      "file": "title-layout.css",
+      "sha256": "ea0e4aebea43e40573ab1a18c9d0d7e1352f0a50272bd391678f10514ac4fd7b"
+    },
+    {
+      "file": "personal-v2.css",
+      "sha256": "17335ae17572c4da3047a087010c5d15e5f7187ad23f329a2bd3ab9140716c69"
+    },
+    {
+      "file": "personal-v2-art.css",
+      "sha256": "3e148a69160a4b6c281b8b82d64b008dc55a05dc4fc4f15180d410c346620cf5"
+    },
+    {
+      "file": "title-v5-palettes.css",
+      "sha256": "7c9790d4a80d6e546d03a5ed3399dba1e2418342130d265593528c35a92ced0c"
+    },
+    {
+      "file": "title-v5.css",
+      "sha256": "59fe2c8ab7d36eb3c633de8053dfd108c795a5d60b2dd4cce24cb6f62c9d31ea"
+    },
+    {
+      "file": "title-restored.css",
+      "sha256": "cc00f444c99abde03be5eeec3aef51147f306a7c084908e7504f39b7add3a1fd"
+    },
+    {
+      "file": "title-anime-palettes.css",
+      "sha256": "d928d5a3ddac5b47bd08d1badc64d09c36ebf4d77eb3470db9f09d21d2bc22de"
+    },
+    {
+      "file": "title-bubble-art.css",
+      "sha256": "06fe1b8ad3f8ddec09a611282e9efde901c8c78294a66b2afb6926efadc9ccd7"
+    },
+    {
+      "file": "title-anime.css",
+      "sha256": "22f4d8c52038324cf44c08b4ffe2e1a6a330f0c6904d0f576c4559d0713c92ed"
+    },
+    {
+      "file": "title-growth.css",
+      "sha256": "815640bf54f446172c9d5f6f9259150a85e81cf1eba755503abbcb727d4cf0e4"
+    },
+    {
+      "file": "resource-honor.css",
+      "sha256": "03318b62cbf289efa51761a07b0d42708a47ee0ca2b7c48aca9ea472243f08c8"
+    },
+    {
+      "file": "farm-memorial.css",
+      "sha256": "2d8808ed3b4472b3d6da40ad0d344da7bce13c117f53323949d453e13dcb8047"
+    },
+    {
+      "file": "chat-media-scale.css",
+      "sha256": "8617e174a7f29601cb4d1c480572b4322428d0905c0abeac278ae36ff1f7c7a8"
+    },
+    {
+      "file": "shiguang-host.css",
+      "sha256": "48538e49f3a689f1c503a7aa4409e332be0f88213e8fda6af49103eecc8d3320"
+    },
+    {
+      "file": "novel-excerpt.css",
+      "sha256": "7ece0683d4fe4866d2e79bcdd7f2e2758abb8acd6847a0b2e50f3a68b4cd1d3f"
+    },
+    {
+      "file": "community-skins.css",
+      "sha256": "340a7284c6560e3b5ae1846e23e40b324dc3f885d8650e3a2643b7d8ed4047f4"
+    },
+    {
+      "file": "community-hub.css",
+      "sha256": "81602720ba6e02bc1b816b8c9fdf01540adf9605ef8333bd8acea6174291a1ae"
+    },
+    {
+      "file": "owner52.css",
+      "sha256": "8e5efe0ce9260fde6fd7db70ae2b3760e753674b8559317f7bd408f3bdac4994"
+    }
+  ]
+}

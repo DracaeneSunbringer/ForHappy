@@ -316,6 +316,13 @@ fun ChatScreen(
     val scope = rememberCoroutineScope()
     val state by controller.uiState.collectAsState()
     val cosmeticCatalogRev by BadgeAndCosmeticRegistry.catalogRevision.collectAsState()
+    val webChatSupported = remember { supportsChatWebView() }
+    var webChatFailed by remember { mutableStateOf(false) }
+    val useWebChat = webChatSupported && !webChatFailed && disguiseMode == AppDisguiseMode.NONE
+    var webAtBottom by remember(state.activeGroupId) { mutableStateOf(false) }
+    var webRenderedId by remember(state.activeGroupId) { mutableStateOf(0L) }
+    var webCommandSequence by remember { mutableIntStateOf(0) }
+    var webCommandMessageId by remember { mutableStateOf(0L) }
     val isImeVisible = WindowInsets.isImeVisible
     val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
@@ -461,10 +468,10 @@ fun ChatScreen(
         }
     }
 
-    val isNearBottom by remember {
+    val isNearBottom by remember(useWebChat) {
         derivedStateOf {
             val total = listState.layoutInfo.totalItemsCount
-            total == 0 || listState.firstVisibleItemIndex <= 2
+            if (useWebChat) webAtBottom else total == 0 || listState.firstVisibleItemIndex <= 2
         }
     }
 
@@ -623,6 +630,7 @@ fun ChatScreen(
         }
     }
 
+    val appInForeground by com.jinhuan.forhappy.core.network.scheduler.BackgroundGate.isForeground.collectAsState()
     // Lifecycle & polling
     DisposableEffect(Unit) {
         controller.startPolling()
@@ -634,6 +642,10 @@ fun ChatScreen(
     }
 
     LaunchedEffect(
+        appInForeground,
+        useWebChat,
+        state.activeGroupId,
+        webRenderedId,
         activePane,
         isNearBottom,
         fullscreenImg,
@@ -649,7 +661,7 @@ fun ChatScreen(
         boostComposerMsg,
         repliesSheetMsgId,
     ) {
-        val foregroundBottom = activePane == "group" &&
+        val foregroundBottom = appInForeground && activePane == "group" &&
             isNearBottom &&
             fullscreenImg == null &&
             fullscreenVideoPair == null &&
@@ -663,10 +675,13 @@ fun ChatScreen(
             actionSheetMsg == null &&
             boostComposerMsg == null &&
             repliesSheetMsgId == null
-        controller.isChatForegroundAtBottom = foregroundBottom
+        // Web acknowledgements come only after the rendered viewport confirms the tail.
+        controller.isChatForegroundAtBottom = foregroundBottom && !useWebChat
         if (foregroundBottom && state.messages.isNotEmpty()) {
             pendingNewCount = 0
-            controller.acknowledgeGroupRead(state.activeGroupId)
+            if (!useWebChat || webRenderedId > 0L) {
+                controller.acknowledgeGroupRead(state.activeGroupId, if (useWebChat) webRenderedId else 0L)
+            }
         }
     }
 
@@ -739,6 +754,7 @@ fun ChatScreen(
     val newestServerId = remember(state.messages) { state.messages.lastOrNull { it.id > 0L }?.id ?: 0L }
     val localMsgCount = remember(state.messages) { state.messages.count { it.id <= 0L } }
     LaunchedEffect(newestServerId, localMsgCount, activePane, state.scrollPolicy) {
+        if (useWebChat) return@LaunchedEffect
         if (activePane != "group" || state.messages.isEmpty() || state.isLoadingHistory) return@LaunchedEffect
         val sentOwn = localMsgCount > lastObservedLocalCount
         val arrivedNew = newestServerId > lastObservedTailId && lastObservedTailId > 0L
@@ -822,6 +838,9 @@ fun ChatScreen(
         if (localIdx >= 0) {
             historyMsgs = null
             highlightedMsgId = targetId
+
+            webCommandMessageId = targetId
+            webCommandSequence++
             val revIdx = (state.messages.size - 1 - localIdx).coerceAtLeast(0)
             scope.launch { listState.animateScrollToItem(revIdx) }
             return
@@ -833,6 +852,9 @@ fun ChatScreen(
                 historyHasOlder = resp.more
                 historyHasNewer = resp.moreAfter
                 highlightedMsgId = targetId
+
+                webCommandMessageId = targetId
+                webCommandSequence++
                 val idxInHist = resp.items.indexOfFirst { it.id == targetId }
                 if (idxInHist >= 0) {
                     val lazyIdx = (if (resp.more) 1 else 0) + idxInHist
@@ -1801,7 +1823,95 @@ fun ChatScreen(
                         },
                 ) {
                     // History `around` Overlay vs Live `reverseLayout = true` Stream
-                    if (activeHistory != null) {
+                    if (useWebChat) {
+                        androidx.compose.runtime.key(palette.isDark) {
+                            ChatWebView(
+                                api = api,
+                                messages = activeHistory ?: state.messages,
+                                me = me,
+                                groupId = state.activeGroupId,
+                                history = activeHistory != null,
+                                dark = palette.isDark,
+                                foreground = appInForeground && actionSheetMsg == null && fullscreenImg == null && fullscreenVideoPair == null,
+                                clean = state.cleanDecoMode,
+                                preferences = cleanDecoConfig,
+                                blurAll = stealth.blurAllEnabled,
+                                hasOlder = if (activeHistory != null) historyHasOlder else state.hasMoreOlder,
+                                hasNewer = activeHistory != null && historyHasNewer,
+                                loading = if (activeHistory != null) historyLoadingOlder else state.isLoadingHistory,
+                                scrollPolicy = state.scrollPolicy,
+                                catalogRevision = cosmeticCatalogRev.toLong(),
+                                commandSequence = webCommandSequence,
+                                commandMessageId = webCommandMessageId,
+                                topPadding = listTopPad.value,
+                                bottomPadding = listBottomPad.value,
+                                modifier = Modifier.fillMaxSize(),
+                                onEvent = { event ->
+                                    val kind = event["type"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                                    val id = event["id"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
+                                    val eventKey = event["key"]?.jsonPrimitive?.contentOrNull
+                                    val msg = (activeHistory ?: state.messages).firstOrNull {
+                                        (id > 0 && it.id == id) || (eventKey != null && eventKey == "l:${it.localId}")
+                                    }
+                                    val url = event["url"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                                    when (kind) {
+                                        "viewport" -> {
+                                            webAtBottom = event["bottom"]?.jsonPrimitive?.contentOrNull == "true"
+                                            val rendered = event["lastId"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
+                                            webRenderedId = rendered.takeIf { value -> state.messages.any { it.id == value } } ?: 0L
+                                        }
+                                        "older", "newer" -> {
+                                            if (activeHistory == null) controller.requestLoadOlderHistory(state.activeGroupId)
+                                            else if (!historyLoadingOlder) scope.launch {
+                                                historyLoadingOlder = true
+                                                try {
+                                                    val snapshot = historyMsgs.orEmpty()
+                                                    val edge = if (kind == "older") snapshot.firstOrNull()?.id else snapshot.lastOrNull()?.id
+                                                    if (edge != null) {
+                                                        val page = api.fetchChatMessagesAround(state.activeGroupId, edge)
+                                                        if (page != null) {
+                                                            val added = page.items.filter { if (kind == "older") it.id < edge else it.id > edge }
+                                                            if (historyMsgs != null) historyMsgs = (snapshot + added).distinctBy { it.id }.sortedBy { it.id }
+                                                            if (kind == "older") historyHasOlder = page.more && added.isNotEmpty()
+                                                            else historyHasNewer = page.moreAfter && added.isNotEmpty()
+                                                        }
+                                                    }
+                                                } finally { historyLoadingOlder = false }
+                                            }
+                                        }
+                                        "jump" -> jumpToMessage(id)
+                                        "reply" -> if (msg != null) { controller.setReplyTarget(msg); historyMsgs = null }
+                                        "menu" -> if (msg != null) actionSheetMsg = msg
+                                        "boost" -> if (msg != null) { if (me == null) onRequireLogin() else boostComposerMsg = msg }
+                                        "reaction" -> if (msg != null) {
+                                            val emoji = event["emoji"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                                            if (me == null) onRequireLogin() else scope.launch { controller.toggleReaction(msg.id, emoji) }
+                                        }
+                                        "retry" -> msg?.localId?.let { lid -> scope.launch { controller.retryFailedMessage(lid) } }
+                                        "replies" -> if (msg != null) repliesSheetMsgId = msg.id
+                                        "avatar" -> if (msg != null) selectedMemberProfile = GroupMemberItem(
+                                            id = msg.effectiveUserId, username = msg.resolvedUsername,
+                                            name = msg.displayAuthor, avatar = msg.resolvedAvatar,
+                                            title = msg.resolvedTitle, deco = msg.user?.deco,
+                                        )
+                                        "redpack" -> if (msg != null) {
+                                            val meta = msg.parseRedpackMeta()
+                                            if (meta?.isGuessGame == true) { guessInitialMid = msg.id; showGuessSheet = true }
+                                            else { redpackFallbackMeta = meta; redpackSenderName = msg.displayAuthor; redpackDialogMsgId = msg.id }
+                                        }
+                                        "image" -> if (url.startsWith("https://") || url.startsWith("http://")) fullscreenImg = url
+                                        "video" -> if (url.startsWith("https://") || url.startsWith("http://")) {
+                                            fullscreenVideoPair = event["poster"]?.jsonPrimitive?.contentOrNull.orEmpty() to url
+                                        }
+                                        "link" -> if (url.startsWith("https://") || url.startsWith("http://")) onOpenUrl(url)
+                                        "post" -> if (id > 0L) inlinePostMemeId = id
+                                        "tag" -> event["tag"]?.jsonPrimitive?.contentOrNull?.let(onNavigateToTag)
+                                        "error" -> { webChatFailed = true; chatStatusBanner = "群聊显示加载失败，已切换兼容显示" }
+                                    }
+                                },
+                            )
+                        }
+                    } else if (activeHistory != null) {
                         val histAtTop by remember {
                             derivedStateOf { historyListState.firstVisibleItemIndex <= 1 }
                         }
