@@ -83,6 +83,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -234,6 +235,17 @@ fun MemeDetailModal(
     // Inline feedback toast (likes breakdown / copy / errors)
     var statusBanner by remember { mutableStateOf<String?>(null) }
     var liking by remember(memeId) { mutableStateOf(false) }
+    var loadError by remember(memeId) { mutableStateOf<String?>(null) }
+    var retryNonce by remember(memeId) { mutableIntStateOf(0) }
+    var stickerError by remember(memeId) { mutableStateOf<String?>(null) }
+
+    fun syncCommentCount(nextCount: Int) {
+        val cur = item ?: return
+        val safeCount = nextCount.coerceAtLeast(0)
+        val updated = cur.copy(comments = safeCount, commentCount = safeCount)
+        item = updated
+        onStateUpdated(updated)
+    }
 
     LaunchedEffect(statusBanner) {
         if (statusBanner != null) {
@@ -242,8 +254,9 @@ fun MemeDetailModal(
         }
     }
 
-    LaunchedEffect(memeId, bossKeyActive) {
+    LaunchedEffect(memeId, bossKeyActive, retryNonce) {
         entered = true
+        loadError = null
         if (item == null) loading = true
         if (!bossKeyActive) {
             if (seenTracker != null) {
@@ -256,25 +269,48 @@ fun MemeDetailModal(
                 launch { runCatching { api.recordMemeViews(listOf(memeId)) } }
             }
         }
-        val detailDef = async { api.fetchMemeDetail(memeId) }
+        val detailDef = async { api.fetchMemeDetailResult(memeId) }
         val commentsDef = async { api.fetchMemeComments(memeId) }
-        val detail = detailDef.await()
+        val detailResult = detailDef.await()
         val fetchedComments = commentsDef.await()
-        val resolved = detail?.resolvedMeme
-        if (!bossKeyActive && seenTracker != null && resolved != null) {
-            seenTracker.markSeen(
-                memeId = memeId,
-                existingSeenAt = resolved.seenAt,
-                memeDay = resolved.resolvedDay,
-            )
-        }
-        if (resolved != null) {
-            item = resolved
-            if (resolved.puzzle != null) {
-                puzzleExpanded = !resolved.puzzle.solved
-            }
-        }
-        comments = if (fetchedComments.isNotEmpty()) fetchedComments else detail?.comments.orEmpty()
+        detailResult.fold(
+            onSuccess = { detail ->
+                val resolved = detail.resolvedMeme
+                if (resolved != null) {
+                    if (!bossKeyActive && seenTracker != null) {
+                        seenTracker.markSeen(
+                            memeId = memeId,
+                            existingSeenAt = resolved.seenAt,
+                            memeDay = resolved.resolvedDay,
+                        )
+                    }
+                    item = resolved
+                    loadError = null
+                    if (resolved.puzzle != null) {
+                        puzzleExpanded = !resolved.puzzle.solved
+                    }
+                    comments = if (fetchedComments.isNotEmpty()) fetchedComments else detail.comments
+                } else {
+                    val errMsg = "未找到该帖子或已被删除"
+                    if (item == null) {
+                        loadError = errMsg
+                    } else {
+                        statusBanner = errMsg
+                    }
+                }
+            },
+            onFailure = { err ->
+                val errMsg = err.message?.takeIf { it.isNotBlank() } ?: "加载详情失败，请重试"
+                if (item == null) {
+                    loadError = errMsg
+                } else {
+                    statusBanner = errMsg
+                    if (fetchedComments.isNotEmpty()) {
+                        comments = fetchedComments
+                    }
+                }
+            },
+        )
         loading = false
     }
 
@@ -429,6 +465,36 @@ fun MemeDetailModal(
                     if (loading) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(color = palette.primary)
+                        }
+                    } else if (item == null) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 24.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Text(
+                                    text = loadError ?: "加载详情失败，请重试",
+                                    color = palette.danger,
+                                    fontSize = 14.sp,
+                                )
+                                Button(
+                                    onClick = { retryNonce += 1 },
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors =
+                                        ButtonDefaults.buttonColors(
+                                            containerColor = palette.primary,
+                                            contentColor = palette.onPrimary,
+                                        ),
+                                ) {
+                                    Text("重试", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                }
+                            }
                         }
                     } else {
                         val m = item
@@ -763,10 +829,15 @@ fun MemeDetailModal(
                                                                     onRequireLogin()
                                                                 } else {
                                                                     scope.launch {
-                                                                        api.reactToMeme(m.id, rx.emoji)?.let { updated ->
-                                                                            item = updated
-                                                                            onStateUpdated(updated)
-                                                                        }
+                                                                        api.reactToMemeResult(m.id, rx.emoji).fold(
+                                                                            onSuccess = { updated ->
+                                                                                item = updated
+                                                                                onStateUpdated(updated)
+                                                                            },
+                                                                            onFailure = { err ->
+                                                                                statusBanner = err.message?.takeIf { it.isNotBlank() } ?: "贴纸回应失败"
+                                                                            },
+                                                                        )
                                                                     }
                                                                 }
                                                             },
@@ -1162,13 +1233,21 @@ fun MemeDetailModal(
                                                             postingComment = true
                                                             scope.launch {
                                                                 api.postMemeCommentFull(memeId, txt, rtId).fold(
-                                                                    onSuccess = {
+                                                                    onSuccess = { created ->
                                                                         commentDraft = ""
                                                                         commentReplyTarget = null
                                                                         showCommentStickers = false
                                                                         showMentionSuggestions = false
                                                                         commentEditing = false
-                                                                        comments = api.fetchMemeComments(memeId)
+                                                                        val refreshed = api.fetchMemeComments(memeId)
+                                                                        val nextComments =
+                                                                            when {
+                                                                                refreshed.isNotEmpty() -> refreshed
+                                                                                created != null -> (comments + created).distinctBy { it.id }
+                                                                                else -> comments
+                                                                            }
+                                                                        comments = nextComments
+                                                                        syncCommentCount(nextComments.size)
                                                                     },
                                                                     onFailure = { statusBanner = it.message ?: "评论发送失败" },
                                                                 )
@@ -1289,7 +1368,10 @@ fun MemeDetailModal(
 
     if (showStickerSheet && m != null) {
         ModalBottomSheet(
-            onDismissRequest = { showStickerSheet = false },
+            onDismissRequest = {
+                stickerError = null
+                showStickerSheet = false
+            },
             containerColor = palette.bg,
         ) {
             Column(
@@ -1301,6 +1383,9 @@ fun MemeDetailModal(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text("贴纸回应", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                stickerError?.let { errMsg ->
+                    Text(text = errMsg, color = palette.danger, fontSize = 12.sp)
+                }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1314,11 +1399,19 @@ fun MemeDetailModal(
                             imageLoader = api.imageLoader,
                             onClick = {
                                 scope.launch {
-                                    api.reactToMeme(m.id, key)?.let { updated ->
-                                        item = updated
-                                        onStateUpdated(updated)
-                                    }
-                                    showStickerSheet = false
+                                    stickerError = null
+                                    api.reactToMemeResult(m.id, key).fold(
+                                        onSuccess = { updated ->
+                                            item = updated
+                                            onStateUpdated(updated)
+                                            showStickerSheet = false
+                                        },
+                                        onFailure = { err ->
+                                            val msg = err.message?.takeIf { it.isNotBlank() } ?: "贴纸回应失败"
+                                            stickerError = msg
+                                            statusBanner = msg
+                                        },
+                                    )
                                 }
                             },
                         )
@@ -1332,11 +1425,19 @@ fun MemeDetailModal(
                         onSelectTab = { activeStickerTab = it },
                         onSelectSticker = { emoKey, _, _ ->
                             scope.launch {
-                                api.reactToMeme(m.id, emoKey)?.let { updated ->
-                                    item = updated
-                                    onStateUpdated(updated)
-                                }
-                                showStickerSheet = false
+                                stickerError = null
+                                api.reactToMemeResult(m.id, emoKey).fold(
+                                    onSuccess = { updated ->
+                                        item = updated
+                                        onStateUpdated(updated)
+                                        showStickerSheet = false
+                                    },
+                                    onFailure = { err ->
+                                        val msg = err.message?.takeIf { it.isNotBlank() } ?: "贴纸回应失败"
+                                        stickerError = msg
+                                        statusBanner = msg
+                                    },
+                                )
                             }
                         },
                     )
@@ -1435,10 +1536,17 @@ fun MemeDetailModal(
                                 val cid = target.id
                                 commentActionTarget = null
                                 scope.launch {
-                                    if (api.deleteComment(cid)) {
-                                        comments = comments.filterNot { it.id == cid }
-                                        statusBanner = "已删除评论"
-                                    }
+                                    api.deleteCommentResult(cid).fold(
+                                        onSuccess = {
+                                            val nextComments = comments.filterNot { it.id == cid }
+                                            comments = nextComments
+                                            syncCommentCount(nextComments.size)
+                                            statusBanner = "已删除评论"
+                                        },
+                                        onFailure = { err ->
+                                            statusBanner = err.message?.takeIf { it.isNotBlank() } ?: "删除评论失败"
+                                        },
+                                    )
                                 }
                             },
                         ) { Text("删除", color = palette.danger) }

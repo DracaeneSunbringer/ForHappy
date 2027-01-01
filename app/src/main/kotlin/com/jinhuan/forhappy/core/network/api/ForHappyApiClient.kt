@@ -873,11 +873,35 @@ class ForHappyApiClient(
         return recordMemeVisits(visits)
     }
 
-    suspend fun fetchMemeDetail(id: Long): MemeDetailResponse? {
-        val res = executeRawJson("GET", "/api/memes/$id")
-        if (res.code !in 200..299) return null
-        return runCatching { ForHappyJson.decodeFromString<MemeDetailResponse>(res.body) }.getOrNull()
+    private fun extractApiError(
+        res: PetCoexistenceCoordinator.RawHttpResult,
+        fallback: String,
+    ): String {
+        if (res.code == 0) return "网络异常，请检查连接后重试"
+        val serverErr =
+            runCatching {
+                ForHappyJson
+                    .parseToJsonElement(res.body)
+                    .jsonObject["error"]
+                    ?.jsonPrimitive
+                    ?.contentOrNull
+            }.getOrNull()?.takeIf { it.isNotBlank() }
+        return serverErr ?: "$fallback (HTTP ${res.code})"
     }
+
+    suspend fun fetchMemeDetailResult(id: Long): Result<MemeDetailResponse> {
+        val res = executeRawJson("GET", "/api/memes/$id")
+        if (res.code !in 200..299) {
+            return Result.failure(IllegalStateException(extractApiError(res, "加载详情失败")))
+        }
+        val parsed =
+            runCatching { ForHappyJson.decodeFromString<MemeDetailResponse>(res.body) }.getOrElse {
+                return Result.failure(IllegalStateException("详情数据解析失败", it))
+            }
+        return Result.success(parsed)
+    }
+
+    suspend fun fetchMemeDetail(id: Long): MemeDetailResponse? = fetchMemeDetailResult(id).getOrNull()
 
     suspend fun fetchMemeComments(memeId: Long): List<MemeComment> {
         val res = executeRawJson("GET", "/api/memes/$memeId/comments")
@@ -893,17 +917,32 @@ class ForHappyApiClient(
         return if (res.code in 200..299) runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull() else null
     }
 
+    suspend fun reactToMemeResult(
+        memeId: Long,
+        emoji: String,
+    ): Result<MemeItem> {
+        val payload = buildJsonObject { put("emoji", JsonPrimitive(emoji)) }
+        val res = executeRawJson("POST", "/api/memes/$memeId/reactions", ForHappyJson.encodeToString(payload))
+        if (res.code !in 200..299) {
+            return Result.failure(IllegalStateException(extractApiError(res, "贴纸回应失败")))
+        }
+        val obj =
+            runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull()
+                ?: return Result.failure(IllegalStateException("贴纸回应数据解析失败"))
+        val itemEl =
+            obj["item"] ?: obj["meme"]
+                ?: return Result.failure(IllegalStateException("贴纸回应数据解析失败"))
+        val parsed =
+            runCatching { ForHappyJson.decodeFromJsonElement(MemeItem.serializer(), itemEl) }.getOrElse {
+                return Result.failure(IllegalStateException("贴纸回应数据解析失败", it))
+            }
+        return Result.success(parsed)
+    }
+
     suspend fun reactToMeme(
         memeId: Long,
         emoji: String,
-    ): MemeItem? {
-        val payload = buildJsonObject { put("emoji", JsonPrimitive(emoji)) }
-        val res = executeRawJson("POST", "/api/memes/$memeId/reactions", ForHappyJson.encodeToString(payload))
-        if (res.code !in 200..299) return null
-        val obj = runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull() ?: return null
-        val itemEl = obj["item"] ?: obj["meme"] ?: return null
-        return runCatching { ForHappyJson.decodeFromJsonElement(MemeItem.serializer(), itemEl) }.getOrNull()
-    }
+    ): MemeItem? = reactToMemeResult(memeId = memeId, emoji = emoji).getOrNull()
 
     suspend fun putMemeQuickReply(
         memeId: Long,
@@ -980,37 +1019,74 @@ class ForHappyApiClient(
         }
     }
 
-    suspend fun deleteComment(commentId: Long): Boolean {
+    suspend fun deleteCommentResult(commentId: Long): Result<Unit> {
         val res = executeRawJson("DELETE", "/api/comments/$commentId", "{}")
-        return res.code in 200..299
+        return if (res.code in 200..299) {
+            Result.success(Unit)
+        } else {
+            Result.failure(IllegalStateException(extractApiError(res, "删除评论失败")))
+        }
+    }
+
+    suspend fun deleteComment(commentId: Long): Boolean = deleteCommentResult(commentId).isSuccess
+
+    suspend fun toggleMemeFolderFavResult(
+        memeId: Long,
+        folderId: Long,
+    ): Result<MemeItem> {
+        val res = executeRawJson("POST", "/api/memes/$memeId/fav", """{"folder_id":$folderId}""")
+        if (res.code !in 200..299) {
+            return Result.failure(IllegalStateException(extractApiError(res, "收藏操作失败")))
+        }
+        val obj =
+            runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull()
+                ?: return Result.failure(IllegalStateException("收藏数据解析失败"))
+        val itemEl =
+            obj["item"] ?: obj["meme"]
+                ?: return Result.failure(IllegalStateException("收藏数据解析失败"))
+        val parsed =
+            runCatching { ForHappyJson.decodeFromJsonElement(MemeItem.serializer(), itemEl) }.getOrElse {
+                return Result.failure(IllegalStateException("收藏数据解析失败", it))
+            }
+        return Result.success(parsed)
     }
 
     suspend fun toggleMemeFolderFav(
         memeId: Long,
         folderId: Long,
-    ): MemeItem? {
-        val res = executeRawJson("POST", "/api/memes/$memeId/fav", """{"folder_id":$folderId}""")
-        if (res.code !in 200..299) return null
-        val obj = runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull() ?: return null
-        val itemEl = obj["item"] ?: obj["meme"] ?: return null
-        return runCatching { ForHappyJson.decodeFromJsonElement(MemeItem.serializer(), itemEl) }.getOrNull()
-    }
+    ): MemeItem? = toggleMemeFolderFavResult(memeId = memeId, folderId = folderId).getOrNull()
 
-    suspend fun clearMemeFav(memeId: Long): MemeItem? {
+    suspend fun clearMemeFavResult(memeId: Long): Result<MemeItem> {
         val res = executeRawJson("DELETE", "/api/memes/$memeId/fav", "{}")
-        if (res.code !in 200..299) return null
-        val obj = runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull() ?: return null
-        val itemEl = obj["item"] ?: obj["meme"] ?: return null
-        return runCatching { ForHappyJson.decodeFromJsonElement(MemeItem.serializer(), itemEl) }.getOrNull()
+        if (res.code !in 200..299) {
+            return Result.failure(IllegalStateException(extractApiError(res, "取消收藏失败")))
+        }
+        val obj =
+            runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull()
+                ?: return Result.failure(IllegalStateException("取消收藏数据解析失败"))
+        val itemEl =
+            obj["item"] ?: obj["meme"]
+                ?: return Result.failure(IllegalStateException("取消收藏数据解析失败"))
+        val parsed =
+            runCatching { ForHappyJson.decodeFromJsonElement(MemeItem.serializer(), itemEl) }.getOrElse {
+                return Result.failure(IllegalStateException("取消收藏数据解析失败", it))
+            }
+        return Result.success(parsed)
     }
 
-    suspend fun createFolder(name: String): Pair<Long?, List<FolderItem>> {
+    suspend fun clearMemeFav(memeId: Long): MemeItem? = clearMemeFavResult(memeId).getOrNull()
+
+    suspend fun createFolderResult(name: String): Result<Pair<Long?, List<FolderItem>>> {
         val clean = name.trim()
-        if (clean.isBlank()) return null to emptyList()
+        if (clean.isBlank()) return Result.failure(IllegalArgumentException("收藏夹名称不能为空"))
         val payload = buildJsonObject { put("name", JsonPrimitive(clean)) }
         val res = executeRawJson("POST", "/api/folders", ForHappyJson.encodeToString(payload))
-        if (res.code !in 200..299) return null to emptyList()
-        val obj = runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull() ?: return null to emptyList()
+        if (res.code !in 200..299) {
+            return Result.failure(IllegalStateException(extractApiError(res, "创建收藏夹失败")))
+        }
+        val obj =
+            runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull()
+                ?: return Result.failure(IllegalStateException("收藏夹数据解析失败"))
         val newId = obj["id"]?.jsonPrimitive?.longOrNull
         val arr = obj["folders"]
         val folders =
@@ -1020,8 +1096,10 @@ class ForHappyApiClient(
             } else {
                 emptyList()
             }
-        return newId to folders
+        return Result.success(newId to folders)
     }
+
+    suspend fun createFolder(name: String): Pair<Long?, List<FolderItem>> = createFolderResult(name).getOrDefault(null to emptyList())
 
     suspend fun fetchMemeWhoReacted(memeId: Long): WhoReactedResponse {
         val res = executeRawJson("GET", "/api/memes/$memeId/who")
@@ -1409,10 +1487,10 @@ class ForHappyApiClient(
             .getOrDefault(emptyList())
     }
 
-    suspend fun fetchAuthors(
+    suspend fun fetchAuthorsResult(
         query: String = "",
         nsfwModeParam: String? = null,
-    ): List<AuthorOption> {
+    ): Result<List<AuthorOption>> {
         val qs =
             buildList {
                 if (nsfwModeParam != null) add("nsfw=${enc(nsfwModeParam)}")
@@ -1420,12 +1498,26 @@ class ForHappyApiClient(
             }.joinToString("&")
         val path = if (qs.isNotEmpty()) "/api/authors?$qs" else "/api/authors"
         val res = executeRawJson("GET", path)
-        if (res.code !in 200..299) return emptyList()
-        val obj = runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull() ?: return emptyList()
-        val arr = obj["authors"] ?: obj["items"] ?: return emptyList()
-        return runCatching { ForHappyJson.decodeFromJsonElement(ListSerializer(AuthorOption.serializer()), arr) }
-            .getOrDefault(emptyList())
+        if (res.code !in 200..299) {
+            return Result.failure(IllegalStateException(extractApiError(res, "加载发图人失败")))
+        }
+        val obj =
+            runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull()
+                ?: return Result.failure(IllegalStateException("数据解析失败"))
+        val arr =
+            obj["authors"] ?: obj["items"]
+                ?: return Result.failure(IllegalStateException("数据解析失败"))
+        val authors =
+            runCatching { ForHappyJson.decodeFromJsonElement(ListSerializer(AuthorOption.serializer()), arr) }.getOrElse {
+                return Result.failure(IllegalStateException("数据解析失败", it))
+            }
+        return Result.success(authors)
     }
+
+    suspend fun fetchAuthors(
+        query: String = "",
+        nsfwModeParam: String? = null,
+    ): List<AuthorOption> = fetchAuthorsResult(query = query, nsfwModeParam = nsfwModeParam).getOrDefault(emptyList())
 
     suspend fun fetchSeriesList(
         nsfwModeParam: String? = null,
@@ -2360,13 +2452,13 @@ class ForHappyApiClient(
         }
     }
 
-    suspend fun fetchMeItems(
+    suspend fun fetchMeItemsResult(
         tab: String, // "fav" | "like" | "reply" | "comment" | "post" | "seen"
         page: Int = 1,
         query: String = "",
         sort: String = "new", // "new" | "old"
         folderId: Long? = null,
-    ): MeItemsResponse {
+    ): Result<MeItemsResponse> {
         val qs =
             buildList {
                 add("tab=${enc(tab)}")
@@ -2376,9 +2468,30 @@ class ForHappyApiClient(
                 if (folderId != null && folderId > 0L) add("folder=$folderId")
             }.joinToString("&")
         val res = executeRawJson("GET", "/api/me/items?$qs")
-        if (res.code !in 200..299) return MeItemsResponse()
-        return runCatching { ForHappyJson.decodeFromString<MeItemsResponse>(res.body) }.getOrDefault(MeItemsResponse())
+        if (res.code !in 200..299) {
+            return Result.failure(IllegalStateException(extractApiError(res, "加载失败")))
+        }
+        val parsed =
+            runCatching { ForHappyJson.decodeFromString<MeItemsResponse>(res.body) }.getOrElse {
+                return Result.failure(IllegalStateException("数据解析失败", it))
+            }
+        return Result.success(parsed)
     }
+
+    suspend fun fetchMeItems(
+        tab: String, // "fav" | "like" | "reply" | "comment" | "post" | "seen"
+        page: Int = 1,
+        query: String = "",
+        sort: String = "new", // "new" | "old"
+        folderId: Long? = null,
+    ): MeItemsResponse =
+        fetchMeItemsResult(
+            tab = tab,
+            page = page,
+            query = query,
+            sort = sort,
+            folderId = folderId,
+        ).getOrDefault(MeItemsResponse())
 
     suspend fun updateMeProfile(
         nick: String?,
@@ -2453,22 +2566,41 @@ class ForHappyApiClient(
             .getOrDefault(emptyList())
     }
 
+    suspend fun renameFolderResult(
+        folderId: Long,
+        newName: String,
+    ): Result<List<FolderItem>?> {
+        val clean = newName.trim()
+        if (clean.isBlank()) return Result.failure(IllegalArgumentException("收藏夹名称不能为空"))
+        val payload = buildJsonObject { put("name", JsonPrimitive(clean)) }
+        val res = executeRawJson("PATCH", "/api/folders/$folderId", ForHappyJson.encodeToString(payload))
+        if (res.code !in 200..299) {
+            return Result.failure(IllegalStateException(extractApiError(res, "重命名收藏夹失败")))
+        }
+        val obj = runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull()
+        val arr = obj?.get("folders")
+        val folders =
+            arr?.let {
+                runCatching { ForHappyJson.decodeFromJsonElement(ListSerializer(FolderItem.serializer()), it) }.getOrNull()
+            }
+        return Result.success(folders)
+    }
+
     suspend fun renameFolder(
         folderId: Long,
         newName: String,
-    ): List<FolderItem>? {
-        val payload = buildJsonObject { put("name", JsonPrimitive(newName.trim())) }
-        val res = executeRawJson("PATCH", "/api/folders/$folderId", ForHappyJson.encodeToString(payload))
-        if (res.code !in 200..299) return null
-        val obj = runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull() ?: return null
-        val arr = obj["folders"] ?: return null
-        return runCatching { ForHappyJson.decodeFromJsonElement(ListSerializer(FolderItem.serializer()), arr) }.getOrNull()
+    ): List<FolderItem>? = renameFolderResult(folderId = folderId, newName = newName).getOrNull()
+
+    suspend fun deleteFolderResult(folderId: Long): Result<Unit> {
+        val res = executeRawJson("DELETE", "/api/folders/$folderId", "{}")
+        return if (res.code in 200..299) {
+            Result.success(Unit)
+        } else {
+            Result.failure(IllegalStateException(extractApiError(res, "删除收藏夹失败")))
+        }
     }
 
-    suspend fun deleteFolder(folderId: Long): Boolean {
-        val res = executeRawJson("DELETE", "/api/folders/$folderId", "{}")
-        return res.code in 200..299
-    }
+    suspend fun deleteFolder(folderId: Long): Boolean = deleteFolderResult(folderId).isSuccess
 
     suspend fun fetchMyInvites(): JsonObject? {
         val res = executeRawJson("GET", "/api/me/invites")
