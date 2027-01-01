@@ -416,6 +416,7 @@ fun ChatScreen(
     var dmMessages by remember { mutableStateOf<List<DmMessage>>(emptyList()) }
     var dmActionTarget by remember { mutableStateOf<DmMessage?>(null) }
     var dmEditTarget by remember { mutableStateOf<DmMessage?>(null) }
+    var skipNextDmEditDraftSync by remember { mutableStateOf(false) }
     val dmListState = rememberLazyListState()
 
     val listState = rememberLazyListState()
@@ -436,7 +437,13 @@ fun ChatScreen(
         when {
             activePane == "group" && state.editTarget != null -> draft = state.editTarget!!.body
             activePane == "group" -> draft = controller.draftForGroup(state.activeGroupId, inputMode)
-            activePane == "dm" && dmEditTarget != null -> draft = dmEditTarget!!.body
+            activePane == "dm" && dmEditTarget != null -> {
+                if (skipNextDmEditDraftSync) {
+                    skipNextDmEditDraftSync = false
+                } else {
+                    draft = dmEditTarget!!.body
+                }
+            }
         }
     }
 
@@ -607,6 +614,8 @@ fun ChatScreen(
                         if (tid > 0L) {
                             api.fetchDmMessagesFull(tid)?.let { dmMessages = it.resolvedMessages }
                         }
+                    }.onFailure { err ->
+                        chatStatusBanner = err.message ?: "私信附件发送失败"
                     }
                 } else {
                     api.sendChatMessageWithMedia(state.activeGroupId, draft.trim(), arr, state.replyTarget?.id).onSuccess {
@@ -614,6 +623,8 @@ fun ChatScreen(
                         controller.updateGroupDraft(state.activeGroupId, ChatInputMode.CHAT, "")
                         controller.setReplyTarget(null)
                         controller.pollOnce(state.activeGroupId)
+                    }.onFailure { err ->
+                        chatStatusBanner = err.message ?: "附件发送失败"
                     }
                 }
             } else {
@@ -707,6 +718,13 @@ fun ChatScreen(
         if (guessReceiptBanner != null) {
             delay(2200L)
             guessReceiptBanner = null
+        }
+    }
+    LaunchedEffect(state.lastError) {
+        val err = state.lastError
+        if (!err.isNullOrBlank()) {
+            chatStatusBanner = err
+            controller.clearError()
         }
     }
     LaunchedEffect(chatStatusBanner) {
@@ -991,32 +1009,56 @@ fun ChatScreen(
         }
 
         if (activePane == "group") {
+            val editingGroupMsg = state.editTarget
+            val targetGroupId = state.activeGroupId
             draft = ""
-            controller.updateGroupDraft(state.activeGroupId, ChatInputMode.CHAT, "")
+            if (editingGroupMsg == null) {
+                controller.updateGroupDraft(targetGroupId, ChatInputMode.CHAT, "")
+            }
             showStickerTray = false
             showAttachmentTray = false
             scope.launch {
                 val confirmed = controller.sendOrEditMessage(txt)
-                autoMatchSentMessageRedpacks(confirmed)
+                if (editingGroupMsg != null) {
+                    val editFailed = controller.uiState.value.editTarget?.id == editingGroupMsg.id
+                    if (editFailed) {
+                        val sameContext = activePane == "group" && controller.uiState.value.activeGroupId == targetGroupId
+                        if (shouldRestoreFailedDraft(draft, sameContext)) {
+                            draft = txt
+                        }
+                    } else {
+                        controller.updateGroupDraft(targetGroupId, ChatInputMode.CHAT, "")
+                    }
+                } else {
+                    autoMatchSentMessageRedpacks(confirmed)
+                }
             }
         } else if (activePane == "dm") {
             val editing = dmEditTarget
+            val targetDmId = activeDmId
             draft = ""
             showStickerTray = false
             showAttachmentTray = false
             scope.launch {
                 if (editing != null) {
                     dmEditTarget = null
-                    if (api.editDmMessage(editing.id, txt)) {
+                    val editedOk = runCatching { api.editDmMessage(editing.id, txt) }.getOrDefault(false)
+                    if (editedOk) {
                         activeDmId?.let { tid ->
                             api.fetchDmMessagesFull(tid)?.let { dmMessages = it.resolvedMessages }
                         }
                     } else {
                         chatStatusBanner = "编辑私信失败"
+                        val sameContext = activePane == "dm" && activeDmId == targetDmId
+                        if (shouldRestoreFailedDraft(draft, sameContext)) {
+                            skipNextDmEditDraftSync = true
+                            dmEditTarget = editing
+                            draft = txt
+                        }
                     }
                 } else {
                     val res = api.sendDmToThreadOrUser(
-                        threadId = activeDmId,
+                        threadId = targetDmId,
                         peerUserId = newDmPeer?.id,
                         body = txt,
                     )
@@ -1035,6 +1077,10 @@ fun ChatScreen(
                         }
                     }.onFailure { err ->
                         chatStatusBanner = err.message ?: "发送私信失败"
+                        val sameContext = activePane == "dm" && activeDmId == targetDmId
+                        if (shouldRestoreFailedDraft(draft, sameContext)) {
+                            draft = txt
+                        }
                     }
                 }
             }
@@ -5893,3 +5939,9 @@ private fun formatShanghaiDateDivider(epochSec: Long): String {
         }.getOrDefault("")
     }
 }
+
+internal fun shouldRestoreFailedDraft(
+    currentDraft: String,
+    sameContext: Boolean,
+): Boolean = sameContext && currentDraft.isEmpty()
+
