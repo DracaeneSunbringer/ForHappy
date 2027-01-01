@@ -10,16 +10,25 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 
+interface CookiePersistenceStore {
+    fun loadAllCookiesBlocking(): List<ForHappyDatabase.PersistedCookie>
+    fun upsertCookiesBlocking(cookies: List<ForHappyDatabase.PersistedCookie>)
+    fun clearAllCookiesBlocking()
+}
+
 /**
  * Lightweight SQLiteOpenHelper database storing:
  * - Key-value app preferences & dynamic module registry
  * - Persisted Cloudflare EdgePin `select_state`
- * - Host-scoped HTTP cookies
+ * - Host-scoped HTTP cookies (values encrypted at rest via [CookieValueCipher])
  * - Sticker extension resolution cache (`[pack:name]` -> `.png`/`.gif`/`.webp`)
  * - Cached chat messages and offline inflight message queue
  * - Web asset cache index (`asset_cache_meta`)
  */
-class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
+class ForHappyDatabase(
+    context: Context,
+    private val cookieCipher: CookieValueCipher = AndroidKeystoreCookieCipher,
+) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION), CookiePersistenceStore {
 
     companion object {
         private const val DB_NAME = "forhappy.db"
@@ -324,31 +333,60 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
         val hostOnly: Boolean,
     )
 
-    fun loadAllCookiesBlocking(): List<PersistedCookie> {
+    override fun loadAllCookiesBlocking(): List<PersistedCookie> {
         val now = System.currentTimeMillis()
         val list = mutableListOf<PersistedCookie>()
+        val toReencrypt = mutableListOf<PersistedCookie>()
+        val corruptedKeys = mutableListOf<Array<String>>()
         readableDatabase.rawQuery(
             "SELECT host, name, value, domain, path, expires_at_ms, secure, http_only, host_only FROM $TBL_COOKIES WHERE expires_at_ms > ?",
             arrayOf(now.toString()),
         ).use { c ->
             while (c.moveToNext()) {
-                list += PersistedCookie(
-                    host = c.getString(0),
-                    name = c.getString(1),
-                    value = c.getString(2),
-                    domain = c.getString(3),
-                    path = c.getString(4),
+                val host = c.getString(0)
+                val name = c.getString(1)
+                val rawValue = c.getString(2)
+                val domain = c.getString(3)
+                val path = c.getString(4)
+                val decrypted = runCatching { cookieCipher.decrypt(rawValue) }
+                    .getOrElse { CookieValueCipher.DecryptResult(plaintext = null) }
+                val plain = decrypted.plaintext
+                if (plain == null) {
+                    corruptedKeys += arrayOf(host, domain, path, name)
+                    continue
+                }
+                val item = PersistedCookie(
+                    host = host,
+                    name = name,
+                    value = plain,
+                    domain = domain,
+                    path = path,
                     expiresAtMs = c.getLong(5),
                     secure = c.getInt(6) != 0,
                     httpOnly = c.getInt(7) != 0,
                     hostOnly = c.getInt(8) != 0,
                 )
+                list += item
+                if (decrypted.needsReencrypt && plain.isNotEmpty()) {
+                    toReencrypt += item
+                }
             }
+        }
+        if (corruptedKeys.isNotEmpty()) {
+            runCatching {
+                val db = writableDatabase
+                for (keyArgs in corruptedKeys) {
+                    db.delete(TBL_COOKIES, "host = ? AND domain = ? AND path = ? AND name = ?", keyArgs)
+                }
+            }
+        }
+        if (toReencrypt.isNotEmpty()) {
+            runCatching { upsertCookiesBlocking(toReencrypt) }
         }
         return list
     }
 
-    fun upsertCookiesBlocking(cookies: List<PersistedCookie>) {
+    override fun upsertCookiesBlocking(cookies: List<PersistedCookie>) {
         if (cookies.isEmpty()) return
         val db = writableDatabase
         db.beginTransaction()
@@ -361,10 +399,11 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
                         arrayOf(ck.host, ck.domain, ck.path, ck.name),
                     )
                 } else {
+                    val encryptedValue = cookieCipher.encrypt(ck.value)
                     val cv = ContentValues().apply {
                         put("host", ck.host)
                         put("name", ck.name)
-                        put("value", ck.value)
+                        put("value", encryptedValue)
                         put("domain", ck.domain)
                         put("path", ck.path)
                         put("expires_at_ms", ck.expiresAtMs)
@@ -381,7 +420,7 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
         }
     }
 
-    fun clearAllCookiesBlocking() {
+    override fun clearAllCookiesBlocking() {
         writableDatabase.delete(TBL_COOKIES, null, null)
     }
 }

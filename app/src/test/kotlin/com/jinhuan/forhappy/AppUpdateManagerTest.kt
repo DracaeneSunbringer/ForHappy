@@ -1,5 +1,10 @@
 package com.jinhuan.forhappy
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import com.jinhuan.forhappy.core.update.ApkArchiveInspector
+import com.jinhuan.forhappy.core.update.ApkSignatureMetadata
 import com.jinhuan.forhappy.core.update.AppUpdateManager
 import com.jinhuan.forhappy.core.update.GitHubMirrorNode
 import kotlinx.coroutines.runBlocking
@@ -10,7 +15,9 @@ import okhttp3.mockwebserver.RecordedRequest
 import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
@@ -296,6 +303,244 @@ class AppUpdateManagerTest {
         } finally {
             runCatching { throttledServer.shutdown() }
             runCatching { fastResumeServer.shutdown() }
+            tempFile.delete()
+            tempDir.delete()
+        }
+    }
+
+    @Test
+    fun parseReleaseJson_extractsSha256DigestFromAssetMetadata() {
+        val digestHex = "a".repeat(64)
+        val sampleJson = """
+            {
+              "tag_name": "v0.3.0",
+              "name": "ForHappy v0.3.0",
+              "body": "release notes",
+              "html_url": "https://github.com/DracaeneSunbringer/ForHappy/releases/tag/v0.3.0",
+              "assets": [
+                {
+                  "name": "ForHappy-v0.3.0.apk",
+                  "content_type": "application/vnd.android.package-archive",
+                  "size": 123456,
+                  "digest": "sha256:$digestHex",
+                  "browser_download_url": "https://github.com/DracaeneSunbringer/ForHappy/releases/download/v0.3.0/ForHappy-v0.3.0.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val info = AppUpdateManager.parseReleaseJson(sampleJson)
+        assertEquals(digestHex, info.apkSha256)
+        assertNull(AppUpdateManager.normalizeSha256Digest("sha256:not-a-valid-hex"))
+    }
+
+    @Test
+    fun applyMirrorPrefix_rejectsNonHttpsPrefixes() {
+        val raw = "https://github.com/DracaeneSunbringer/ForHappy/releases/download/v0.2.0/ForHappy-v0.2.0.apk"
+        assertFalse(AppUpdateManager.isValidMirrorPrefix("http://evil.example.com/https://github.com"))
+        assertFalse(AppUpdateManager.isValidMirrorPrefix("javascript:alert(1)"))
+        assertFalse(AppUpdateManager.isValidMirrorPrefix("evil.example.com"))
+        assertEquals("", AppUpdateManager.applyMirrorPrefix("http://evil.example.com/https://github.com", raw))
+        assertEquals("", AppUpdateManager.applyMirrorPrefix("ftp://evil.example.com", raw))
+
+        val candidates = AppUpdateManager.buildOrderedCandidateUrls(
+            rawUrl = raw,
+            mirrors = listOf(
+                GitHubMirrorNode("http://insecure.mirror.test/https://github.com", group = "cf_pool"),
+                GitHubMirrorNode("https://safe.mirror.test/https://github.com", group = "cf_pool"),
+            ),
+            customPrefix = "http://insecure-custom.test/https://github.com",
+            random = Random(1),
+        )
+        assertTrue(candidates.all { it.startsWith("https://") })
+        assertFalse(candidates.any { it.contains("insecure") })
+    }
+
+    private fun createDummyZipApk(dir: File, name: String = "update.apk"): File {
+        val file = File(dir, name)
+        val payload = ByteArray(2048) { idx -> (idx % 251).toByte() }.apply {
+            this[0] = 0x50
+            this[1] = 0x4B
+            this[2] = 0x03
+            this[3] = 0x04
+        }
+        file.writeBytes(payload)
+        return file
+    }
+
+    private class FakeApkInspector(
+        private val installed: ApkSignatureMetadata?,
+        private val archive: ApkSignatureMetadata?,
+    ) : ApkArchiveInspector {
+        override fun inspectInstalledApp(context: Context): ApkSignatureMetadata? = installed
+        override fun inspectArchive(context: Context, apkFile: File): ApkSignatureMetadata? = archive
+    }
+
+    private class NoLaunchContext : ContextWrapper(null) {
+        var startActivityCalled = false
+        override fun startActivity(intent: Intent?) {
+            startActivityCalled = true
+            fail("startActivity should not be called for rejected APK")
+        }
+    }
+
+    @Test
+    fun verifyDownloadedApk_rejectsMismatchedPackageNameAndDeletesFile() {
+        val tempDir = Files.createTempDirectory("forhappy_apk_pkg").toFile()
+        val apkFile = createDummyZipApk(tempDir)
+        try {
+            val certDigest = "1".repeat(64)
+            val inspector = FakeApkInspector(
+                installed = ApkSignatureMetadata("com.jinhuan.forhappy", setOf(certDigest)),
+                archive = ApkSignatureMetadata("com.attacker.spoof", setOf(certDigest)),
+            )
+            val ctx = NoLaunchContext()
+            val result = AppUpdateManager.verifyDownloadedApk(
+                context = ctx,
+                apkFile = apkFile,
+                expectedSizeBytes = apkFile.length(),
+                inspector = inspector,
+                isReleaseBuild = true,
+            )
+            assertTrue(result.isFailure)
+            assertFalse("Rejected APK must be deleted", apkFile.exists())
+        } finally {
+            apkFile.delete()
+            tempDir.delete()
+        }
+    }
+
+    @Test
+    fun verifyDownloadedApk_rejectsMismatchedSignatureAndDebugCertInRelease() {
+        val tempDir = Files.createTempDirectory("forhappy_apk_sig").toFile()
+        val apkFile1 = createDummyZipApk(tempDir, "bad_sig.apk")
+        val apkFile2 = createDummyZipApk(tempDir, "debug_sig.apk")
+        try {
+            val installedDigest = "a".repeat(64)
+            val attackerDigest = "b".repeat(64)
+            val ctx = NoLaunchContext()
+
+            val badSigResult = AppUpdateManager.verifyDownloadedApk(
+                context = ctx,
+                apkFile = apkFile1,
+                expectedSizeBytes = apkFile1.length(),
+                inspector = FakeApkInspector(
+                    installed = ApkSignatureMetadata("com.jinhuan.forhappy", setOf(installedDigest)),
+                    archive = ApkSignatureMetadata("com.jinhuan.forhappy", setOf(attackerDigest)),
+                ),
+                isReleaseBuild = true,
+            )
+            assertTrue(badSigResult.isFailure)
+            assertFalse(apkFile1.exists())
+
+            val debugCertResult = AppUpdateManager.verifyDownloadedApk(
+                context = ctx,
+                apkFile = apkFile2,
+                expectedSizeBytes = apkFile2.length(),
+                inspector = FakeApkInspector(
+                    installed = ApkSignatureMetadata("com.jinhuan.forhappy", setOf(installedDigest)),
+                    archive = ApkSignatureMetadata("com.jinhuan.forhappy", setOf(installedDigest), isDebugSigned = true),
+                ),
+                isReleaseBuild = true,
+            )
+            assertTrue(debugCertResult.isFailure)
+            assertFalse(apkFile2.exists())
+        } finally {
+            apkFile1.delete()
+            apkFile2.delete()
+            tempDir.delete()
+        }
+    }
+
+    @Test
+    fun installDownloadedApk_rejectsWrongSha256AndDeletesFileWithoutStartingIntent() {
+        val tempDir = Files.createTempDirectory("forhappy_apk_sha").toFile()
+        val apkFile = createDummyZipApk(tempDir)
+        try {
+            val certDigest = "c".repeat(64)
+            val wrongSha = "0".repeat(64)
+            val ctx = NoLaunchContext()
+            val result = AppUpdateManager.installDownloadedApk(
+                context = ctx,
+                apkFile = apkFile,
+                expectedSha256 = wrongSha,
+                inspector = FakeApkInspector(
+                    installed = ApkSignatureMetadata("com.jinhuan.forhappy", setOf(certDigest)),
+                    archive = ApkSignatureMetadata("com.jinhuan.forhappy", setOf(certDigest)),
+                ),
+                isReleaseBuild = true,
+            )
+            assertTrue(result.isFailure)
+            assertFalse("Rejected APK must be deleted before install", apkFile.exists())
+            assertFalse(ctx.startActivityCalled)
+        } finally {
+            apkFile.delete()
+            tempDir.delete()
+        }
+    }
+
+    @Test
+    fun verifyDownloadedApk_acceptsValidPackageCertAndSha256() {
+        val tempDir = Files.createTempDirectory("forhappy_apk_ok").toFile()
+        val apkFile = createDummyZipApk(tempDir)
+        try {
+            val certDigest = "d".repeat(64)
+            val actualSha = AppUpdateManager.computeFileSha256(apkFile)
+            val ctx = NoLaunchContext()
+            val result = AppUpdateManager.verifyDownloadedApk(
+                context = ctx,
+                apkFile = apkFile,
+                expectedSizeBytes = apkFile.length(),
+                expectedSha256 = "sha256:$actualSha",
+                inspector = FakeApkInspector(
+                    installed = ApkSignatureMetadata("com.jinhuan.forhappy", setOf(certDigest)),
+                    archive = ApkSignatureMetadata("com.jinhuan.forhappy", setOf(certDigest), isDebugSigned = false),
+                ),
+                isReleaseBuild = true,
+            )
+            assertTrue(result.isSuccess)
+            assertTrue(apkFile.exists())
+        } finally {
+            apkFile.delete()
+            tempDir.delete()
+        }
+    }
+
+    @Test
+    fun downloadFromCandidates_rejectsWrongSha256AndDeletesTempFile() = runBlocking {
+        val validPayload = ByteArray(2048) { idx -> (idx % 251).toByte() }.apply {
+            this[0] = 0x50
+            this[1] = 0x4B
+            this[2] = 0x03
+            this[3] = 0x04
+        }
+        val server = MockWebServer()
+        val tempDir = Files.createTempDirectory("forhappy_upd_sha_fail").toFile()
+        val tempFile = File(tempDir, "bad_hash.apk.part")
+        try {
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(200)
+                    .setBody(Buffer().write(validPayload)),
+            )
+            server.start()
+
+            var failed = false
+            try {
+                AppUpdateManager.downloadFromCandidates(
+                    candidateUrls = listOf(server.url("/app.apk").toString()),
+                    expectedSizeBytes = validPayload.size.toLong(),
+                    tempFile = tempFile,
+                    expectedSha256 = "f".repeat(64),
+                    onProgress = { _, _, _ -> },
+                )
+            } catch (_: Throwable) {
+                failed = true
+            }
+            assertTrue("Download with mismatched SHA-256 must fail", failed)
+            assertFalse("Temp file must be deleted on SHA-256 mismatch", tempFile.exists())
+        } finally {
+            runCatching { server.shutdown() }
             tempFile.delete()
             tempDir.delete()
         }

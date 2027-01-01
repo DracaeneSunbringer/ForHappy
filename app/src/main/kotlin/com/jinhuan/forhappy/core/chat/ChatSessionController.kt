@@ -147,9 +147,9 @@ class ChatSessionController(
     private val _uiState = MutableStateFlow(ChatUiState())
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
 
-    private val messagesByGroup = HashMap<Long, List<ChatMessage>>()
-    private val hasMoreOlderByGroup = HashMap<Long, Boolean>()
-    private val savedLiveTailByGroup = HashMap<Long, List<ChatMessage>>()
+    private val messagesByGroup = ConcurrentHashMap<Long, List<ChatMessage>>()
+    private val hasMoreOlderByGroup = ConcurrentHashMap<Long, Boolean>()
+    private val savedLiveTailByGroup = ConcurrentHashMap<Long, List<ChatMessage>>()
     private val savedLiveLastIdByGroup = ConcurrentHashMap<Long, Long>()
 
     private val lastIdByGroup = ConcurrentHashMap<Long, Long>()
@@ -613,6 +613,34 @@ class ChatSessionController(
         pollJob?.cancel()
         pollJob = null
         _uiState.update { it.copy(isPollingActive = false) }
+    }
+
+    /**
+     * Tears down all user-scoped chat caches and polling state on logout or session expiry,
+     * while preserving device-local preferences (`scrollPolicy`, `cleanDecoMode`, `dmEnabled`,
+     * `swipeSwitchGroups`, `pinnedSessionKeys`, `mutedDmIds`).
+     */
+    fun resetSession() {
+        stopPolling()
+        messagesByGroup.clear()
+        hasMoreOlderByGroup.clear()
+        savedLiveTailByGroup.clear()
+        savedLiveLastIdByGroup.clear()
+        lastIdByGroup.clear()
+        sinceSecByGroup.clear()
+        sentReadByGroup.clear()
+        pollCycleByGroup.clear()
+        loadingOlderGroupIds.clear()
+        _uiState.update { cur ->
+            ChatUiState(
+                pinnedSessionKeys = cur.pinnedSessionKeys,
+                mutedDmIds = cur.mutedDmIds,
+                scrollPolicy = cur.scrollPolicy,
+                cleanDecoMode = cur.cleanDecoMode,
+                dmEnabled = cur.dmEnabled,
+                swipeSwitchGroups = cur.swipeSwitchGroups,
+            )
+        }
     }
 
     suspend fun refreshGroups() {

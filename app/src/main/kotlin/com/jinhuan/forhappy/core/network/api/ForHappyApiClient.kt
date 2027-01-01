@@ -94,7 +94,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonArray
@@ -151,6 +156,75 @@ internal fun formatUploadHttpError(
     }
 }
 
+data class SessionExpiredEvent(
+    val path: String,
+    val timestampMs: Long,
+)
+
+sealed class MeFetchResult {
+    data class Authenticated(val user: MeUser) : MeFetchResult()
+    data object Unauthorized : MeFetchResult()
+    data class Error(val httpCode: Int, val message: String? = null) : MeFetchResult()
+}
+
+/**
+ * Debounced HTTP 401 event coordinator for authenticated `52dmeme.com` requests.
+ * Excludes login, logout, and guest-allowed probe paths and coalesces concurrent 401s
+ * within [cooldownMs].
+ */
+internal class SessionExpiryBus(
+    private val cooldownMs: Long = DEFAULT_COOLDOWN_MS,
+    private val clockMs: () -> Long = { System.currentTimeMillis() },
+) {
+    private val _events = MutableSharedFlow<SessionExpiredEvent>(extraBufferCapacity = 1)
+    val events: SharedFlow<SessionExpiredEvent> = _events.asSharedFlow()
+    private val lastEmittedAtMs = AtomicLong(Long.MIN_VALUE)
+
+    fun onHttpResponse(targetUrl: String, statusCode: Int): Boolean {
+        if (statusCode != 401) return false
+        val parsed = targetUrl.toHttpUrlOrNull() ?: return false
+        val host = parsed.host.lowercase()
+        if (host != "52dmeme.com" && !host.endsWith(".52dmeme.com")) return false
+        val path = parsed.encodedPath.ifBlank { "/" }
+        if (isExcludedPath(path)) return false
+
+        val now = clockMs()
+        while (true) {
+            val prev = lastEmittedAtMs.get()
+            if (prev != Long.MIN_VALUE && (now - prev) in 0L until cooldownMs) {
+                return false
+            }
+            if (lastEmittedAtMs.compareAndSet(prev, now)) {
+                _events.tryEmit(SessionExpiredEvent(path = path, timestampMs = now))
+                return true
+            }
+        }
+    }
+
+    internal fun resetCooldown() {
+        lastEmittedAtMs.set(Long.MIN_VALUE)
+    }
+
+    companion object {
+        const val DEFAULT_COOLDOWN_MS = 3_000L
+
+        private val EXCLUDED_PATHS = setOf(
+            "/api/auth/password-login",
+            "/api/auth/logout",
+            "/api/auth/config",
+            "/api/me",
+            "/api/site-visit",
+            "/api/notices",
+            "/api/community-skins",
+        )
+
+        fun isExcludedPath(path: String): Boolean {
+            val normalized = path.trim().substringBefore('?').trimEnd('/').ifEmpty { "/" }
+            return normalized in EXCLUDED_PATHS
+        }
+    }
+}
+
 /**
  * Central protocol client for `https://52dmeme.com`:
  * All traffic runs through [RequestSchedulerInterceptor] -> local Rust ECH+H2+EdgePin gateway
@@ -162,6 +236,8 @@ class ForHappyApiClient(
     val rustNetManager: RustNetManager,
     val cookieJar: PersistentCookieJar,
 ) {
+    private val sessionExpiryBus = SessionExpiryBus()
+    val sessionExpiredEvents: SharedFlow<SessionExpiredEvent> = sessionExpiryBus.events
     companion object {
         const val ORIGIN = "https://52dmeme.com"
         private const val KV_MODULES_CACHE = "dynamic.topbar_modules"
@@ -279,6 +355,9 @@ class ForHappyApiClient(
                 runCatching {
                     val obj = ForHappyJson.parseToJsonElement(bodyStr).jsonObject
                     obj["now"]?.jsonPrimitive?.doubleOrNull?.let { ServerClock.calibrateFromServerSec(it) }
+                }
+                if (resp.code == 401) {
+                    sessionExpiryBus.onHttpResponse(targetUrl, resp.code)
                 }
                 PetCoexistenceCoordinator.RawHttpResult(resp.code, bodyStr, retryAfter)
             }
@@ -408,16 +487,31 @@ class ForHappyApiClient(
             ?.takeIf { it.id > 0L }
     }
 
-    suspend fun fetchMe(): MeUser? {
+    suspend fun fetchMeWithStatus(): MeFetchResult {
         val res = executeRawJson("GET", "/api/me")
-        if (res.code !in 200..299) return null
-        val parsed = runCatching { ForHappyJson.decodeFromString<MeResponse>(res.body) }.getOrNull()
-        if (parsed != null) {
-            parsed.now?.let { ServerClock.calibrateFromServerSec(it) }
-            BadgeAndCosmeticRegistry.updateFromMeResponse(parsed)
-            runCatching { db.putKv(KV_COSMETICS_ME_CATALOG, res.body) }
+        if (res.code == 401) {
+            return MeFetchResult.Unauthorized
         }
-        return parsed?.user
+        if (res.code !in 200..299) {
+            return MeFetchResult.Error(httpCode = res.code)
+        }
+        val parsed = runCatching { ForHappyJson.decodeFromString<MeResponse>(res.body) }.getOrNull()
+        val user = parsed?.user?.takeIf { it.id > 0L }
+            ?: return MeFetchResult.Error(httpCode = res.code, message = "无效的用户信息响应")
+        parsed.now?.let { ServerClock.calibrateFromServerSec(it) }
+        BadgeAndCosmeticRegistry.updateFromMeResponse(parsed)
+        runCatching { db.putKv(KV_COSMETICS_ME_CATALOG, res.body) }
+        return MeFetchResult.Authenticated(user)
+    }
+
+    suspend fun fetchMe(): MeUser? {
+        return (fetchMeWithStatus() as? MeFetchResult.Authenticated)?.user
+    }
+
+    suspend fun clearLocalSessionState() {
+        runCatching { db.putKv(KV_COSMETICS_ME_CATALOG, "") }
+        cookieJar.clearAll()
+        CookieSyncBridge.clearWebViewCookies()
     }
 
     suspend fun fetchCommunitySkinsCatalog(): Boolean {
@@ -447,9 +541,7 @@ class ForHappyApiClient(
 
     suspend fun logout() {
         runCatching { executeRawJson("POST", "/api/auth/logout", "{}") }
-        runCatching { db.putKv(KV_COSMETICS_ME_CATALOG, "") }
-        cookieJar.clearAll()
-        CookieSyncBridge.clearWebViewCookies()
+        clearLocalSessionState()
     }
 
     suspend fun recordSiteVisit(): JsonObject? {
