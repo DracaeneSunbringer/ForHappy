@@ -83,6 +83,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.jinhuan.forhappy.ui.components.profileCardImageContentDescription
 import com.jinhuan.forhappy.core.chat.ChatSessionController
 import com.jinhuan.forhappy.core.model.AccentColorConfig
 import com.jinhuan.forhappy.core.model.AppDisguiseMode
@@ -146,6 +147,7 @@ fun MeScreen(
     accentConfig: AccentColorConfig = AccentColorConfig(),
     privacyConfig: PrivacyStealthConfig,
     privacyShieldEnabled: Boolean,
+    pauseCosmeticAnimations: Boolean = false,
     activeIconAlias: AppIconAlias,
     notifUnreadCount: Int = 0,
     onOpenNotifications: () -> Unit = {},
@@ -155,6 +157,7 @@ fun MeScreen(
     onChangeDisguise: (AppDisguiseMode) -> Unit,
     onUpdatePrivacyConfig: (PrivacyStealthConfig) -> Unit,
     onTogglePrivacyShield: (Boolean) -> Unit,
+    onTogglePauseCosmeticAnimations: (Boolean) -> Unit = {},
     onChangeIconAlias: (AppIconAlias) -> Unit,
     onRequireLogin: () -> Unit,
     onLoggedOut: () -> Unit,
@@ -948,6 +951,8 @@ fun MeScreen(
             api = api,
             me = me,
             initialCleanRaw = sharedCleanRaw,
+            pauseCosmeticAnimations = pauseCosmeticAnimations,
+            onTogglePauseCosmeticAnimations = onTogglePauseCosmeticAnimations,
             onSaved = {
                 scope.launch { BadgeAndCosmeticRegistry.seedLocalCleanRaw(api.getPref(KV_DECO_CLEAN)) }
                 onRefreshMe()
@@ -1173,7 +1178,10 @@ private fun MeStreamCard(
                     AsyncImage(
                         model = imgUrl,
                         imageLoader = api.imageLoader,
-                        contentDescription = null,
+                        contentDescription = profileCardImageContentDescription(
+                            imageCount = maxOf(meme.imageCount, meme.images.size),
+                            isBlurred = blurEnabled,
+                        ),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxSize()

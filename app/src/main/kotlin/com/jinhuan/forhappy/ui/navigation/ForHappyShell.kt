@@ -181,6 +181,7 @@ fun ForHappyShell(
     privacyConfig: PrivacyStealthConfig,
     bossKeyActive: Boolean,
     privacyShieldEnabled: Boolean,
+    pauseCosmeticAnimations: Boolean = false,
     activeIconAlias: AppIconAlias,
     incomingIntents: Flow<Intent> = emptyFlow(),
     onChangeTheme: (AppThemeMode) -> Unit,
@@ -190,6 +191,7 @@ fun ForHappyShell(
     onUpdatePrivacyConfig: (PrivacyStealthConfig) -> Unit,
     onSetBossKeyActive: (Boolean) -> Unit,
     onTogglePrivacyShield: (Boolean) -> Unit,
+    onTogglePauseCosmeticAnimations: (Boolean) -> Unit = {},
     onChangeIconAlias: (AppIconAlias) -> Unit,
 ) {
     val palette = LocalForHappyPalette.current
@@ -1062,6 +1064,7 @@ fun ForHappyShell(
                         accentConfig = accentConfig,
                         privacyConfig = privacyConfig,
                         privacyShieldEnabled = privacyShieldEnabled,
+                        pauseCosmeticAnimations = pauseCosmeticAnimations,
                         activeIconAlias = activeIconAlias,
                         notifUnreadCount = notifUnreadCount,
                         onOpenNotifications = { showNotifsSheet = true },
@@ -1071,6 +1074,7 @@ fun ForHappyShell(
                         onChangeDisguise = onChangeDisguise,
                         onUpdatePrivacyConfig = onUpdatePrivacyConfig,
                         onTogglePrivacyShield = onTogglePrivacyShield,
+                        onTogglePauseCosmeticAnimations = onTogglePauseCosmeticAnimations,
                         onChangeIconAlias = onChangeIconAlias,
                         onRequireLogin = { showLoginModal = true },
                         onLoggedOut = {

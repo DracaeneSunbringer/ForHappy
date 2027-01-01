@@ -1,7 +1,5 @@
 package com.jinhuan.forhappy.ui.wall
 
-import androidx.compose.ui.semantics.Role
-
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -16,6 +14,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import com.jinhuan.forhappy.R
+import com.jinhuan.forhappy.ui.components.galleryTileContentDescription
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -1486,16 +1488,25 @@ private fun DetailMediaStage(
                 items(mediaItems.size) { idx ->
                     val item = mediaItems[idx]
                     val url = MediaUrlRewriter.rewriteMediaUrl(item.resolvedThumbOrUrl)
+                    val tileDescription = galleryTileContentDescription(
+                        index = idx,
+                        totalCount = mediaItems.size,
+                        isBlurred = isBlurred,
+                    )
+                    val openFullscreenLabel = stringResource(R.string.cd_action_open_fullscreen_image)
                     AsyncImage(
                         model = url,
                         imageLoader = api.imageLoader,
-                        contentDescription = null,
+                        contentDescription = tileDescription,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(6.dp))
                             .let { if (isBlurred) it.blur(26.dp) else it }
-                            .clickable(role = Role.Button) { onOpenImmersive(idx) },
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = openFullscreenLabel,
+                            ) { onOpenImmersive(idx) },
                     )
                 }
             }

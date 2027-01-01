@@ -34,6 +34,7 @@ import com.jinhuan.forhappy.core.seen.LocalSeenTracker
 import com.jinhuan.forhappy.core.seen.SeenTracker
 import com.jinhuan.forhappy.core.util.HexAlphaOrder
 import com.jinhuan.forhappy.core.util.parseHexColorOrNull as parseSharedHexColorOrNull
+import com.jinhuan.forhappy.ui.components.LocalPauseCosmeticAnimations
 import kotlin.math.abs
 import kotlin.math.pow
 
@@ -652,9 +653,15 @@ fun ForHappyTheme(
     privacyConfig: PrivacyStealthConfig = PrivacyStealthConfig(),
     seenTracker: SeenTracker? = null,
     bossKeyActive: Boolean = false,
+    pauseCosmeticAnimations: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
+    val systemReducedMotion = rememberSystemReducedMotion()
+    val effectivePauseCosmeticAnimations = shouldPauseCosmeticAnimations(
+        systemReducedMotion = systemReducedMotion,
+        userPauseCosmeticAnimations = pauseCosmeticAnimations,
+    )
     val context = LocalContext.current
     val useDarkForDynamic = when (mode) {
         AppThemeMode.WARM_PAPER_LIGHT -> false
@@ -744,6 +751,7 @@ fun ForHappyTheme(
         LocalPrivacyStealthConfig provides privacyConfig,
         LocalSeenTracker provides seenTracker,
         LocalBossKeyActive provides bossKeyActive,
+        LocalPauseCosmeticAnimations provides effectivePauseCosmeticAnimations,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

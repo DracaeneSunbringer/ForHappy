@@ -3,4 +3,29 @@
     <string name="app_name">尽欢</string>
     <string name="app_name_feishu">飞书</string>
     <string name="app_name_docs">云文档</string>
+
+    <!-- Accessibility: content image descriptions & actions -->
+    <string name="cd_action_open_fullscreen_image">全屏查看图片</string>
+    <string name="cd_gallery_tile">第 %1$d 张图片（共 %2$d 张）</string>
+    <string name="cd_gallery_tile_blurred">第 %1$d 张已模糊图片（共 %2$d 张）</string>
+    <string name="cd_fullscreen_image_single">全屏图片</string>
+    <string name="cd_fullscreen_image_single_with_title">「%1$s」全屏图片</string>
+    <string name="cd_fullscreen_image_indexed">第 %1$d 张全屏图片（共 %2$d 张）</string>
+    <string name="cd_fullscreen_image_indexed_with_title">「%1$s」第 %2$d 张全屏图片（共 %3$d 张）</string>
+    <string name="cd_quoted_reply_thumbnail">引用回复缩略图</string>
+    <string name="cd_quoted_reply_thumbnail_by_author">%1$s 的引用回复缩略图</string>
+    <string name="cd_card_cover">卡片封面</string>
+    <string name="cd_card_cover_with_title">%1$s 封面</string>
+    <string name="cd_message_preview_thumbnail">消息图片缩略图</string>
+    <string name="cd_message_preview_thumbnail_by_author">%1$s 的消息图片缩略图</string>
+    <string name="cd_link_preview_image">链接预览图片</string>
+    <string name="cd_link_preview_image_indexed">链接预览第 %1$d 张图片（共 %2$d 张）</string>
+    <string name="cd_profile_card_image">内容封面</string>
+    <string name="cd_profile_card_image_multi">内容封面（共 %1$d 张图片）</string>
+    <string name="cd_profile_card_image_blurred">已模糊内容封面</string>
+    <string name="cd_profile_card_image_blurred_multi">已模糊内容封面（共 %1$d 张图片）</string>
+    <string name="cd_notification_thumbnail">通知相关图片缩略图</string>
+
+    <!-- Accessibility: reduced motion settings -->
+    <string name="setting_pause_cosmetic_animations">全局暂停所有装扮动画</string>
 </resources>

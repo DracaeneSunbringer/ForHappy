@@ -21,6 +21,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import com.jinhuan.forhappy.ui.components.cardCoverContentDescription
+import com.jinhuan.forhappy.ui.components.quotedReplyThumbnailContentDescription
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -3878,7 +3880,9 @@ private fun RenderChatItemRow(
             onJumpMessage = onJumpMessage,
         )
     } else {
-        CompositionLocalProvider(LocalPauseCosmeticAnimations provides cleanDecoConfig.cleanPauseOrnaments) {
+        CompositionLocalProvider(
+            LocalPauseCosmeticAnimations provides (LocalPauseCosmeticAnimations.current || cleanDecoConfig.cleanPauseOrnaments),
+        ) {
             SwipeableChatRow(
                 msg = msg,
                 isContinuation = isContinuation,
@@ -4693,7 +4697,7 @@ private fun SwipeableChatRow(
                                 AsyncImage(
                                     model = MediaUrlRewriter.rewriteWithExtProxy(rep.thumb),
                                     imageLoader = api.imageLoader,
-                                    contentDescription = null,
+                                    contentDescription = quotedReplyThumbnailContentDescription(repAuthorLabel),
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.size(26.dp).clip(RoundedCornerShape(4.dp)),
                                 )
@@ -5861,7 +5865,7 @@ private fun RedpackBubbleCard(
                         AsyncImage(
                             model = MediaUrlRewriter.rewriteMediaUrl(coverUrl),
                             imageLoader = api.imageLoader,
-                            contentDescription = null,
+                            contentDescription = cardCoverContentDescription(shownHeadline),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)),
                         )
