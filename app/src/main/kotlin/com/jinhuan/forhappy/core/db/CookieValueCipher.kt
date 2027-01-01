@@ -14,6 +14,7 @@ import javax.crypto.spec.GCMParameterSpec
  */
 interface CookieValueCipher {
     fun encrypt(plaintext: String): String
+
     fun decrypt(storedValue: String): DecryptResult
 
     data class DecryptResult(
@@ -33,7 +34,6 @@ interface CookieValueCipher {
 class AesGcmCookieValueCipher(
     private val keyProvider: () -> SecretKey,
 ) : CookieValueCipher {
-
     override fun encrypt(plaintext: String): String {
         if (plaintext.isEmpty()) return ""
         val key = keyProvider()
@@ -54,19 +54,21 @@ class AesGcmCookieValueCipher(
             return CookieValueCipher.DecryptResult(plaintext = storedValue, needsReencrypt = true)
         }
         val payloadB64 = storedValue.removePrefix(CookieValueCipher.CIPHER_PREFIX)
-        val combined = runCatching { Base64.getDecoder().decode(payloadB64) }.getOrNull()
-            ?: return CookieValueCipher.DecryptResult(plaintext = null)
+        val combined =
+            runCatching { Base64.getDecoder().decode(payloadB64) }.getOrNull()
+                ?: return CookieValueCipher.DecryptResult(plaintext = null)
         if (combined.size <= GCM_IV_LENGTH_BYTES) {
             return CookieValueCipher.DecryptResult(plaintext = null)
         }
         val iv = combined.copyOfRange(0, GCM_IV_LENGTH_BYTES)
         val ciphertext = combined.copyOfRange(GCM_IV_LENGTH_BYTES, combined.size)
-        val plain = runCatching {
-            val key = keyProvider()
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
-            String(cipher.doFinal(ciphertext), Charsets.UTF_8)
-        }.getOrNull()
+        val plain =
+            runCatching {
+                val key = keyProvider()
+                val cipher = Cipher.getInstance(TRANSFORMATION)
+                cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv))
+                String(cipher.doFinal(ciphertext), Charsets.UTF_8)
+            }.getOrNull()
         return CookieValueCipher.DecryptResult(plaintext = plain, needsReencrypt = false)
     }
 
@@ -96,14 +98,15 @@ object AndroidKeystoreCookieCipher : CookieValueCipher {
         val existing = ks.getKey(KEY_ALIAS, null) as? SecretKey
         if (existing != null) return existing
         val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
-        val spec = KeyGenParameterSpec.Builder(
-            KEY_ALIAS,
-            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-        )
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setKeySize(256)
-            .build()
+        val spec =
+            KeyGenParameterSpec
+                .Builder(
+                    KEY_ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+                ).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build()
         keyGenerator.init(spec)
         return keyGenerator.generateKey()
     }

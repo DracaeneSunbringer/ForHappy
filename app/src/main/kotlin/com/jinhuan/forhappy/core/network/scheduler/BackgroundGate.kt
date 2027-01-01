@@ -16,6 +16,5 @@ object BackgroundGate {
         _isForeground.value = foreground
     }
 
-    fun pollingIntervalMs(baseMs: Long): Long =
-        if (_isForeground.value) baseMs else (baseMs * 6L).coerceAtLeast(18_000L)
+    fun pollingIntervalMs(baseMs: Long): Long = if (_isForeground.value) baseMs else (baseMs * 6L).coerceAtLeast(18_000L)
 }

@@ -16,11 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import com.jinhuan.forhappy.core.model.ShortcutGestureMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.ui.platform.LocalContext
-import com.jinhuan.forhappy.core.model.ShortcutGestureMode
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -39,31 +39,32 @@ class VolumeDoubleTapDetector(
     fun onVolumeKey(
         mode: ShortcutGestureMode,
         nowMs: Long,
-    ): ShortcutGestureMode? = when (mode) {
-        ShortcutGestureMode.VOL_DOUBLE_DOWN -> {
-            lastUpAtMs = 0L
-            val delta = nowMs - lastDownAtMs
-            if (lastDownAtMs > 0L && delta in minDeltaMs..maxDeltaMs) {
-                lastDownAtMs = 0L
-                ShortcutGestureMode.VOL_DOUBLE_DOWN
-            } else {
-                lastDownAtMs = nowMs
-                null
-            }
-        }
-        ShortcutGestureMode.VOL_DOUBLE_UP -> {
-            lastDownAtMs = 0L
-            val delta = nowMs - lastUpAtMs
-            if (lastUpAtMs > 0L && delta in minDeltaMs..maxDeltaMs) {
+    ): ShortcutGestureMode? =
+        when (mode) {
+            ShortcutGestureMode.VOL_DOUBLE_DOWN -> {
                 lastUpAtMs = 0L
-                ShortcutGestureMode.VOL_DOUBLE_UP
-            } else {
-                lastUpAtMs = nowMs
-                null
+                val delta = nowMs - lastDownAtMs
+                if (lastDownAtMs > 0L && delta in minDeltaMs..maxDeltaMs) {
+                    lastDownAtMs = 0L
+                    ShortcutGestureMode.VOL_DOUBLE_DOWN
+                } else {
+                    lastDownAtMs = nowMs
+                    null
+                }
             }
+            ShortcutGestureMode.VOL_DOUBLE_UP -> {
+                lastDownAtMs = 0L
+                val delta = nowMs - lastUpAtMs
+                if (lastUpAtMs > 0L && delta in minDeltaMs..maxDeltaMs) {
+                    lastUpAtMs = 0L
+                    ShortcutGestureMode.VOL_DOUBLE_UP
+                } else {
+                    lastUpAtMs = nowMs
+                    null
+                }
+            }
+            else -> null
         }
-        else -> null
-    }
 
     fun reset() {
         lastDownAtMs = 0L
@@ -112,13 +113,14 @@ fun DoubleBackBossHandler(
             lastBackAt = now
             pendingSingleJob?.cancel()
             if (currentOnSingleTimeout != null) {
-                pendingSingleJob = scope.launch {
-                    delay(460L)
-                    if (lastBackAt == now) {
-                        lastBackAt = 0L
-                        currentOnSingleTimeout?.invoke()
+                pendingSingleJob =
+                    scope.launch {
+                        delay(460L)
+                        if (lastBackAt == now) {
+                            lastBackAt = 0L
+                            currentOnSingleTimeout?.invoke()
+                        }
                     }
-                }
             }
         }
     }
@@ -149,56 +151,60 @@ fun DeviceStealthSensorObserver(
             return@DisposableEffect onDispose {}
         }
 
-        val listener = object : SensorEventListener {
-            private var sawUpright = false
-            private var faceDownSinceMs = 0L
-            private var faceDownTriggered = false
+        val listener =
+            object : SensorEventListener {
+                private var sawUpright = false
+                private var faceDownSinceMs = 0L
+                private var faceDownTriggered = false
 
-            private var firstShakePeakMs = 0L
-            private var lastPeakMs = 0L
-            private var lastShakeFireMs = 0L
+                private var firstShakePeakMs = 0L
+                private var lastPeakMs = 0L
+                private var lastShakeFireMs = 0L
 
-            override fun onSensorChanged(event: SensorEvent) {
-                val x = event.values[0]
-                val y = event.values[1]
-                val z = event.values[2]
-                val now = SystemClock.uptimeMillis()
+                override fun onSensorChanged(event: SensorEvent) {
+                    val x = event.values[0]
+                    val y = event.values[1]
+                    val z = event.values[2]
+                    val now = SystemClock.uptimeMillis()
 
-                if (flipFaceDownEnabled) {
-                    if (z > 1.5f) {
-                        sawUpright = true
-                        faceDownSinceMs = 0L
-                        faceDownTriggered = false
-                    } else if (sawUpright && !faceDownTriggered && z < -8.0f && abs(x) < 4.0f && abs(y) < 4.0f) {
-                        if (faceDownSinceMs == 0L) {
-                            faceDownSinceMs = now
-                        } else if (now - faceDownSinceMs >= 300L) {
-                            faceDownTriggered = true
-                            sawUpright = false
-                            curFlip()
+                    if (flipFaceDownEnabled) {
+                        if (z > 1.5f) {
+                            sawUpright = true
+                            faceDownSinceMs = 0L
+                            faceDownTriggered = false
+                        } else if (sawUpright && !faceDownTriggered && z < -8.0f && abs(x) < 4.0f && abs(y) < 4.0f) {
+                            if (faceDownSinceMs == 0L) {
+                                faceDownSinceMs = now
+                            } else if (now - faceDownSinceMs >= 300L) {
+                                faceDownTriggered = true
+                                sawUpright = false
+                                curFlip()
+                            }
+                        } else if (z > -6.5f) {
+                            faceDownSinceMs = 0L
                         }
-                    } else if (z > -6.5f) {
-                        faceDownSinceMs = 0L
+                    }
+
+                    if (activeShake) {
+                        val mag = sqrt((x * x + y * y + z * z).toDouble())
+                        if (mag > 16.8 && now - lastPeakMs >= 130L) {
+                            lastPeakMs = now
+                            if (firstShakePeakMs != 0L && now - firstShakePeakMs <= 650L && now - lastShakeFireMs >= 1200L) {
+                                firstShakePeakMs = 0L
+                                lastShakeFireMs = now
+                                curShake()
+                            } else {
+                                firstShakePeakMs = now
+                            }
+                        }
                     }
                 }
 
-                if (activeShake) {
-                    val mag = sqrt((x * x + y * y + z * z).toDouble())
-                    if (mag > 16.8 && now - lastPeakMs >= 130L) {
-                        lastPeakMs = now
-                        if (firstShakePeakMs != 0L && now - firstShakePeakMs <= 650L && now - lastShakeFireMs >= 1200L) {
-                            firstShakePeakMs = 0L
-                            lastShakeFireMs = now
-                            curShake()
-                        } else {
-                            firstShakePeakMs = now
-                        }
-                    }
-                }
+                override fun onAccuracyChanged(
+                    sensor: Sensor?,
+                    accuracy: Int,
+                ) = Unit
             }
-
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
-        }
 
         mgr.registerListener(listener, accel, SensorManager.SENSOR_DELAY_UI)
         onDispose {

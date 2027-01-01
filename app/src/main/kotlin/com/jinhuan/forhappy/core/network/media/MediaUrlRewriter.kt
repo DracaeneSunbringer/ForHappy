@@ -37,18 +37,19 @@ object MediaUrlRewriter {
     private val IMG_HOST = "img.52dmeme.com"
     private val BASE_ORIGIN = "https://52dmeme.com"
 
-    val DEFAULT_STICKER_EXT = mapOf(
-        "bb" to "png",
-        "bm" to "png",
-        "tieba" to "png",
-        "weibo" to "png",
-        "qq" to "gif",
-        "alu" to "png",
-        "ld" to "png",
-        "muscle" to "webp",
-        "heartgif" to "webp",
-        "nga" to "png",
-    )
+    val DEFAULT_STICKER_EXT =
+        mapOf(
+            "bb" to "png",
+            "bm" to "png",
+            "tieba" to "png",
+            "weibo" to "png",
+            "qq" to "gif",
+            "alu" to "png",
+            "ld" to "png",
+            "muscle" to "webp",
+            "heartgif" to "webp",
+            "nga" to "png",
+        )
 
     fun rewriteMediaUrl(raw: String?): String {
         if (raw.isNullOrBlank()) return ""
@@ -57,20 +58,22 @@ object MediaUrlRewriter {
             return trimmed
         }
 
-        val resolved = when {
-            trimmed.startsWith("https://", ignoreCase = true) || trimmed.startsWith("http://", ignoreCase = true) -> trimmed
-            trimmed.startsWith("//") -> "https:$trimmed"
-            trimmed.startsWith("/") -> "$BASE_ORIGIN$trimmed"
-            else -> "$BASE_ORIGIN/$trimmed"
-        }
+        val resolved =
+            when {
+                trimmed.startsWith("https://", ignoreCase = true) || trimmed.startsWith("http://", ignoreCase = true) -> trimmed
+                trimmed.startsWith("//") -> "https:$trimmed"
+                trimmed.startsWith("/") -> "$BASE_ORIGIN$trimmed"
+                else -> "$BASE_ORIGIN/$trimmed"
+            }
 
         val url = resolved.toHttpUrlOrNull() ?: return resolved
         val host = url.host.lowercase()
         val encodedPath = url.encodedPath
 
-        val shouldNormalizeToOrigin = host == CC_HOST ||
-            (host == IMG_HOST && encodedPath.startsWith("/img/")) ||
-            (host == ORIGIN_HOST && url.scheme.equals("http", ignoreCase = true))
+        val shouldNormalizeToOrigin =
+            host == CC_HOST ||
+                (host == IMG_HOST && encodedPath.startsWith("/img/")) ||
+                (host == ORIGIN_HOST && url.scheme.equals("http", ignoreCase = true))
 
         if (shouldNormalizeToOrigin) {
             return buildString {
@@ -114,14 +117,21 @@ object MediaUrlRewriter {
         return "$BASE_ORIGIN/ext?u=$encoded"
     }
 
-    fun stickerUrl(pack: String, name: String, ext: String? = null): String {
+    fun stickerUrl(
+        pack: String,
+        name: String,
+        ext: String? = null,
+    ): String {
         val cleanPack = pack.trim().trim('/')
         val cleanName = name.trim().trim('/')
         val chosenExt = ext?.takeIf { it.isNotBlank() } ?: DEFAULT_STICKER_EXT[cleanPack.lowercase()] ?: "png"
         return "$BASE_ORIGIN/stickers/$cleanPack/$cleanName.$chosenExt"
     }
 
-    fun avatarUrl(username: String, rawAvatar: String? = null): String {
+    fun avatarUrl(
+        username: String,
+        rawAvatar: String? = null,
+    ): String {
         if (!rawAvatar.isNullOrBlank()) {
             return rewriteMediaUrl(rawAvatar)
         }

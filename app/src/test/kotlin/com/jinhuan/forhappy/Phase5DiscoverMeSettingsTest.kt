@@ -28,22 +28,27 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 class Phase5DiscoverMeSettingsTest {
-
     private val shanghai = ZoneId.of("Asia/Shanghai")
 
-    private fun epochSec(year: Int, month: Int, day: Int, hour: Int, min: Int): Long =
-        ZonedDateTime.of(year, month, day, hour, min, 0, 0, shanghai).toEpochSecond()
+    private fun epochSec(
+        year: Int,
+        month: Int,
+        day: Int,
+        hour: Int,
+        min: Int,
+    ): Long = ZonedDateTime.of(year, month, day, hour, min, 0, 0, shanghai).toEpochSecond()
 
     @Test
     fun moyuCalculatorComputesWorkingBeforeAfterWeekendAndFebPaydayClamping() {
-        val cfg = MoyuConfig(
-            startHm = "09:00",
-            offHm = "18:00",
-            payDay = 31,
-            monthlySalary = 10_000.0,
-            workDaysPerMonth = 20.0,
-            holidays = listOf(MoyuCustomHoliday("周年庆", "2026-01-15")),
-        )
+        val cfg =
+            MoyuConfig(
+                startHm = "09:00",
+                offHm = "18:00",
+                payDay = 31,
+                monthlySalary = 10_000.0,
+                workDaysPerMonth = 20.0,
+                holidays = listOf(MoyuCustomHoliday("周年庆", "2026-01-15")),
+            )
 
         // Wednesday 2026-02-18 13:30 CST (halfway through 09:00-18:00)
         val working = MoyuCalculator.compute(epochSec(2026, 2, 18, 13, 30), cfg, shanghai)
@@ -97,25 +102,27 @@ class Phase5DiscoverMeSettingsTest {
 
     @Test
     fun phase5ModelsRoundTripSerialization() {
-        val moyuCfg = MoyuConfig(
-            startHm = "09:30",
-            offHm = "18:30",
-            payDay = 15,
-            monthlySalary = 12345.0,
-            workDaysPerMonth = 22.0,
-            showInWallHeader = true,
-            showPetOnCard = true,
-            holidays = listOf(MoyuCustomHoliday("发薪纪念日", "2026-06-15")),
-        )
+        val moyuCfg =
+            MoyuConfig(
+                startHm = "09:30",
+                offHm = "18:30",
+                payDay = 15,
+                monthlySalary = 12345.0,
+                workDaysPerMonth = 22.0,
+                showInWallHeader = true,
+                showPetOnCard = true,
+                holidays = listOf(MoyuCustomHoliday("发薪纪念日", "2026-06-15")),
+            )
         val decodedMoyu = ForHappyJson.decodeFromString(MoyuConfig.serializer(), ForHappyJson.encodeToString(moyuCfg))
         assertEquals(moyuCfg, decodedMoyu)
 
-        val decoCfg = DecoConfig(
-            customTitle = "摸鱼宗师",
-            nickGradient = "aurora",
-            bubbleSkin = "moss",
-            cleanHideOthersBadges = true,
-        )
+        val decoCfg =
+            DecoConfig(
+                customTitle = "摸鱼宗师",
+                nickGradient = "aurora",
+                bubbleSkin = "moss",
+                cleanHideOthersBadges = true,
+            )
         val decodedDeco = ForHappyJson.decodeFromString(DecoConfig.serializer(), ForHappyJson.encodeToString(decoCfg))
         assertEquals(decoCfg, decodedDeco)
 
@@ -131,12 +138,13 @@ class Phase5DiscoverMeSettingsTest {
 
     @Test
     fun discoverCatalogResolvesDynamicModulesAndExcludesPrimaryTabs() {
-        val dynamic = listOf(
-            DynamicModule(id = "wall", label = "图廊", route = "/wall", isNewFromTopbar = true),
-            DynamicModule(id = "chat", label = "群聊", route = "/chat", isNewFromTopbar = true),
-            DynamicModule(id = "novels", label = "接龙书房", route = "/novels", isNewFromTopbar = false),
-            DynamicModule(id = "wiki", label = "萌新百科", route = "/wiki", isNewFromTopbar = true),
-        )
+        val dynamic =
+            listOf(
+                DynamicModule(id = "wall", label = "图廊", route = "/wall", isNewFromTopbar = true),
+                DynamicModule(id = "chat", label = "群聊", route = "/chat", isNewFromTopbar = true),
+                DynamicModule(id = "novels", label = "接龙书房", route = "/novels", isNewFromTopbar = false),
+                DynamicModule(id = "wiki", label = "萌新百科", route = "/wiki", isNewFromTopbar = true),
+            )
         val catalog = resolveHubCatalog(dynamic)
 
         assertFalse(catalog.any { it.route == "/wall" || it.route == "/chat" })
@@ -156,9 +164,10 @@ class Phase5DiscoverMeSettingsTest {
 
     @Test
     fun wealthRankCommunityUpdatesAndWalletLabelsParseLiveSchemas() {
-        val wealthRaw = """
+        val wealthRaw =
+            """
             {"rows":[{"name":"小白","username":"xiaobai","amount":123456},{"name":"","username":"anon","amount":88.5}]}
-        """.trimIndent()
+            """.trimIndent()
         val rows = parseWealthRankJson(wealthRaw)
         assertEquals(2, rows.size)
         assertEquals("小白", rows[0].displayName)
@@ -167,12 +176,13 @@ class Phase5DiscoverMeSettingsTest {
         assertEquals("anon", rows[1].displayName)
         assertEquals(88.5, rows[1].amount, 0.01)
 
-        val updatesRaw = """
+        val updatesRaw =
+            """
             {"updates":[
               {"issue":1,"body":"旧条目","title":"首发入口"},
               {"issue":9,"kind":"feature","author":"kourou25","date":"2026-11-20","body":"新条目","title":"上线财富榜"}
             ],"stale":true}
-        """.trimIndent()
+            """.trimIndent()
         val updatesPage = parseCommunityUpdatesJson(updatesRaw)
         assertTrue(updatesPage.stale)
         assertEquals(2, updatesPage.updates.size)

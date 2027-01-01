@@ -22,33 +22,33 @@ fun parseHexColorOrNull(
 ): Color? {
     val clean = raw.trim().removePrefix("#")
     if (clean.isEmpty() || !clean.all(::isHexDigit)) return null
-    val normalizedArgb = when (clean.length) {
-        3 -> {
-            if (!allowShortHex) return null
-            "FF${clean[0]}${clean[0]}${clean[1]}${clean[1]}${clean[2]}${clean[2]}"
-        }
-        4 -> {
-            if (!allowShortHex || !allowAlpha) return null
-            when (alphaOrder) {
-                HexAlphaOrder.CSS_RGBA ->
-                    "${clean[3]}${clean[3]}${clean[0]}${clean[0]}${clean[1]}${clean[1]}${clean[2]}${clean[2]}"
-                HexAlphaOrder.ANDROID_ARGB ->
-                    "${clean[0]}${clean[0]}${clean[1]}${clean[1]}${clean[2]}${clean[2]}${clean[3]}${clean[3]}"
+    val normalizedArgb =
+        when (clean.length) {
+            3 -> {
+                if (!allowShortHex) return null
+                "FF${clean[0]}${clean[0]}${clean[1]}${clean[1]}${clean[2]}${clean[2]}"
             }
-        }
-        6 -> "FF$clean"
-        8 -> {
-            if (!allowAlpha) return null
-            when (alphaOrder) {
-                HexAlphaOrder.CSS_RGBA -> clean.substring(6, 8) + clean.substring(0, 6)
-                HexAlphaOrder.ANDROID_ARGB -> clean
+            4 -> {
+                if (!allowShortHex || !allowAlpha) return null
+                when (alphaOrder) {
+                    HexAlphaOrder.CSS_RGBA ->
+                        "${clean[3]}${clean[3]}${clean[0]}${clean[0]}${clean[1]}${clean[1]}${clean[2]}${clean[2]}"
+                    HexAlphaOrder.ANDROID_ARGB ->
+                        "${clean[0]}${clean[0]}${clean[1]}${clean[1]}${clean[2]}${clean[2]}${clean[3]}${clean[3]}"
+                }
             }
+            6 -> "FF$clean"
+            8 -> {
+                if (!allowAlpha) return null
+                when (alphaOrder) {
+                    HexAlphaOrder.CSS_RGBA -> clean.substring(6, 8) + clean.substring(0, 6)
+                    HexAlphaOrder.ANDROID_ARGB -> clean
+                }
+            }
+            else -> return null
         }
-        else -> return null
-    }
     val argb = normalizedArgb.toLongOrNull(16) ?: return null
     return Color(argb)
 }
 
-private fun isHexDigit(ch: Char): Boolean =
-    ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F'
+private fun isHexDigit(ch: Char): Boolean = ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F'

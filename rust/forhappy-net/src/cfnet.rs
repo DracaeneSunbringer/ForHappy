@@ -222,7 +222,10 @@ pub fn has_local_ipv6_route() -> bool {
     let Ok(sock) = UdpSocket::bind("[::]:0") else {
         return false;
     };
-    let target = SocketAddr::new(IpAddr::V6(Ipv6Addr::new(0x2606, 0x4700, 0x4700, 0, 0, 0, 0, 0x1111)), 443);
+    let target = SocketAddr::new(
+        IpAddr::V6(Ipv6Addr::new(0x2606, 0x4700, 0x4700, 0, 0, 0, 0, 0x1111)),
+        443,
+    );
     sock.connect(target).is_ok()
 }
 
@@ -234,7 +237,9 @@ mod tests {
     fn cloudflare_cidr_filter_works() {
         assert!(is_cloudflare_ip("104.16.132.229".parse().unwrap()));
         assert!(is_cloudflare_ip("172.67.180.10".parse().unwrap()));
-        assert!(is_cloudflare_ip("2606:4700:3031::ac43:1234".parse().unwrap()));
+        assert!(is_cloudflare_ip(
+            "2606:4700:3031::ac43:1234".parse().unwrap()
+        ));
         assert!(!is_cloudflare_ip("127.0.0.1".parse().unwrap()));
         assert!(!is_cloudflare_ip("31.13.66.35".parse().unwrap())); // classic poisoned Facebook IP
         assert!(!is_cloudflare_ip("8.8.8.8".parse().unwrap()));

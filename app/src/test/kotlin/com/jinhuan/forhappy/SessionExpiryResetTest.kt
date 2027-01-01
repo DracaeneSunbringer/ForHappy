@@ -19,29 +19,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SessionExpiryResetTest {
-
     @Test
-    fun sessionExpiryBus_emitsSingleDebouncedEventForAuthenticated401() = runBlocking {
-        var fakeNow = 10_000L
-        val bus = SessionExpiryBus(cooldownMs = 3_000L, clockMs = { fakeNow })
+    fun sessionExpiryBus_emitsSingleDebouncedEventForAuthenticated401() =
+        runBlocking {
+            var fakeNow = 10_000L
+            val bus = SessionExpiryBus(cooldownMs = 3_000L, clockMs = { fakeNow })
 
-        val collected = async(start = CoroutineStart.UNDISPATCHED) { bus.events.first() }
-        assertTrue(bus.onHttpResponse("https://52dmeme.com/api/chat/groups/1/messages", 401))
-        val event: SessionExpiredEvent = collected.await()
-        assertEquals("/api/chat/groups/1/messages", event.path)
-        assertEquals(10_000L, event.timestampMs)
+            val collected = async(start = CoroutineStart.UNDISPATCHED) { bus.events.first() }
+            assertTrue(bus.onHttpResponse("https://52dmeme.com/api/chat/groups/1/messages", 401))
+            val event: SessionExpiredEvent = collected.await()
+            assertEquals("/api/chat/groups/1/messages", event.path)
+            assertEquals(10_000L, event.timestampMs)
 
-        // Concurrent 401 within cooldown window is suppressed
-        fakeNow = 11_500L
-        assertFalse(bus.onHttpResponse("https://52dmeme.com/api/notifs", 401))
-        assertFalse(bus.onHttpResponse("https://cc.52dmeme.com/api/memes/1/react", 401))
+            // Concurrent 401 within cooldown window is suppressed
+            fakeNow = 11_500L
+            assertFalse(bus.onHttpResponse("https://52dmeme.com/api/notifs", 401))
+            assertFalse(bus.onHttpResponse("https://cc.52dmeme.com/api/memes/1/react", 401))
 
-        // After cooldown expires, a new 401 emits again
-        fakeNow = 13_001L
-        val collected2 = async(start = CoroutineStart.UNDISPATCHED) { bus.events.first() }
-        assertTrue(bus.onHttpResponse("https://52dmeme.com/api/memes", 401))
-        assertEquals("/api/memes", collected2.await().path)
-    }
+            // After cooldown expires, a new 401 emits again
+            fakeNow = 13_001L
+            val collected2 = async(start = CoroutineStart.UNDISPATCHED) { bus.events.first() }
+            assertTrue(bus.onHttpResponse("https://52dmeme.com/api/memes", 401))
+            assertEquals("/api/memes", collected2.await().path)
+        }
 
     @Test
     fun sessionExpiryBus_excludesAuthGuestProbesNon401AndOtherHosts() {
@@ -66,72 +66,77 @@ class SessionExpiryResetTest {
     }
 
     @Test
-    fun chatSessionController_resetSessionClearsCachesAndPreservesLocalPreferences() = runBlocking {
-        val sampleGroups = listOf(
-            ChatGroup(id = 1L, name = "大厅", joined = true, unread = 3),
-            ChatGroup(id = 2L, name = "私密组", joined = true, unread = 2),
-        )
-        val sampleDms = listOf(
-            DmThread(id = 99L, peerId = 42L, peerName = "Alice", unread = 1),
-        )
-        val sampleMessages = listOf(
-            ChatMessage(id = 101L, groupId = 1L, body = "Secret account message", createdAt = 1_700_000_000L),
-        )
-
-        val controller = ChatSessionController(
-            db = null,
-            fetchGroupsFn = { sampleGroups },
-            fetchMessagesFn = { _, _, _, _ ->
-                ChatMessagesResponse(
-                    items = sampleMessages,
-                    more = true,
-                    now = 1_700_000_001.0,
+    fun chatSessionController_resetSessionClearsCachesAndPreservesLocalPreferences() =
+        runBlocking {
+            val sampleGroups =
+                listOf(
+                    ChatGroup(id = 1L, name = "大厅", joined = true, unread = 3),
+                    ChatGroup(id = 2L, name = "私密组", joined = true, unread = 2),
                 )
-            },
-            sendMessageFn = { _, _, _, _ -> Result.success(null) },
-            markReadFn = { _, _ -> true },
-            toggleReactionFn = { _, _ -> true },
-            editMessageFn = { _, _ -> true },
-            deleteMessageFn = { _ -> true },
-            fetchDmThreadsFn = { sampleDms },
-        )
+            val sampleDms =
+                listOf(
+                    DmThread(id = 99L, peerId = 42L, peerName = "Alice", unread = 1),
+                )
+            val sampleMessages =
+                listOf(
+                    ChatMessage(id = 101L, groupId = 1L, body = "Secret account message", createdAt = 1_700_000_000L),
+                )
 
-        // Configure device-local preferences
-        controller.setScrollPolicy(ChatScrollPolicy.AUTO_FOLLOW)
-        controller.setCleanDecoMode(true)
-        controller.setDmEnabled(false)
-        controller.setSwipeSwitchGroups(true)
+            val controller =
+                ChatSessionController(
+                    db = null,
+                    fetchGroupsFn = { sampleGroups },
+                    fetchMessagesFn = { _, _, _, _ ->
+                        ChatMessagesResponse(
+                            items = sampleMessages,
+                            more = true,
+                            now = 1_700_000_001.0,
+                        )
+                    },
+                    sendMessageFn = { _, _, _, _ -> Result.success(null) },
+                    markReadFn = { _, _ -> true },
+                    toggleReactionFn = { _, _ -> true },
+                    editMessageFn = { _, _ -> true },
+                    deleteMessageFn = { _ -> true },
+                    fetchDmThreadsFn = { sampleDms },
+                )
 
-        // Populate user-scoped state
-        controller.refreshGroups()
-        controller.refreshDmThreads()
-        controller.pollOnce(1L)
-        controller.setReplyTarget(sampleMessages.first())
+            // Configure device-local preferences
+            controller.setScrollPolicy(ChatScrollPolicy.AUTO_FOLLOW)
+            controller.setCleanDecoMode(true)
+            controller.setDmEnabled(false)
+            controller.setSwipeSwitchGroups(true)
 
-        val populated = controller.uiState.value
-        assertEquals(2, populated.groups.size)
-        assertEquals(1, populated.dmThreads.size)
-        assertEquals(1, populated.messages.size)
-        assertEquals(101L, populated.replyTarget?.id)
+            // Populate user-scoped state
+            controller.refreshGroups()
+            controller.refreshDmThreads()
+            controller.pollOnce(1L)
+            controller.setReplyTarget(sampleMessages.first())
 
-        // Trigger session reset (logout / 401 expiry)
-        controller.resetSession()
+            val populated = controller.uiState.value
+            assertEquals(2, populated.groups.size)
+            assertEquals(1, populated.dmThreads.size)
+            assertEquals(1, populated.messages.size)
+            assertEquals(101L, populated.replyTarget?.id)
 
-        val cleared = controller.uiState.value
-        assertTrue(cleared.groups.isEmpty())
-        assertTrue(cleared.dmThreads.isEmpty())
-        assertTrue(cleared.messages.isEmpty())
-        assertFalse(cleared.isPollingActive)
-        assertFalse(cleared.hasMoreOlder)
-        assertFalse(cleared.hasLoadedDmThreads)
-        assertNull(cleared.replyTarget)
-        assertNull(cleared.editTarget)
-        assertEquals(0, cleared.totalUnreadCount)
+            // Trigger session reset (logout / 401 expiry)
+            controller.resetSession()
 
-        // Device-local preferences must remain intact
-        assertEquals(ChatScrollPolicy.AUTO_FOLLOW, cleared.scrollPolicy)
-        assertTrue(cleared.cleanDecoMode)
-        assertFalse(cleared.dmEnabled)
-        assertTrue(cleared.swipeSwitchGroups)
-    }
+            val cleared = controller.uiState.value
+            assertTrue(cleared.groups.isEmpty())
+            assertTrue(cleared.dmThreads.isEmpty())
+            assertTrue(cleared.messages.isEmpty())
+            assertFalse(cleared.isPollingActive)
+            assertFalse(cleared.hasMoreOlder)
+            assertFalse(cleared.hasLoadedDmThreads)
+            assertNull(cleared.replyTarget)
+            assertNull(cleared.editTarget)
+            assertEquals(0, cleared.totalUnreadCount)
+
+            // Device-local preferences must remain intact
+            assertEquals(ChatScrollPolicy.AUTO_FOLLOW, cleared.scrollPolicy)
+            assertTrue(cleared.cleanDecoMode)
+            assertFalse(cleared.dmEnabled)
+            assertTrue(cleared.swipeSwitchGroups)
+        }
 }

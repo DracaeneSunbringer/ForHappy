@@ -14,10 +14,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RedpackAndCardsParserTest {
-
     @Test
     fun parseOwner52bPacksJson_handlesPacksAndEmptyInput() {
-        val raw = """
+        val raw =
+            """
             {
               "packs": [
                 {
@@ -48,7 +48,7 @@ class RedpackAndCardsParserTest {
                 }
               ]
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val packs = parseOwner52bPacksJson(raw)
         assertEquals(1, packs.size)
@@ -70,7 +70,8 @@ class RedpackAndCardsParserTest {
 
     @Test
     fun parseRedpackArchivePageJson_parsesAllProvidersAndDeletedCorrectly() {
-        val raw = """
+        val raw =
+            """
             {
               "more": true,
               "next": "cursor_2",
@@ -129,7 +130,7 @@ class RedpackAndCardsParserTest {
                 }
               ]
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val page = parseRedpackArchivePageJson(raw, view = "history")
         assertTrue(page.more)
@@ -163,7 +164,8 @@ class RedpackAndCardsParserTest {
 
     @Test
     fun parseSenderStatsJson_handlesCountsAndAmounts() {
-        val rawCount = """
+        val rawCount =
+            """
             {
               "today": "2026-11-22",
               "mine": {"value": 3},
@@ -173,20 +175,21 @@ class RedpackAndCardsParserTest {
                 {"user_id": 2, "name": "早苗", "username": "sanae", "value": 3}
               ]
             }
-        """.trimIndent()
+            """.trimIndent()
         val statsCount = parseSenderStatsJson(rawCount, metric = "count")
         assertEquals("2026-11-22", statsCount.today)
         assertEquals("3 次", statsCount.mineValueText)
         assertEquals(2, statsCount.mineRank)
         assertEquals("8 次", statsCount.leaders[0].valueText)
 
-        val rawPaid = """
+        val rawPaid =
+            """
             {
               "mine": {"value": 0},
               "mineRank": 0,
               "leaders": [{"id": 1, "username": "reimu", "value": 1250}]
             }
-        """.trimIndent()
+            """.trimIndent()
         val statsPaid = parseSenderStatsJson(rawPaid, metric = "paid")
         assertEquals("0.00 LDC", statsPaid.mineValueText)
         assertNull(statsPaid.mineRank)

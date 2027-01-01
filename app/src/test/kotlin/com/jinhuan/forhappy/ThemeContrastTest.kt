@@ -22,22 +22,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ThemeContrastTest {
+    private val allForHappyPalettes: List<Pair<String, ForHappyPalette>> =
+        listOf(
+            "ModernAiryLightPalette" to ModernAiryLightPalette,
+            "ModernObsidianDarkPalette" to ModernObsidianDarkPalette,
+            "WarmPaperLightPalette" to WarmPaperLightPalette,
+            "PineNightDarkPalette" to PineNightDarkPalette,
+            "FeishuWorkPalette" to FeishuWorkPalette,
+            "FeishuWorkDarkPalette" to FeishuWorkDarkPalette,
+            "LinuxDoPalette" to LinuxDoPalette,
+            "LinuxDoDarkPalette" to LinuxDoDarkPalette,
+        )
 
-    private val allForHappyPalettes: List<Pair<String, ForHappyPalette>> = listOf(
-        "ModernAiryLightPalette" to ModernAiryLightPalette,
-        "ModernObsidianDarkPalette" to ModernObsidianDarkPalette,
-        "WarmPaperLightPalette" to WarmPaperLightPalette,
-        "PineNightDarkPalette" to PineNightDarkPalette,
-        "FeishuWorkPalette" to FeishuWorkPalette,
-        "FeishuWorkDarkPalette" to FeishuWorkDarkPalette,
-        "LinuxDoPalette" to LinuxDoPalette,
-        "LinuxDoDarkPalette" to LinuxDoDarkPalette,
-    )
-
-    private val allBossDocPalettes: List<Pair<String, BossDocPalette>> = listOf(
-        "BossDocLightPalette" to BossDocLightPalette,
-        "BossDocDarkPalette" to BossDocDarkPalette,
-    )
+    private val allBossDocPalettes: List<Pair<String, BossDocPalette>> =
+        listOf(
+            "BossDocLightPalette" to BossDocLightPalette,
+            "BossDocDarkPalette" to BossDocDarkPalette,
+        )
 
     private fun assertMinContrast(
         label: String,
@@ -97,12 +98,13 @@ class ThemeContrastTest {
 
     @Test
     fun `applyCustomAccentToPalette meets 4_5 contrast across all presets and edge-case seeds`() {
-        val basePalettes = listOf(
-            "ModernAiryLight" to ModernAiryLightPalette,
-            "ModernObsidianDark" to ModernObsidianDarkPalette,
-            "WarmPaperLight" to WarmPaperLightPalette,
-            "PineNightDark" to PineNightDarkPalette,
-        )
+        val basePalettes =
+            listOf(
+                "ModernAiryLight" to ModernAiryLightPalette,
+                "ModernObsidianDark" to ModernObsidianDarkPalette,
+                "WarmPaperLight" to WarmPaperLightPalette,
+                "PineNightDark" to PineNightDarkPalette,
+            )
         val edgeSeeds = listOf("#FFFFFF", "#000000", "#FFFF00", "#808080", "#00FF00", "#0000FF", "#FF00FF")
         val allSeeds = ACCENT_PRESETS.map { it.id to it.hex } + edgeSeeds.map { it to it }
 

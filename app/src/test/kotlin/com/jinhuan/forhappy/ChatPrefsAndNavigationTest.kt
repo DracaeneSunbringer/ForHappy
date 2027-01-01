@@ -14,13 +14,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChatPrefsAndNavigationTest {
-
     private fun newController(
         groups: List<ChatGroup> = listOf(ChatGroup(id = 1L, name = "大厅", unread = 3, atMe = 0, joined = true)),
         dmThreads: List<DmThread> = listOf(DmThread(id = 10L, peerId = 101L, peerName = "虹夏", unread = 4)),
         serverDmUnread: Int = 4,
-    ): ChatSessionController {
-        return ChatSessionController(
+    ): ChatSessionController =
+        ChatSessionController(
             fetchGroupsFn = { groups },
             fetchMessagesFn = { _, _, _, _ -> ChatMessagesResponse() },
             sendMessageFn = { _, _, _, _ -> Result.success(null) },
@@ -31,7 +30,6 @@ class ChatPrefsAndNavigationTest {
             fetchDmThreadsFn = { dmThreads },
             fetchGroupsEnvelopeFn = { ChatGroupsResponse(groups = groups, dmUnread = serverDmUnread) },
         )
-    }
 
     @Test
     fun defaultPreferencesKeepDmEnabledAndSwipeSwitchDisabled() {
@@ -42,33 +40,34 @@ class ChatPrefsAndNavigationTest {
     }
 
     @Test
-    fun disablingDmHidesUnreadCountsAndFiltersUnifiedConversationList() = runBlocking {
-        val controller = newController()
-        controller.refreshGroups()
+    fun disablingDmHidesUnreadCountsAndFiltersUnifiedConversationList() =
+        runBlocking {
+            val controller = newController()
+            controller.refreshGroups()
 
-        assertEquals(3, controller.uiState.value.groupUnreadCount)
-        assertEquals(4, controller.uiState.value.dmUnreadCount)
-        assertEquals(7, controller.uiState.value.totalUnreadCount)
-        assertTrue(controller.buildUnifiedConversationItems("all").any { it is UnifiedSessionItem.Dm })
+            assertEquals(3, controller.uiState.value.groupUnreadCount)
+            assertEquals(4, controller.uiState.value.dmUnreadCount)
+            assertEquals(7, controller.uiState.value.totalUnreadCount)
+            assertTrue(controller.buildUnifiedConversationItems("all").any { it is UnifiedSessionItem.Dm })
 
-        controller.setDmEnabled(false)
+            controller.setDmEnabled(false)
 
-        val disabledState = controller.uiState.value
-        assertFalse(disabledState.dmEnabled)
-        assertEquals(0, disabledState.dmUnreadCount)
-        assertEquals(disabledState.groupUnreadCount, disabledState.totalUnreadCount)
-        assertFalse(controller.buildUnifiedConversationItems("all").any { it is UnifiedSessionItem.Dm })
-        assertFalse(controller.buildUnifiedConversationItems("unread").any { it is UnifiedSessionItem.Dm })
-        assertEquals(1, controller.buildUnifiedConversationItems("all").size)
+            val disabledState = controller.uiState.value
+            assertFalse(disabledState.dmEnabled)
+            assertEquals(0, disabledState.dmUnreadCount)
+            assertEquals(disabledState.groupUnreadCount, disabledState.totalUnreadCount)
+            assertFalse(controller.buildUnifiedConversationItems("all").any { it is UnifiedSessionItem.Dm })
+            assertFalse(controller.buildUnifiedConversationItems("unread").any { it is UnifiedSessionItem.Dm })
+            assertEquals(1, controller.buildUnifiedConversationItems("all").size)
 
-        controller.setDmEnabled(true)
+            controller.setDmEnabled(true)
 
-        val restoredState = controller.uiState.value
-        assertTrue(restoredState.dmEnabled)
-        assertEquals(4, restoredState.dmUnreadCount)
-        assertEquals(7, restoredState.totalUnreadCount)
-        assertTrue(controller.buildUnifiedConversationItems("all").any { it is UnifiedSessionItem.Dm })
-    }
+            val restoredState = controller.uiState.value
+            assertTrue(restoredState.dmEnabled)
+            assertEquals(4, restoredState.dmUnreadCount)
+            assertEquals(7, restoredState.totalUnreadCount)
+            assertTrue(controller.buildUnifiedConversationItems("all").any { it is UnifiedSessionItem.Dm })
+        }
 
     @Test
     fun togglingSwipeSwitchGroupsUpdatesUiStateImmediately() {
@@ -83,10 +82,11 @@ class ChatPrefsAndNavigationTest {
     @Test
     fun shouldBypassSessionListFollowsDmToggleGroupCountAndSwipeSettingTruthTable() {
         val oneJoined = listOf(ChatGroup(id = 1L, name = "大厅", joined = true))
-        val twoJoined = listOf(
-            ChatGroup(id = 1L, name = "大厅", joined = true),
-            ChatGroup(id = 2L, name = "虹夏后援", joined = true),
-        )
+        val twoJoined =
+            listOf(
+                ChatGroup(id = 1L, name = "大厅", joined = true),
+                ChatGroup(id = 2L, name = "虹夏后援", joined = true),
+            )
 
         // dmEnabled == true never bypasses session list
         assertFalse(ChatSessionController.ChatUiState(groups = oneJoined, dmEnabled = true, swipeSwitchGroups = false).shouldBypassSessionList())
