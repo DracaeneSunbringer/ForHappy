@@ -63,6 +63,24 @@ fn default_true() -> bool {
     true
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StartedEngine {
+    pub port: u16,
+    pub token: String,
+}
+
+fn generate_gateway_token() -> Result<String, String> {
+    let mut bytes = [0u8; 32];
+    aws_lc_rs::rand::fill(&mut bytes)
+        .map_err(|_| "failed to generate random gateway token".to_string())?;
+    let mut hex = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        use std::fmt::Write;
+        let _ = write!(&mut hex, "{b:02x}");
+    }
+    Ok(hex)
+}
+
 struct EngineInstance {
     port: u16,
     gateway: GatewayHandle,
@@ -70,7 +88,7 @@ struct EngineInstance {
     pool: Arc<UpstreamPool>,
 }
 
-pub fn start_engine(config_json: &str) -> Result<u16, String> {
+pub fn start_engine(config_json: &str) -> Result<StartedEngine, String> {
     let config: EngineConfig = if config_json.trim().is_empty() {
         EngineConfig::default()
     } else {
@@ -79,6 +97,7 @@ pub fn start_engine(config_json: &str) -> Result<u16, String> {
 
     stop_engine();
 
+    let token = generate_gateway_token()?;
     let rt = runtime();
     let edge_pin = EdgePin::new();
     let external_dns = Arc::new(ExternalDnsCache::new());
@@ -103,7 +122,7 @@ pub fn start_engine(config_json: &str) -> Result<u16, String> {
 
     let (gateway, pool) = rt.block_on(async {
         let pool = UpstreamPool::new(edge_pin.clone(), selector.clone(), external_dns);
-        let gateway = gateway::spawn_gateway(pool.clone())?;
+        let gateway = gateway::spawn_gateway(pool.clone(), token.clone())?;
         Ok::<_, String>((gateway, pool))
     })?;
 
@@ -128,7 +147,7 @@ pub fn start_engine(config_json: &str) -> Result<u16, String> {
         selector,
         pool,
     });
-    Ok(port)
+    Ok(StartedEngine { port, token })
 }
 
 pub fn stop_engine() {
@@ -184,5 +203,20 @@ pub fn status_json() -> String {
             "phase": "stopped"
         })
         .to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn generate_gateway_token_produces_unique_random_hex_tokens() {
+        let t1 = generate_gateway_token().unwrap();
+        let t2 = generate_gateway_token().unwrap();
+        assert_eq!(t1.len(), 64);
+        assert_eq!(t2.len(), 64);
+        assert!(t1.bytes().all(|b| b.is_ascii_hexdigit()));
+        assert_ne!(t1, t2);
     }
 }
