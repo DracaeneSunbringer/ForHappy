@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,6 +59,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.PushPin
@@ -118,6 +120,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jinhuan.forhappy.ui.components.AccessibleVerticalScrubberTrack
+import com.jinhuan.forhappy.ui.components.ForHappyIconAction
+import com.jinhuan.forhappy.ui.components.forHappyMergedButtonSemantics
+import com.jinhuan.forhappy.ui.components.resolveFloorStepSize
+import com.jinhuan.forhappy.ui.components.stepClampedInt
 import androidx.compose.ui.window.Dialog
 import com.jinhuan.forhappy.BuildConfig
 import com.jinhuan.forhappy.core.chat.ChatSessionController
@@ -1943,13 +1950,20 @@ fun LinuxDoDisguiseScreen(
                     .fillMaxSize()
                     .clickable(role = Role.Button) { showTimeline = false },
             ) {
-                var trackHeightPx by remember { mutableIntStateOf(1) }
                 val progress = if (totalFloors <= 1) 0f else ((currentFloor - 1).toFloat() / (totalFloors - 1).toFloat()).coerceIn(0f, 1f)
+                val floorStep = resolveFloorStepSize(totalFloors)
 
                 fun jumpToRatio(ratio: Float) {
                     if (orderedFloors.isEmpty()) return
                     val idx = (ratio.coerceIn(0f, 1f) * orderedFloors.lastIndex).roundToInt()
                     scope.launch { listState.scrollToItem(idx + 1) }
+                }
+
+                fun stepFloorBy(delta: Int) {
+                    if (orderedFloors.isEmpty()) return
+                    val curIdx = (currentFloor - 1).coerceIn(0, orderedFloors.lastIndex)
+                    val nextIdx = stepClampedInt(curIdx, delta, 0, orderedFloors.lastIndex)
+                    scope.launch { listState.scrollToItem(nextIdx + 1) }
                 }
 
                 Surface(
@@ -1960,21 +1974,24 @@ fun LinuxDoDisguiseScreen(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(end = 24.dp)
-                        .width(68.dp)
-                        .height(310.dp)
+                        .width(72.dp)
+                        .height(368.dp)
                         .clickable(enabled = false, role = Role.Button) {},
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(vertical = 10.dp, horizontal = 6.dp),
+                            .padding(vertical = 8.dp, horizontal = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
                             modifier = Modifier
+                                .defaultMinSize(minWidth = 44.dp, minHeight = 28.dp)
                                 .clip(RoundedCornerShape(6.dp))
+                                .forHappyMergedButtonSemantics(contentDescription = "跳转到原帖第 1 楼")
                                 .clickable(role = Role.Button) { jumpToRatio(0f) }
                                 .padding(horizontal = 4.dp, vertical = 2.dp),
                         ) {
@@ -1982,31 +1999,34 @@ fun LinuxDoDisguiseScreen(
                             Text("#1", color = lc.muted, fontSize = 10.sp)
                         }
 
-                        Box(
+                        ForHappyIconAction(
+                            imageVector = Icons.Rounded.KeyboardArrowUp,
+                            contentDescription = "上移一屏",
+                            tint = if (currentFloor > 1) lc.accent else lc.muted.copy(alpha = 0.4f),
+                            iconSize = 18.dp,
+                            enabled = currentFloor > 1,
+                            compact = true,
+                            minTargetSize = 28.dp,
+                            containerColor = lc.accent.copy(alpha = 0.1f),
+                            onClick = { stepFloorBy(-floorStep) },
+                        )
+
+                        AccessibleVerticalScrubberTrack(
+                            progress = progress,
+                            onRatioChange = ::jumpToRatio,
+                            contentDescription = "楼层进度条",
+                            stateDescription = "第 $currentFloor 楼，共 $totalFloors 楼",
+                            steps = (totalFloors - 2).coerceAtLeast(0),
+                            keyboardStepRatio = if (totalFloors <= 1) 0.1f else floorStep.toFloat() / (totalFloors - 1).toFloat(),
+                            trackColor = lc.accent.copy(alpha = 0.25f),
+                            thumbHeight = 22.dp,
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
-                                .padding(vertical = 8.dp)
-                                .onSizeChanged { trackHeightPx = maxOf(1, it.height) }
-                                .pointerInput(totalFloors, orderedFloors.size) {
-                                    detectVerticalDragGestures { change, _ ->
-                                        change.consume()
-                                        jumpToRatio(change.position.y / trackHeightPx.toFloat())
-                                    }
-                                },
-                            contentAlignment = Alignment.TopCenter,
+                                .padding(vertical = 4.dp),
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .width(3.dp)
-                                    .fillMaxHeight()
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(lc.accent.copy(alpha = 0.25f)),
-                            )
-                            val thumbY = (progress * (trackHeightPx - 36).coerceAtLeast(1)).roundToInt()
-                            Box(
-                                modifier = Modifier
-                                    .offset { IntOffset(0, thumbY) }
                                     .width(34.dp)
                                     .height(22.dp)
                                     .clip(RoundedCornerShape(5.dp))
@@ -2023,10 +2043,25 @@ fun LinuxDoDisguiseScreen(
                             }
                         }
 
+                        ForHappyIconAction(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = "下移一屏",
+                            tint = if (currentFloor < totalFloors) lc.accent else lc.muted.copy(alpha = 0.4f),
+                            iconSize = 18.dp,
+                            enabled = currentFloor < totalFloors,
+                            compact = true,
+                            minTargetSize = 28.dp,
+                            containerColor = lc.accent.copy(alpha = 0.1f),
+                            onClick = { stepFloorBy(floorStep) },
+                        )
+
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
                             modifier = Modifier
+                                .defaultMinSize(minWidth = 44.dp, minHeight = 28.dp)
                                 .clip(RoundedCornerShape(6.dp))
+                                .forHappyMergedButtonSemantics(contentDescription = "跳转到最新第 $totalFloors 楼")
                                 .clickable(role = Role.Button) { jumpToRatio(1f) }
                                 .padding(horizontal = 4.dp, vertical = 2.dp),
                         ) {

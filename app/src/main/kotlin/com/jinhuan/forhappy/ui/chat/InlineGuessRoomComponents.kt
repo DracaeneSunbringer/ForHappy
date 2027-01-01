@@ -1,13 +1,23 @@
 package com.jinhuan.forhappy.ui.chat
 
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 
+import com.jinhuan.forhappy.ui.components.AccessibleStepperControls
 import com.jinhuan.forhappy.ui.components.ForHappyIconAction
+import com.jinhuan.forhappy.ui.components.resolveAccessibleHandleHeight
+import com.jinhuan.forhappy.ui.components.stepClampedDp
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +59,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +78,7 @@ import com.jinhuan.forhappy.core.model.GuessRoomOverviewResponse
 import com.jinhuan.forhappy.core.model.GuessRound
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
 import com.jinhuan.forhappy.ui.theme.LocalPrivacyStealthConfig
+import kotlin.math.roundToInt
 
 /**
  * 36dp compact strip displayed directly beneath chat header whenever an active `欢欢猜词屋` round runs (`02c §4`).
@@ -470,24 +486,69 @@ fun GuessIntelBoard(
                         Text("🗳 $voteText", color = palette.text, fontSize = 11.sp)
                     }
                 }
+                val effectiveMaxHeightDp = maxOf(minHeightDp, maxHeightDp)
+                val clampedHeightDp = boardHeightDp.coerceIn(minHeightDp, effectiveMaxHeightDp)
+                val resizeStepDp = 40.dp
                 Spacer(Modifier.weight(1f))
-                Text(
-                    text = "拖动底边调高度",
-                    color = palette.muted.copy(alpha = 0.7f),
-                    fontSize = 9.sp,
+                AccessibleStepperControls(
+                    onDecrement = {
+                        onHeightChangeDp(stepClampedDp(clampedHeightDp, -resizeStepDp, minHeightDp, effectiveMaxHeightDp))
+                    },
+                    onIncrement = {
+                        onHeightChangeDp(stepClampedDp(clampedHeightDp, resizeStepDp, minHeightDp, effectiveMaxHeightDp))
+                    },
+                    decrementLabel = "降低高度",
+                    incrementLabel = "升高高度",
+                    canDecrement = clampedHeightDp > minHeightDp,
+                    canIncrement = clampedHeightDp < effectiveMaxHeightDp,
+                    compact = true,
+                    minTargetSize = 28.dp,
+                    containerColor = palette.surface,
+                    contentColor = palette.text,
+                    borderColor = palette.line,
                 )
             }
 
-            // Interactive bottom resize handle
+            // Interactive bottom resize handle (>= 24dp touch target, WCAG 2.2 SC 2.5.8)
+            val effectiveMaxHeightDp = maxOf(minHeightDp, maxHeightDp)
+            val clampedHeightDp = boardHeightDp.coerceIn(minHeightDp, effectiveMaxHeightDp)
+            val resizeStepDp = 40.dp
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(12.dp)
+                    .height(resolveAccessibleHandleHeight(24.dp))
+                    .focusable()
+                    .onKeyEvent { keyEvent ->
+                        if (keyEvent.type != KeyEventType.KeyDown) return@onKeyEvent false
+                        when (keyEvent.key) {
+                            Key.DirectionUp -> {
+                                onHeightChangeDp(stepClampedDp(clampedHeightDp, -resizeStepDp, minHeightDp, effectiveMaxHeightDp))
+                                true
+                            }
+                            Key.DirectionDown -> {
+                                onHeightChangeDp(stepClampedDp(clampedHeightDp, resizeStepDp, minHeightDp, effectiveMaxHeightDp))
+                                true
+                            }
+                            else -> false
+                        }
+                    }
+                    .semantics {
+                        contentDescription = "猜词画板高度调节手柄"
+                        stateDescription = "当前高度 ${clampedHeightDp.value.roundToInt()} dp"
+                        progressBarRangeInfo = ProgressBarRangeInfo(
+                            current = clampedHeightDp.value,
+                            range = minHeightDp.value..effectiveMaxHeightDp.value,
+                        )
+                        setProgress { target ->
+                            onHeightChangeDp(target.dp.coerceIn(minHeightDp, effectiveMaxHeightDp))
+                            true
+                        }
+                    }
                     .pointerInput(boardHeightDp, maxHeightDp) {
                         detectVerticalDragGestures { _, dragAmount ->
                             val deltaDp = with(density) { dragAmount.toDp() }
-                            val next = (boardHeightDp + deltaDp).coerceIn(minHeightDp, maxOf(minHeightDp, maxHeightDp))
+                            val next = stepClampedDp(boardHeightDp, deltaDp, minHeightDp, effectiveMaxHeightDp)
                             onHeightChangeDp(next)
                         }
                     },
