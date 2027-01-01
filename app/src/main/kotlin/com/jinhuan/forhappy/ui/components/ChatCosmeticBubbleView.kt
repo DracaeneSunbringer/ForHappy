@@ -62,6 +62,9 @@ import androidx.compose.ui.unit.dp
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import com.jinhuan.forhappy.core.cosmetics.BgScaleMode
+import com.jinhuan.forhappy.ui.theme.CHICKENGUN_FIRE_FREQ_MULTIPLIER
+import com.jinhuan.forhappy.ui.theme.CHICKENGUN_FX_CYCLE_MS
+import com.jinhuan.forhappy.ui.theme.clampSafeCosmeticCycleDurationMs
 import com.jinhuan.forhappy.core.cosmetics.BubbleBgImageSpec
 import com.jinhuan.forhappy.core.cosmetics.BubbleOrnament
 import com.jinhuan.forhappy.core.cosmetics.BubblePseudoLayer
@@ -1016,7 +1019,10 @@ private fun BubbleCornerMascotLayer(
                 val f by tr.animateFloat(
                     initialValue = 0f,
                     targetValue = (2.0 * PI).toFloat(),
-                    animationSpec = infiniteRepeatable(tween(420, easing = LinearEasing), RepeatMode.Restart),
+                    animationSpec = infiniteRepeatable(
+                        tween(clampSafeCosmeticCycleDurationMs(CHICKENGUN_FX_CYCLE_MS), easing = LinearEasing),
+                        RepeatMode.Restart,
+                    ),
                     label = "cg_phase",
                 )
                 f
@@ -1052,7 +1058,7 @@ private fun BubbleCornerMascotLayer(
                             .offset(x = (ornament.sizeDp * 0.56f + 8f).dp, y = (-ornament.sizeDp * 0.22f).dp)
                             .size(12.dp),
                     ) {
-                        val pulse = ((sin(motionFrac * 2f) + 1f) * 0.5f).coerceIn(0.25f, 1f)
+                        val pulse = ((sin(motionFrac * CHICKENGUN_FIRE_FREQ_MULTIPLIER) + 1f) * 0.5f).coerceIn(0.25f, 1f)
                         val coreR = 2.8.dp.toPx() * (0.7f + 0.5f * pulse)
                         drawCircle(
                             color = Color(0xFFFF6B00).copy(alpha = 0.65f * pulse),

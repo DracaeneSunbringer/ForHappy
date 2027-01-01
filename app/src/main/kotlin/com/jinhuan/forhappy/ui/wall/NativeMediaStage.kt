@@ -88,6 +88,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import com.jinhuan.forhappy.ui.components.fullscreenImageContentDescription
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -1111,9 +1112,15 @@ fun ImmersiveMediaStage(
                         )
                     }
                     else -> {
+                        val fullscreenDescription = fullscreenImageContentDescription(
+                            index = page,
+                            totalCount = mediaItems.size,
+                            titleOrCaption = meme?.title?.takeIf { it.isNotBlank() } ?: meme?.caption,
+                        )
                         ZoomableImagePage(
                             imageUrl = pageUrl,
                             api = api,
+                            contentDescription = fullscreenDescription,
                             onTap = { showHud = !showHud },
                             onZoomChanged = { if (isCurrent) currentZoom = it },
                             onDismiss = {
@@ -1338,6 +1345,7 @@ fun ImmersiveMediaStage(
 private fun ZoomableImagePage(
     imageUrl: String,
     api: ForHappyApiClient,
+    contentDescription: String,
     onTap: () -> Unit,
     onZoomChanged: (Float) -> Unit,
     onDismiss: () -> Unit,
@@ -1438,7 +1446,7 @@ private fun ZoomableImagePage(
         AsyncImage(
             model = imageUrl,
             imageLoader = api.imageLoader,
-            contentDescription = null,
+            contentDescription = contentDescription,
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()

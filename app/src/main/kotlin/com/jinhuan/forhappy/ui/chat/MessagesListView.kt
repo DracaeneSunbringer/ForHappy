@@ -88,6 +88,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import com.jinhuan.forhappy.ui.components.messagePreviewThumbnailContentDescription
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -2074,7 +2075,7 @@ fun ChatHistorySearchDialog(
                                     AsyncImage(
                                         model = MediaUrlRewriter.rewriteWithExtProxy(thumb),
                                         imageLoader = api.imageLoader,
-                                        contentDescription = null,
+                                        contentDescription = messagePreviewThumbnailContentDescription(m.displayAuthor),
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.size(38.dp).clip(RoundedCornerShape(8.dp)),
                                     )

@@ -33,6 +33,8 @@ import com.jinhuan.forhappy.ui.disguise.VolumeDoubleTapDetector
 import com.jinhuan.forhappy.ui.disguise.previewDrawableRes
 import com.jinhuan.forhappy.ui.navigation.ForHappyShell
 import com.jinhuan.forhappy.ui.theme.ForHappyTheme
+import com.jinhuan.forhappy.ui.theme.KV_PAUSE_COSMETIC_ANIMATIONS
+import com.jinhuan.forhappy.ui.theme.parsePauseCosmeticAnimationsPref
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -46,6 +48,7 @@ class MainActivity : ComponentActivity() {
         val accentConfig: AccentColorConfig,
         val privacyConfig: PrivacyStealthConfig,
         val privacyShield: Boolean,
+        val pauseCosmeticAnimations: Boolean,
         val iconAlias: AppIconAlias,
     )
 
@@ -78,6 +81,7 @@ class MainActivity : ComponentActivity() {
             var accentConfig by remember { mutableStateOf(initial.accentConfig) }
             var privacyConfig by remember { mutableStateOf(initial.privacyConfig) }
             var privacyShield by remember { mutableStateOf(initial.privacyShield) }
+            var pauseCosmeticAnimations by remember { mutableStateOf(initial.pauseCosmeticAnimations) }
             var iconAlias by remember { mutableStateOf(initial.iconAlias) }
             var bossKeyActive by remember { mutableStateOf(initial.privacyConfig.isBossPersisted) }
 
@@ -194,6 +198,7 @@ class MainActivity : ComponentActivity() {
                 privacyConfig = privacyConfig,
                 seenTracker = app.seenTracker,
                 bossKeyActive = bossKeyActive,
+                pauseCosmeticAnimations = pauseCosmeticAnimations,
             ) {
                 ForHappyShell(
                     app = app,
@@ -203,6 +208,7 @@ class MainActivity : ComponentActivity() {
                     privacyConfig = privacyConfig,
                     bossKeyActive = bossKeyActive,
                     privacyShieldEnabled = privacyShield,
+                    pauseCosmeticAnimations = pauseCosmeticAnimations,
                     activeIconAlias = iconAlias,
                     incomingIntents = incomingIntents,
                     onChangeTheme = { next ->
@@ -225,6 +231,10 @@ class MainActivity : ComponentActivity() {
                     onTogglePrivacyShield = { enabled ->
                         privacyShield = enabled
                         scope.launch { app.db.putKv("ui.privacy_shield", enabled.toString()) }
+                    },
+                    onTogglePauseCosmeticAnimations = { enabled ->
+                        pauseCosmeticAnimations = enabled
+                        scope.launch { app.db.putKv(KV_PAUSE_COSMETIC_ANIMATIONS, enabled.toString()) }
                     },
                     onChangeIconAlias = { next ->
                         iconAlias = next
@@ -348,6 +358,7 @@ class MainActivity : ComponentActivity() {
         val savedUiStyle = AppUiStyle.fromKey(app.db.getKvBlocking(AppUiStyle.KV_KEY))
         val savedAccentConfig = AccentColorConfig.decode(app.db.getKvBlocking(AccentColorConfig.KV_KEY))
         val shield = app.db.getKvBlocking("ui.privacy_shield")?.toBooleanStrictOrNull() ?: false
+        val pauseCosmetic = parsePauseCosmeticAnimationsPref(app.db.getKvBlocking(KV_PAUSE_COSMETIC_ANIMATIONS))
         val alias = app.db.getKvBlocking("ui.icon_alias")?.let { saved ->
             runCatching { AppIconAlias.valueOf(saved) }.getOrNull()
         } ?: AppIconAlias.JINHUAN
@@ -357,6 +368,7 @@ class MainActivity : ComponentActivity() {
             accentConfig = savedAccentConfig,
             privacyConfig = privacy,
             privacyShield = shield,
+            pauseCosmeticAnimations = pauseCosmetic,
             iconAlias = alias,
         )
     }

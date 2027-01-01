@@ -119,6 +119,8 @@ import com.jinhuan.forhappy.core.cosmetics.ResolvedBadgeChip
 import com.jinhuan.forhappy.core.cosmetics.ResolvedTitleChip
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
+import com.jinhuan.forhappy.ui.theme.TITLE_SHAKE_CYCLE_MS
+import com.jinhuan.forhappy.ui.theme.clampSafeCosmeticCycleDurationMs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -1799,7 +1801,10 @@ private fun rememberTitleEffectMotionModifier(
             val phase by tr.animateFloat(
                 initialValue = 0f,
                 targetValue = (2.0 * PI).toFloat(),
-                animationSpec = infiniteRepeatable(tween(260, easing = LinearEasing), RepeatMode.Restart),
+                animationSpec = infiniteRepeatable(
+                    tween(clampSafeCosmeticCycleDurationMs(TITLE_SHAKE_CYCLE_MS), easing = LinearEasing),
+                    RepeatMode.Restart,
+                ),
                 label = "shake_phase",
             )
             Modifier.graphicsLayer {
