@@ -138,7 +138,7 @@ import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import java.security.MessageDigest
+import com.jinhuan.forhappy.core.util.sha256Hex
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 import kotlin.math.min
@@ -720,11 +720,6 @@ object BadgeArtworkCache {
             runCatching { file.writeBytes(downloaded) }
         }
         return downloaded
-    }
-
-    private fun sha256Hex(input: String): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
-        return digest.joinToString("") { "%02x".format(it) }
     }
 }
 

@@ -90,7 +90,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.ViewCompat
 import com.jinhuan.forhappy.core.compose.MaskBrushStyle
 import com.jinhuan.forhappy.core.compose.MaskOperation
@@ -125,6 +124,35 @@ private data class DecodedMaskSource(
     val height: Int,
     val pixels: IntArray,
 )
+
+@Composable
+fun ImageMaskEditorDialog(
+    bossKeyActive: Boolean,
+    initialIndex: Int?,
+    context: Context,
+    stagedItems: MutableList<com.jinhuan.forhappy.core.compose.ComposeTrayItem>,
+    onDismiss: () -> Unit,
+) {
+    if (bossKeyActive) return
+    val startIdx = initialIndex ?: return
+    if (stagedItems.isEmpty()) return
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = FullscreenDialogProperties,
+    ) {
+        ConfigureFullscreenDialogWindow(darkStatusIcons = false)
+        ImageMaskEditorScreen(
+            context = context,
+            imageItems = stagedItems.toList(),
+            initialIndex = startIdx,
+            onItemUpdated = { updated ->
+                val idx = stagedItems.indexOfFirst { it.id == updated.id }
+                if (idx >= 0) stagedItems[idx] = updated
+            },
+            onDismiss = onDismiss,
+        )
+    }
+}
 
 @Composable
 fun ImageMaskEditorScreen(

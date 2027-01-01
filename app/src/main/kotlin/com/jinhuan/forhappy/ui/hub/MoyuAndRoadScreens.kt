@@ -89,7 +89,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinhuan.forhappy.core.chat.ChatSessionController
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.model.ChatGroup
@@ -97,6 +96,7 @@ import com.jinhuan.forhappy.core.model.CommunityUpdateItem
 import com.jinhuan.forhappy.core.model.CommunityUpdatesPage
 import com.jinhuan.forhappy.core.model.ForHappyJson
 import com.jinhuan.forhappy.core.model.MeUser
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.model.MoyuConfig
 import com.jinhuan.forhappy.core.model.MoyuCustomHoliday
 import com.jinhuan.forhappy.core.model.RoadCommentItem
@@ -123,9 +123,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 const val KV_MOYU_CONFIG = "moyu.config.v2"
 const val KV_MOYU_FG_DAY = "moyu.foreground.day"
@@ -1983,7 +1980,9 @@ private fun roadStatusLabel(status: String?): String = when (status.orEmpty().lo
     else -> "待处理"
 }
 
-private fun formatRoadTime(epochSec: Long): String {
-    val sdf = SimpleDateFormat("MM-dd HH:mm", Locale.CHINA)
-    return sdf.format(Date(epochSec * 1000L))
-}
+private fun formatRoadTime(epochSec: Long): String =
+    ForHappyTimeFormatters.formatEpochSec(
+        epochSec = epochSec,
+        formatter = ForHappyTimeFormatters.MM_DD_HH_MM_CN,
+        zone = ForHappyTimeFormatters.systemZone(),
+    )

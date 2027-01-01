@@ -95,13 +95,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.cosmetics.BadgeAndCosmeticRegistry
 import com.jinhuan.forhappy.core.cosmetics.ChatBubbleCosmetics
 import com.jinhuan.forhappy.core.cosmetics.OwnedBadgeItem
 import com.jinhuan.forhappy.core.model.DecoConfig
-import com.jinhuan.forhappy.core.model.ForHappyJson
 import com.jinhuan.forhappy.core.model.HbKeyStatus
 import com.jinhuan.forhappy.core.model.MeUser
 import androidx.compose.ui.layout.ContentScale
@@ -152,10 +150,11 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
+import com.jinhuan.forhappy.core.util.HexAlphaOrder
+import com.jinhuan.forhappy.core.util.parseHexColorOrNull as parseSharedHexColorOrNull
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Date
 import java.util.Locale
 
 const val KV_DECO_CLEAN = "deco.clean.v2"
@@ -170,15 +169,13 @@ fun extractBadgeLabels(badges: JsonElement?): List<String> {
     }
 }
 
-fun parseHexColor(hex: String, fallback: Color): Color {
-    val clean = hex.trim().removePrefix("#")
-    val parsed = clean.toLongOrNull(16) ?: return fallback
-    return when (clean.length) {
-        6 -> Color((0xFF000000L or parsed))
-        8 -> Color(parsed)
-        else -> fallback
-    }
-}
+fun parseHexColor(hex: String, fallback: Color): Color =
+    parseSharedHexColorOrNull(
+        raw = hex,
+        alphaOrder = HexAlphaOrder.ANDROID_ARGB,
+        allowShortHex = false,
+        allowAlpha = true,
+    ) ?: fallback
 
 @Composable
 fun ProfileEditDialog(
@@ -1363,7 +1360,11 @@ fun Cards52bDialog(
                         fontSize = 12.sp,
                     )
                     card.firstAt?.takeIf { it > 0L }?.let { ts ->
-                        val dateText = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA).format(Date(ts * 1000L))
+                        val dateText = ForHappyTimeFormatters.formatEpochSec(
+                            epochSec = ts,
+                            formatter = ForHappyTimeFormatters.YYYY_MM_DD_HH_MM_CN,
+                            zone = ForHappyTimeFormatters.systemZone(),
+                        )
                         Text("首次获得：$dateText", color = palette.muted, fontSize = 11.sp)
                     }
                 }
@@ -2927,7 +2928,9 @@ fun InviteCodesDialog(
     }
 }
 
-internal fun formatMeTime(epochSec: Long): String {
-    if (epochSec <= 0L) return ""
-    return SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(epochSec * 1000L))
-}
+internal fun formatMeTime(epochSec: Long): String =
+    ForHappyTimeFormatters.formatPositiveEpochSec(
+        epochSec = epochSec,
+        formatter = ForHappyTimeFormatters.MM_DD_HH_MM_CN,
+        zone = ForHappyTimeFormatters.systemZone(),
+    )

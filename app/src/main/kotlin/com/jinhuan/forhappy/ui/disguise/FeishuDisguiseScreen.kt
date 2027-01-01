@@ -112,7 +112,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinhuan.forhappy.core.chat.ChatSessionController
 import com.jinhuan.forhappy.core.compose.ComposeTrayItem
 import com.jinhuan.forhappy.core.model.AppDisguiseMode
@@ -139,10 +138,11 @@ import com.jinhuan.forhappy.ui.components.RichChatBodyView
 import com.jinhuan.forhappy.ui.components.forHappyInputTextStyle
 import com.jinhuan.forhappy.ui.components.formatUnreadBadgeCount
 import com.jinhuan.forhappy.ui.compose.ComposeMediaStager
-import com.jinhuan.forhappy.ui.compose.ImageMaskEditorScreen
+import com.jinhuan.forhappy.ui.compose.ImageMaskEditorDialog
 import com.jinhuan.forhappy.ui.theme.LocalBossKeyActive
 import com.jinhuan.forhappy.ui.wall.ConfigureFullscreenDialogWindow
 import com.jinhuan.forhappy.ui.wall.FullscreenDialogProperties
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.seen.LocalSeenTracker
 import com.jinhuan.forhappy.core.seen.ObserveMemeSeenDwell
@@ -153,10 +153,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.util.Calendar
-import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
@@ -272,9 +270,11 @@ internal object FeishuDisguiseHelpers {
     fun formatClock(ts: Long?): String {
         if (ts == null || ts <= 0L) return ""
         val ms = if (ts > 10_000_000_000L) ts else ts * 1000L
-        val sdf = SimpleDateFormat("HH:mm", Locale.US)
-        sdf.timeZone = TimeZone.getTimeZone("GMT+08:00")
-        return sdf.format(Date(ms))
+        return ForHappyTimeFormatters.formatEpochMillis(
+            epochMillis = ms,
+            formatter = ForHappyTimeFormatters.HH_MM_US,
+            zone = ForHappyTimeFormatters.UTC_PLUS_8,
+        )
     }
 
     fun formatConvTime(ts: Long): String {
@@ -345,8 +345,6 @@ fun FeishuDisguiseScreen(
     activeIconAlias: AppIconAlias = AppIconAlias.JINHUAN,
     onRequireLogin: () -> Unit,
     onToggleBlurAll: (Boolean) -> Unit,
-    @Suppress("UNUSED_PARAMETER") onTriggerBossKey: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") onOpenPrivacySettings: () -> Unit = {},
     onExitDisguise: () -> Unit,
     onChangeDisguise: (AppDisguiseMode) -> Unit = {},
     onChangeTheme: (AppThemeMode) -> Unit = {},
@@ -512,7 +510,6 @@ fun FeishuDisguiseScreen(
                     is FeishuConvTarget.RealGroup -> {
                         val currentTitle = DisguiseSanitizer.resolveFeishuGroupAlias(
                             groupId = target.group.id,
-                            rawName = target.group.name,
                             customAliases = customGroupAliases,
                         )
                         FeishuRealChatShell(
@@ -624,7 +621,7 @@ fun FeishuDisguiseScreen(
                                 aliasEnabled = privacyConfig.feishuMemberAliasEnabled,
                                 onRequireLogin = onRequireLogin,
                                 onOpenGroup = { grp ->
-                                    val alias = DisguiseSanitizer.resolveFeishuGroupAlias(grp.id, grp.name, customGroupAliases)
+                                    val alias = DisguiseSanitizer.resolveFeishuGroupAlias(grp.id, customGroupAliases)
                                     activeTarget = FeishuConvTarget.RealGroup(grp, alias, grp.latest?.at ?: 0L)
                                 },
                                 onOpenDmThread = { dm ->
@@ -875,7 +872,7 @@ private fun FeishuMessagesHomeTab(
             list.add(
                 FeishuConvTarget.RealGroup(
                     group = g,
-                    displayTitle = DisguiseSanitizer.resolveFeishuGroupAlias(g.id, g.name, customAliases),
+                    displayTitle = DisguiseSanitizer.resolveFeishuGroupAlias(g.id, customAliases),
                     sortTs = g.latest?.at ?: 0L,
                 ),
             )
@@ -1700,7 +1697,7 @@ private fun FeishuContactsTab(
                     }
                 }
                 items(groups, key = { "grp_${it.id}" }) { g ->
-                    val alias = DisguiseSanitizer.resolveFeishuGroupAlias(g.id, g.name, customAliases)
+                    val alias = DisguiseSanitizer.resolveFeishuGroupAlias(g.id, customAliases)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2759,28 +2756,13 @@ private fun FeishuWorkGroupDetailScreen(
         )
     }
 
-    if (!bossKeyActive) {
-        maskEditorIndex?.let { startIdx ->
-            if (stagedItems.isNotEmpty()) {
-                Dialog(
-                    onDismissRequest = { maskEditorIndex = null },
-                    properties = FullscreenDialogProperties,
-                ) {
-                    ConfigureFullscreenDialogWindow(darkStatusIcons = false)
-                    ImageMaskEditorScreen(
-                        context = context,
-                        imageItems = stagedItems.toList(),
-                        initialIndex = startIdx,
-                        onItemUpdated = { updated ->
-                            val idx = stagedItems.indexOfFirst { it.id == updated.id }
-                            if (idx >= 0) stagedItems[idx] = updated
-                        },
-                        onDismiss = { maskEditorIndex = null },
-                    )
-                }
-            }
-        }
-    }
+    ImageMaskEditorDialog(
+        bossKeyActive = bossKeyActive,
+        initialIndex = maskEditorIndex,
+        context = context,
+        stagedItems = stagedItems,
+        onDismiss = { maskEditorIndex = null },
+    )
 
     viewerState?.let { (mediaItems, idx, ownerMeme) ->
         ImmersiveMediaStage(

@@ -32,6 +32,8 @@ import com.jinhuan.forhappy.core.model.AppUiStyle
 import com.jinhuan.forhappy.core.model.PrivacyStealthConfig
 import com.jinhuan.forhappy.core.seen.LocalSeenTracker
 import com.jinhuan.forhappy.core.seen.SeenTracker
+import com.jinhuan.forhappy.core.util.HexAlphaOrder
+import com.jinhuan.forhappy.core.util.parseHexColorOrNull as parseSharedHexColorOrNull
 import com.jinhuan.forhappy.ui.components.LocalPauseCosmeticAnimations
 import kotlin.math.abs
 import kotlin.math.pow
@@ -40,23 +42,11 @@ const val TABULAR_FONT_FEATURE = "tnum"
 
 @Immutable
 object ForHappyDimens {
-    val space1 = 4.dp
-    val space2 = 8.dp
-    val space3 = 12.dp
-    val space4 = 16.dp
-    val space5 = 24.dp
-    val space6 = 32.dp
-
-    val radiusS = 6.dp
     val radiusM = 12.dp
-    val radiusL = 16.dp
-    val radiusXL = 24.dp
 
     val topBarHeight = 48.dp
     val bottomBarHeight = 56.dp
     val inlineBannerHeight = 34.dp
-    val minTouchTarget = 48.dp
-    val avatarChat = 36.dp
     val avatarConversation = 48.dp
     val avatarProfile = 64.dp
 }
@@ -439,16 +429,13 @@ private val ForHappyShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
-fun parseHexColorOrNull(raw: String): Color? {
-    val clean = raw.trim().removePrefix("#")
-    if (clean.length != 6) return null
-    val rgb = clean.toLongOrNull(16) ?: return null
-    return Color(
-        red = ((rgb shr 16) and 0xFF).toInt(),
-        green = ((rgb shr 8) and 0xFF).toInt(),
-        blue = (rgb and 0xFF).toInt(),
+fun parseHexColorOrNull(raw: String): Color? =
+    parseSharedHexColorOrNull(
+        raw = raw,
+        alphaOrder = HexAlphaOrder.ANDROID_ARGB,
+        allowShortHex = false,
+        allowAlpha = false,
     )
-}
 
 fun formatColorHex(color: Color): String {
     val r = (color.red.coerceIn(0f, 1f) * 255f + 0.5f).toInt().coerceIn(0, 255)

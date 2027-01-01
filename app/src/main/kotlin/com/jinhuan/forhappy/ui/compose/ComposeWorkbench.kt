@@ -112,9 +112,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.jinhuan.forhappy.core.compose.COMPOSE_DRAFT_KV_KEY
+import com.jinhuan.forhappy.core.compose.applyVideoPosterUploadResult
+import com.jinhuan.forhappy.core.compose.resolvePuzzleAttachOutcome
 import com.jinhuan.forhappy.core.compose.ComposeDraftSnapshot
 import com.jinhuan.forhappy.core.compose.ComposeGenre
 import com.jinhuan.forhappy.core.compose.ComposeLaunchRequest
@@ -417,6 +418,7 @@ fun ComposeWorkbench(
     launchRequest: ComposeLaunchRequest,
     onPublished: (List<Long>) -> Unit,
     onEdited: (MemeItem?) -> Unit = {},
+    onRequireLogin: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val palette = LocalForHappyPalette.current
@@ -501,6 +503,8 @@ fun ComposeWorkbench(
 
     var publishing by remember { mutableStateOf(false) }
     var publishStatusText by remember { mutableStateOf<String?>(null) }
+    var pendingPuzzleMemeId by remember(launchRequest.triggerSeq) { mutableStateOf<Long?>(null) }
+    var pendingPublishedIds by remember(launchRequest.triggerSeq) { mutableStateOf<List<Long>>(emptyList()) }
     var showExitGuardDialog by remember { mutableStateOf(false) }
     var pendingGenreSwitch by remember { mutableStateOf<ComposeGenre?>(null) }
 
@@ -697,7 +701,12 @@ fun ComposeWorkbench(
             if (posterFile.exists()) {
                 val pBytes = withContext(Dispatchers.IO) { posterFile.readBytes() }
                 val pRes = api.uploadMediaBytes(pBytes, posterFile.name, "image/jpeg", forWhat = "meme")
-                pRes.getOrNull()?.let { next = next.copy(uploadedPosterKey = it.key) }
+                val posterOutcome = applyVideoPosterUploadResult(next, pRes.map { it.key })
+                if (!posterOutcome.succeeded) {
+                    publishStatusText = posterOutcome.errorMessage
+                    return posterOutcome.item
+                }
+                next = posterOutcome.item
             }
         }
 
@@ -736,12 +745,13 @@ fun ComposeWorkbench(
         if (publishing) return
         if (me == null) {
             publishStatusText = "请先登录后再发布"
+            onRequireLogin()
             return
         }
 
         scope.launch {
             publishing = true
-            publishStatusText = "准备发布…"
+            publishStatusText = if (pendingPuzzleMemeId != null) "正在重试挂载解密谜题…" else "准备发布…"
 
             // Edit mode
             if (isEditing && editingMeme != null) {
@@ -924,8 +934,14 @@ fun ComposeWorkbench(
                 }
             }
 
-            // 3. Attach puzzle if configured on first published post
-            if (puzzleDraft.layers.isNotEmpty() && publishedIds.isNotEmpty()) {
+            // 3. Attach puzzle if configured on first published post (or pending retry target)
+            val targetPuzzleMemeId = pendingPuzzleMemeId ?: publishedIds.firstOrNull()
+            val finalPublishedIds = if (publishedIds.isNotEmpty()) {
+                publishedIds.toList()
+            } else {
+                pendingPublishedIds.ifEmpty { listOfNotNull(targetPuzzleMemeId) }
+            }
+            if (puzzleDraft.layers.isNotEmpty() && targetPuzzleMemeId != null) {
                 publishStatusText = "正在挂载解密谜题…"
                 val resolvedLayers = puzzleDraft.layers.map { l ->
                     if ((l.kind == "image" || l.kind == "stego") && l.clueLocalPath != null && l.uploadedImgUrl.isNullOrBlank()) {
@@ -937,22 +953,31 @@ fun ComposeWorkbench(
                         } else l
                     } else l
                 }
-                val pzRes = api.attachMemePuzzle(publishedIds.first(), puzzleDraft.copy(layers = resolvedLayers))
-                if (pzRes.isFailure) {
-                    publishStatusText = "帖子已发（No.${publishedIds.first()}），谜题挂载失败：${pzRes.exceptionOrNull()?.message}"
+                val resolvedPuzzleDraft = puzzleDraft.copy(layers = resolvedLayers)
+                puzzleDraft = resolvedPuzzleDraft
+                val pzRes = api.attachMemePuzzle(targetPuzzleMemeId, resolvedPuzzleDraft)
+                val outcome = resolvePuzzleAttachOutcome(targetPuzzleMemeId, pzRes)
+                if (!outcome.shouldDismiss) {
+                    pendingPuzzleMemeId = outcome.pendingPuzzleMemeId
+                    pendingPublishedIds = finalPublishedIds
+                    publishStatusText = outcome.statusMessage
+                    publishing = false
+                    return@launch
                 }
             }
 
+            pendingPuzzleMemeId = null
+            pendingPublishedIds = emptyList()
             db.putKv(COMPOSE_DRAFT_KV_KEY, "")
             publishing = false
-            onPublished(publishedIds)
+            onPublished(finalPublishedIds)
             onDismiss()
         }
     }
 
     val currentBatches = remember(trayItems, strategy) { planPublishBatches(trayItems, strategy) }
-    val publishLabel = remember(genre, currentBatches, isEditing) {
-        if (isEditing) "保存修改" else computePublishButtonLabel(genre, currentBatches)
+    val publishLabel = remember(genre, currentBatches, isEditing, pendingPuzzleMemeId) {
+        if (isEditing) "保存修改" else computePublishButtonLabel(genre, currentBatches, pendingPuzzleMemeId)
     }
 
     Dialog(
@@ -1954,30 +1979,73 @@ fun ComposeWorkbench(
                         Spacer(Modifier.width(10.dp))
 
                         val canSubmit = !publishing && when {
+                            pendingPuzzleMemeId != null -> true
                             isEditing -> genre == ComposeGenre.TEXT || trayItems.isNotEmpty()
                             genre == ComposeGenre.LINK -> linkPreview != null && linkLoadedRaw == shareRawUrl.trim()
                             genre == ComposeGenre.TEXT -> title.isNotBlank() || contentField.text.isNotBlank()
                             else -> trayItems.isNotEmpty() && trayItems.none { it.isOverLimit }
                         }
 
-                        Button(
-                            enabled = canSubmit,
-                            onClick = { submitPublish() },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = palette.primary,
-                                contentColor = palette.onPrimary,
-                            ),
-                            shape = RoundedCornerShape(999.dp),
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (publishing) {
-                                CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = palette.onPrimary)
-                                Spacer(Modifier.width(6.dp))
+                            if (me == null) {
+                                OutlinedButton(
+                                    enabled = !publishing,
+                                    onClick = { onRequireLogin() },
+                                    shape = RoundedCornerShape(999.dp),
+                                ) {
+                                    Text(
+                                        text = "去登录",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
                             }
-                            Text(
-                                text = if (publishing) "发布中…" else publishLabel,
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
+
+                            val retryMemeId = pendingPuzzleMemeId
+                            if (retryMemeId != null) {
+                                TextButton(
+                                    enabled = !publishing,
+                                    onClick = {
+                                        val doneIds = pendingPublishedIds.ifEmpty { listOf(retryMemeId) }
+                                        pendingPuzzleMemeId = null
+                                        pendingPublishedIds = emptyList()
+                                        scope.launch {
+                                            db.putKv(COMPOSE_DRAFT_KV_KEY, "")
+                                            onPublished(doneIds)
+                                            onDismiss()
+                                        }
+                                    },
+                                ) {
+                                    Text(
+                                        text = "跳过并关闭",
+                                        color = palette.muted,
+                                        fontSize = 12.5.sp,
+                                    )
+                                }
+                            }
+
+                            Button(
+                                enabled = canSubmit,
+                                onClick = { submitPublish() },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = palette.primary,
+                                    contentColor = palette.onPrimary,
+                                ),
+                                shape = RoundedCornerShape(999.dp),
+                            ) {
+                                if (publishing) {
+                                    CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = palette.onPrimary)
+                                    Spacer(Modifier.width(6.dp))
+                                }
+                                Text(
+                                    text = if (publishing) "发布中…" else publishLabel,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
                         }
                     }
                 }

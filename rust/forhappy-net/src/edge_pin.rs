@@ -18,11 +18,6 @@ pub fn is_covered_host(host: &str) -> bool {
     is_domain_or_sub(&h, COVERED_BASE) || is_domain_or_sub(&h, CHALLENGE_BASE)
 }
 
-pub fn is_challenge_host(host: &str) -> bool {
-    let h = host.trim_end_matches('.').to_ascii_lowercase();
-    is_domain_or_sub(&h, CHALLENGE_BASE)
-}
-
 #[inline]
 fn is_domain_or_sub(host: &str, domain: &str) -> bool {
     host == domain

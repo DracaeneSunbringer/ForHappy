@@ -91,7 +91,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.jinhuan.forhappy.core.chat.RedpackMosaicEngine
 import com.jinhuan.forhappy.core.model.AppDisguiseMode
@@ -107,6 +106,7 @@ import com.jinhuan.forhappy.core.model.SenderStatItem
 import com.jinhuan.forhappy.core.model.SenderStatsPage
 import com.jinhuan.forhappy.core.model.parseRedpackMeta
 import com.jinhuan.forhappy.core.navigation.StealthExemptionGate
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
 import com.jinhuan.forhappy.ui.components.BadgePill
@@ -136,9 +136,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -1860,11 +1857,11 @@ fun GroupRedpackArchiveSheet(
                         items(archives, key = { "arch_${archiveView}_${it.id}_${it.messageId}" }) { item ->
                             val clickableItem = !item.deleted && item.messageId > 0L
                             val timeStr = remember(item.createdAt) {
-                                if (item.createdAt > 0L) {
-                                    SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).apply {
-                                        timeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
-                                    }.format(Date(item.createdAt * 1000L))
-                                } else ""
+                                ForHappyTimeFormatters.formatPositiveEpochSec(
+                                    epochSec = item.createdAt,
+                                    formatter = ForHappyTimeFormatters.MM_DD_HH_MM_CN,
+                                    zone = ForHappyTimeFormatters.SHANGHAI_ZONE,
+                                )
                             }
                             Surface(
                                 color = palette.surface,

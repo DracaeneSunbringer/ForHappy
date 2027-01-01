@@ -73,6 +73,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.Reply
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
@@ -97,9 +98,7 @@ import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsOff
@@ -229,6 +228,7 @@ import com.jinhuan.forhappy.ui.components.ForHappyTextField
 import com.jinhuan.forhappy.ui.components.LocalPauseCosmeticAnimations
 import com.jinhuan.forhappy.ui.components.ReactionChip
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.ui.components.TitleChipView
 import com.jinhuan.forhappy.ui.components.boostPresetAccent
 import com.jinhuan.forhappy.ui.components.forHappyInputTextStyle
@@ -260,10 +260,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
 import kotlin.math.roundToInt
 
 data class ChatNotificationJump(
@@ -3997,7 +3994,7 @@ private fun NovelExcerptCard(
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Rounded.MenuBook, contentDescription = null, tint = palette.primary, modifier = Modifier.size(16.dp))
+                Icon(Icons.AutoMirrored.Rounded.MenuBook, contentDescription = null, tint = palette.primary, modifier = Modifier.size(16.dp))
                 Text(
                     text = "《${spec.title}》 · ${spec.chapterTitle}",
                     color = cardMuted,
@@ -4227,9 +4224,11 @@ private fun SwipeableChatRow(
     }
     val exactTimeStr = remember(msg.createdAt) {
         runCatching {
-            SimpleDateFormat("HH:mm:ss", Locale.CHINA).apply {
-                timeZone = TimeZone.getTimeZone("Asia/Shanghai")
-            }.format(Date(msg.createdAt * 1000L))
+            ForHappyTimeFormatters.formatEpochSec(
+                epochSec = msg.createdAt,
+                formatter = ForHappyTimeFormatters.HH_MM_SS_CN,
+                zone = ForHappyTimeFormatters.SHANGHAI_ZONE,
+            )
         }.getOrDefault(shortTimeStr)
     }
 
@@ -5053,7 +5052,7 @@ private fun SwipeableChatRow(
                             )
                             Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, tint = palette.primary, modifier = Modifier.size(13.dp))
                             Text("${msg.replyCount} 条回复", color = palette.primary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                            Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null, tint = palette.primary, modifier = Modifier.size(14.dp))
+                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = palette.primary, modifier = Modifier.size(14.dp))
                         }
                     } else {
                         Surface(
@@ -5873,9 +5872,11 @@ private fun formatFileBytes(bytes: Long): String = when {
 private fun formatShanghaiClock(epochSec: Long): String {
     if (epochSec <= 0L) return ""
     return runCatching {
-        SimpleDateFormat("HH:mm", Locale.CHINA).apply {
-            timeZone = TimeZone.getTimeZone("Asia/Shanghai")
-        }.format(Date(epochSec * 1000L))
+        ForHappyTimeFormatters.formatEpochSec(
+            epochSec = epochSec,
+            formatter = ForHappyTimeFormatters.HH_MM_CN,
+            zone = ForHappyTimeFormatters.SHANGHAI_ZONE,
+        )
     }.getOrDefault("")
 }
 
@@ -5891,9 +5892,11 @@ private fun formatShanghaiDateDivider(epochSec: Long): String {
         day == today -> "今天"
         today - day == 1L -> "昨天"
         else -> runCatching {
-            SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).apply {
-                timeZone = TimeZone.getTimeZone("Asia/Shanghai")
-            }.format(Date(epochSec * 1000L))
+            ForHappyTimeFormatters.formatEpochSec(
+                epochSec = epochSec,
+                formatter = ForHappyTimeFormatters.YYYY_MM_DD_CN,
+                zone = ForHappyTimeFormatters.SHANGHAI_ZONE,
+            )
         }.getOrDefault("")
     }
 }

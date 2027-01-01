@@ -87,7 +87,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -117,6 +116,7 @@ import com.jinhuan.forhappy.core.navigation.SharedIncomingPayload
 import com.jinhuan.forhappy.core.update.UpdateStatus
 import com.jinhuan.forhappy.ui.chat.ChatNotificationJump
 import com.jinhuan.forhappy.ui.chat.ChatScreen
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.ui.components.BadgePill
 import com.jinhuan.forhappy.ui.components.ForHappyCountBadge
 import com.jinhuan.forhappy.ui.components.LocalCosmeticHttpClient
@@ -158,8 +158,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
-import java.time.Instant
-import java.time.ZoneId
 
 /**
  * 4-Tab main navigation shell for ForHappy v0.2.0 (`docs/redesign/01-information-architecture.md`):
@@ -548,8 +546,7 @@ fun ForHappyShell(
                 ForHappyJson.decodeFromString(ListSerializer(Long.serializer()), rawDismissed).toSet()
             }.getOrDefault(emptySet())
         }
-        val todayIso = Instant.ofEpochSecond(ServerClock.serverNowMs() / 1000L)
-            .atZone(ZoneId.of("Asia/Shanghai")).toLocalDate().toString()
+        val todayIso = ForHappyTimeFormatters.shanghaiIsoDate(ServerClock.serverNowMs() / 1000L)
         val savedDay = api.getPref(KV_MOYU_FG_DAY)
         moyuForegroundSec = if (savedDay == todayIso) {
             api.getPref(KV_MOYU_FG_SEC)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
@@ -579,14 +576,12 @@ fun ForHappyShell(
     }
 
     LaunchedEffect(isShellResumed, currentBossActive) {
-        var trackedDay = Instant.ofEpochSecond(ServerClock.serverNowMs() / 1000L)
-            .atZone(ZoneId.of("Asia/Shanghai")).toLocalDate().toString()
+        var trackedDay = ForHappyTimeFormatters.shanghaiIsoDate(ServerClock.serverNowMs() / 1000L)
         while (isShellResumed && !currentBossActive) {
             delay(1000L)
             val nowSec = ServerClock.serverNowMs() / 1000L
             nowTickSec = nowSec
-            val curDay = Instant.ofEpochSecond(nowSec)
-                .atZone(ZoneId.of("Asia/Shanghai")).toLocalDate().toString()
+            val curDay = ForHappyTimeFormatters.shanghaiIsoDate(nowSec)
             if (curDay != trackedDay) {
                 trackedDay = curDay
                 moyuForegroundSec = 0L
@@ -788,8 +783,6 @@ fun ForHappyShell(
                     onToggleBlurAll = { enabled ->
                         onUpdatePrivacyConfig(privacyConfig.copy(blurAllEnabled = enabled))
                     },
-                    onTriggerBossKey = { onSetBossKeyActive(true) },
-                    onOpenPrivacySettings = { showPrivacySettingsSheet = true },
                     onExitDisguise = { onChangeDisguise(AppDisguiseMode.NONE) },
                     onChangeDisguise = onChangeDisguise,
                     onChangeTheme = onChangeTheme,
@@ -811,11 +804,6 @@ fun ForHappyShell(
                     privacyShieldEnabled = privacyShieldEnabled,
                     activeIconAlias = activeIconAlias,
                     onRequireLogin = { showLoginModal = true },
-                    onToggleBlurAll = { enabled ->
-                        onUpdatePrivacyConfig(privacyConfig.copy(blurAllEnabled = enabled))
-                    },
-                    onTriggerBossKey = { onSetBossKeyActive(true) },
-                    onOpenPrivacySettings = { showPrivacySettingsSheet = true },
                     onExitDisguise = { onChangeDisguise(AppDisguiseMode.NONE) },
                     onChangeDisguise = onChangeDisguise,
                     onChangeTheme = onChangeTheme,
@@ -1009,7 +997,6 @@ fun ForHappyShell(
 
                     "discover" -> HubScreen(
                         api = api,
-                        db = app.db,
                         me = me,
                         modules = modules,
                         initialModuleRoute = discoverInitialRoute,
@@ -1074,7 +1061,6 @@ fun ForHappyShell(
                         pauseCosmeticAnimations = pauseCosmeticAnimations,
                         activeIconAlias = activeIconAlias,
                         notifUnreadCount = notifUnreadCount,
-                        notifTotalCount = notifs.size,
                         onOpenNotifications = { showNotifsSheet = true },
                         onChangeTheme = onChangeTheme,
                         onChangeUiStyle = onChangeUiStyle,
@@ -1098,12 +1084,6 @@ fun ForHappyShell(
                             wallSeriesArg = null
                             wallAuthorArg = uname
                             activeTab = "wall"
-                        },
-                        onOpenComposeEdit = { meme ->
-                            activeComposeRequest = ComposeLaunchRequest(
-                                triggerSeq = System.currentTimeMillis(),
-                                editingMeme = meme,
-                            )
                         },
                         onOpenWebRoute = { route, title ->
                             openSmartRoute(route, title)
@@ -1660,6 +1640,7 @@ fun ForHappyShell(
             onEdited = {
                 wallRefreshSignal++
             },
+            onRequireLogin = { showLoginModal = true },
             onDismiss = { activeComposeRequest = null },
         )
     }

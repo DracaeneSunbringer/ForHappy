@@ -88,10 +88,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.model.GuessEntryItem
 import com.jinhuan.forhappy.core.model.GuessHistoryItem
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.model.GuessRoomOverviewResponse
 import com.jinhuan.forhappy.core.model.GuessRound
 import com.jinhuan.forhappy.core.model.MeUser
@@ -121,8 +121,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
@@ -953,7 +951,11 @@ fun GuessRoomSheet(
                             items(historyItems, key = { it.messageId }) { item ->
                                 val stamp = remember(item.createdAt) {
                                     runCatching {
-                                        SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(item.createdAt * 1000L))
+                                        ForHappyTimeFormatters.formatEpochSec(
+                                            epochSec = item.createdAt,
+                                            formatter = ForHappyTimeFormatters.MM_DD_HH_MM_CN,
+                                            zone = ForHappyTimeFormatters.systemZone(),
+                                        )
                                     }.getOrDefault("")
                                 }
                                 val isExpanded = expandedHistoryMid == item.messageId

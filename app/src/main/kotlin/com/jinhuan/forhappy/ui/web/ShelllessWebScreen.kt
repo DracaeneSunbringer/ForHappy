@@ -528,8 +528,6 @@ fun ShelllessWebScreen(
                         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
-                        @Suppress("DEPRECATION")
-                        settings.databaseEnabled = true
                         settings.useWideViewPort = !isPetsCanvas
                         settings.loadWithOverviewMode = false
                         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW

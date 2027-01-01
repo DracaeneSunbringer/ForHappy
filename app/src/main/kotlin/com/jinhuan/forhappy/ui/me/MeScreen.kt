@@ -79,7 +79,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.jinhuan.forhappy.R
 import com.jinhuan.forhappy.ui.components.profileCardImageContentDescription
 import com.jinhuan.forhappy.core.chat.ChatSessionController
 import com.jinhuan.forhappy.core.model.AccentColorConfig
@@ -103,6 +102,7 @@ import com.jinhuan.forhappy.core.update.UpdateStatus
 import com.jinhuan.forhappy.ui.components.BadgeArtIcon
 import com.jinhuan.forhappy.ui.components.BadgeChipView
 import com.jinhuan.forhappy.ui.components.BadgePill
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
 import com.jinhuan.forhappy.ui.components.ForHappyBellIconButton
 import com.jinhuan.forhappy.ui.components.ForHappySearchField
@@ -121,8 +121,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 private val ME_STREAM_TABS = listOf(
@@ -148,7 +146,6 @@ fun MeScreen(
     pauseCosmeticAnimations: Boolean = false,
     activeIconAlias: AppIconAlias,
     notifUnreadCount: Int = 0,
-    @Suppress("UNUSED_PARAMETER") notifTotalCount: Int = 0,
     onOpenNotifications: () -> Unit = {},
     onChangeTheme: (AppThemeMode) -> Unit,
     onChangeUiStyle: (AppUiStyle) -> Unit = {},
@@ -162,7 +159,6 @@ fun MeScreen(
     onLoggedOut: () -> Unit,
     onOpenMeme: (Long) -> Unit = {},
     onNavigateToAuthor: ((String) -> Unit)? = null,
-    @Suppress("UNUSED_PARAMETER") onOpenComposeEdit: ((MemeItem) -> Unit)? = null,
     onOpenWebRoute: (route: String, title: String) -> Unit = { _, _ -> },
     onOpenNotifSettings: () -> Unit = {},
     initialSettingsSubpage: String? = null,
@@ -513,7 +509,12 @@ fun MeScreen(
                                             }
                                         }
                                         val joinDate = me.createdAt?.takeIf { it > 0L }?.let {
-                                            " · ${SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).format(Date(it * 1000L))} 加入"
+                                            val formatted = ForHappyTimeFormatters.formatEpochSec(
+                                                epochSec = it,
+                                                formatter = ForHappyTimeFormatters.YYYY_MM_DD_CN,
+                                                zone = ForHappyTimeFormatters.systemZone(),
+                                            )
+                                            " · $formatted 加入"
                                         }.orEmpty()
                                         Text("@${me.username}$joinDate", color = palette.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         me.bio?.takeIf { it.isNotBlank() }?.let { bio ->

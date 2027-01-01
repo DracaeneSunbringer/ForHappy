@@ -62,10 +62,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinhuan.forhappy.core.chat.ChatSessionController
 import com.jinhuan.forhappy.core.clock.ServerClock
-import com.jinhuan.forhappy.core.db.ForHappyDatabase
 import com.jinhuan.forhappy.core.dynamic.TopbarModuleScanner
 import com.jinhuan.forhappy.core.model.AppDisguiseMode
 import com.jinhuan.forhappy.core.model.DynamicModule
@@ -176,7 +174,6 @@ suspend fun savePinnedHubIds(api: ForHappyApiClient, ids: List<String>) {
 @Composable
 fun HubScreen(
     api: ForHappyApiClient,
-    @Suppress("UNUSED_PARAMETER") db: ForHappyDatabase,
     me: MeUser?,
     modules: List<DynamicModule>,
     initialModuleRoute: String?,

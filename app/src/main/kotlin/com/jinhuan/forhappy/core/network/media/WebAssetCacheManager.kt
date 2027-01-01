@@ -4,6 +4,7 @@ import android.content.Context
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import com.jinhuan.forhappy.core.db.ForHappyDatabase
+import com.jinhuan.forhappy.core.util.sha256Hex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -14,7 +15,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.ByteArrayInputStream
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * Local file cache + OkHttp-backed bridge for [ShelllessWebScreen] and [LoginWebSheet]:
@@ -80,7 +80,7 @@ class WebAssetCacheManager(
         val path = url.encodedPath.orEmpty()
         if (!isCacheableAsset(path)) return null
 
-        val key = sha256(url.toString())
+        val key = sha256Hex(url.toString())
         val cachedFile = File(cacheDir, key)
         if (cachedFile.exists() && cachedFile.length() > 0L) {
             val mime = mimeForPath(path)
@@ -159,7 +159,7 @@ class WebAssetCacheManager(
                 }
 
                 if (resp.isSuccessful && isCacheableAsset(path) && finalBytes.isNotEmpty()) {
-                    val key = sha256(url.toString())
+                    val key = sha256Hex(url.toString())
                     File(cacheDir, key).writeBytes(finalBytes)
                 }
 
@@ -237,9 +237,4 @@ class WebAssetCacheManager(
 
     fun cacheSizeBytes(): Long =
         cacheDir.listFiles()?.sumOf { it.length() } ?: 0L
-
-    private fun sha256(s: String): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(s.toByteArray())
-        return digest.joinToString("") { "%02x".format(it) }
-    }
 }

@@ -21,7 +21,12 @@ pub extern "system" fn Java_com_jinhuan_forhappy_core_network_rust_RustNetBridge
         .map(|s| s.into())
         .unwrap_or_default();
     let reply = match crate::start_engine(&cfg) {
-        Ok(port) => serde_json::json!({ "ok": true, "port": port }).to_string(),
+        Ok(started) => serde_json::json!({
+            "ok": true,
+            "port": started.port,
+            "token": started.token,
+        })
+        .to_string(),
         Err(err) => serde_json::json!({ "ok": false, "error": err }).to_string(),
     };
     to_jstring(&mut env, &reply)
