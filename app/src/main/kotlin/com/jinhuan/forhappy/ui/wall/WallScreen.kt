@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.wall
 
+import androidx.compose.ui.semantics.Role
+
 import android.graphics.RectF
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
@@ -37,6 +39,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
@@ -144,6 +148,8 @@ import com.jinhuan.forhappy.ui.components.BadgePill
 import com.jinhuan.forhappy.ui.components.BoostPillText
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
 import com.jinhuan.forhappy.ui.components.ForHappyBellIconButton
+import com.jinhuan.forhappy.ui.components.ForHappyIconAction
+import com.jinhuan.forhappy.ui.components.forHappyHeading
 import com.jinhuan.forhappy.ui.components.ReactionChip
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
@@ -245,19 +251,25 @@ fun WallScreen(
     var filter by remember { mutableStateOf(WallFilterState()) }
     var anchors by remember { mutableStateOf<List<AnchorTag>>(emptyList()) }
     var popularTags by remember { mutableStateOf<List<TagStatItem>>(emptyList()) }
-    var daysMeta by remember { mutableStateOf<List<DayEntry>>(emptyList()) }
     var notices by remember { mutableStateOf<List<SiteNotice>>(emptyList()) }
     var dismissedNoticeIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var peekHintCount by remember { mutableIntStateOf(0) }
 
-    var memes by remember { mutableStateOf<List<MemeItem>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
-    var refreshing by remember { mutableStateOf(false) }
-    var loadingMore by remember { mutableStateOf(false) }
-    var hasMore by remember { mutableStateOf(false) }
-    var fetchOffset by remember { mutableIntStateOf(0) }
-    var currentPage by remember { mutableIntStateOf(1) }
-    var unseenAnchor by remember { mutableStateOf<String?>(null) }
+    val feedStore = remember(api, seenTracker) {
+        WallFeedStore(
+            scope = scope,
+            dataSource = ApiWallFeedDataSource(api = api, seenTracker = seenTracker),
+        )
+    }
+    val feedState by feedStore.state.collectAsState()
+    val memes = feedState.memes
+    val daysMeta = feedState.daysMeta
+    val loading = feedState.loading
+    val refreshing = feedState.refreshing
+    val loadingMore = feedState.loadingMore
+    val hasMore = feedState.hasMore
+    val feedError = feedState.feedError
+    val loadMoreError = feedState.loadMoreError
 
     val newlySeenByDayState = seenTracker?.newlySeenByDay?.collectAsState()
     val newlySeenByDay = newlySeenByDayState?.value ?: emptyMap()
@@ -275,7 +287,7 @@ fun WallScreen(
     // Sub-sheets & full-screen overlays
     var selectedMemeId by remember { mutableStateOf(initialDetailMemeId) }
     var quickActionMeme by remember { mutableStateOf<MemeItem?>(null) }
-    var immersiveViewerTarget by remember { mutableStateOf<MemeItem?>(null) }
+    var immersiveViewerMemeId by remember { mutableStateOf<Long?>(null) }
     var detailInlineFullscreenUrl by remember { mutableStateOf<String?>(null) }
     var showCompose by remember { mutableStateOf(false) }
     var showFabMenu by remember { mutableStateOf(false) }
@@ -305,7 +317,16 @@ fun WallScreen(
         onDockScrollHideChanged(!fabVisible && filter.viewMode != "pager")
     }
     DisposableEffect(Unit) {
-        onDispose { onDockScrollHideChanged(false) }
+        onDispose {
+            feedStore.cancelAll()
+            onDockScrollHideChanged(false)
+        }
+    }
+
+    LaunchedEffect(feedStore) {
+        feedStore.toastMessages.collect { msg ->
+            inlineToast = msg
+        }
     }
 
     LaunchedEffect(inlineToast) {
@@ -512,169 +533,41 @@ fun WallScreen(
     }
 
     fun reload(curFilter: WallFilterState = filter, asRefresh: Boolean = false) {
-        scope.launch {
-            if (asRefresh) refreshing = true else loading = true
-            val flushOk = seenTracker?.flushNow() ?: true
-            unseenAnchor = null
-            currentPage = 1
-            val guestSnap = if (me == null && curFilter.unseenOnly) {
-                seenTracker?.guestSeenSnapshot().orEmpty()
-            } else {
-                emptyList()
-            }
-            val useFlatPage = curFilter.fromDay == null && curFilter.focusMemeId == null
-            val tagsCsv = curFilter.tags.takeIf { it.isNotEmpty() }?.joinToString(",")
-            val q = curFilter.searchQuery.trim().ifBlank { null }
-            val author = curFilter.author.trim().ifBlank { null }
-            val series = curFilter.series.trim().ifBlank { null }
-            val nsfwParam = curFilter.nsfwQueryValue()
-
-            val pageDef = async {
-                api.fetchMemesPage(
-                    limit = 40,
-                    offset = 0,
-                    page = if (useFlatPage) 1 else null,
-                    day = curFilter.fromDay,
-                    focus = curFilter.focusMemeId,
-                    tag = tagsCsv,
-                    query = q,
-                    series = series,
-                    sort = curFilter.sort,
-                    unseenOnly = curFilter.unseenOnly,
-                    beforeAnchor = null,
-                    guestSeenIds = guestSnap,
-                    textFilter = curFilter.textFilter,
-                    nsfwModeParam = nsfwParam,
-                    author = author,
-                )
-            }
-            val daysDef = async {
-                if (curFilter.isByDay) {
-                    api.fetchDays(
-                        limitDays = 45,
-                        fromDay = curFilter.fromDay,
-                        tag = tagsCsv,
-                        search = q,
-                        sort = curFilter.sort,
-                        unseenOnly = curFilter.unseenOnly,
-                        guestSeenIds = guestSnap,
-                        textFilter = curFilter.textFilter,
-                        nsfwModeParam = nsfwParam,
-                        author = author,
-                    )
-                } else {
-                    null
-                }
-            }
-
-            val page = pageDef.await()
-            val daysResp = daysDef.await()
-            if (daysResp != null) {
-                if (flushOk) {
-                    seenTracker?.resetDayDeltaCounter()
-                }
-                daysMeta = daysResp.days
-            }
-            unseenAnchor = page.anchor
-            seenTracker?.ingestFetchedMemes(page.items)
-            val filtered = if (curFilter.unseenOnly) {
-                page.items.filter { seenTracker?.isSeen(it.id, it.seenAt) != true }
-            } else {
-                page.items
-            }
-            memes = filtered
-            fetchOffset = page.offset + page.items.size
-            hasMore = page.more
-            loading = false
-            refreshing = false
-
-            // Silent `wallPos` cold-start restore when on default feed
-            if (!didInitialResume &&
-                curFilter.sort == "new" &&
-                !curFilter.unseenOnly &&
-                curFilter.tags.isEmpty() &&
-                curFilter.author.isBlank() &&
-                curFilter.series.isBlank() &&
-                curFilter.fromDay == null &&
-                curFilter.focusMemeId == null &&
-                curFilter.searchQuery.isBlank()
-            ) {
-                didInitialResume = true
-                val rawPos = api.getPref(KV_WALL_POS)
-                val pos = rawPos?.let { runCatching { ForHappyJson.decodeFromString(WallPosSnapshot.serializer(), it) }.getOrNull() }
-                if (pos != null && pos.memeId > 0L) {
-                    val idx = filtered.indexOfFirst { it.id == pos.memeId }
-                    if (idx > 6) {
-                        gridState.scrollToItem(idx)
-                        if (idx > 50) showJumpTopPill = true
+        feedStore.reload(
+            filter = curFilter,
+            isLoggedIn = me != null,
+            asRefresh = asRefresh,
+            onLoaded = { filtered ->
+                // Silent `wallPos` cold-start restore when on default feed
+                if (!didInitialResume &&
+                    curFilter.sort == "new" &&
+                    !curFilter.unseenOnly &&
+                    curFilter.tags.isEmpty() &&
+                    curFilter.author.isBlank() &&
+                    curFilter.series.isBlank() &&
+                    curFilter.fromDay == null &&
+                    curFilter.focusMemeId == null &&
+                    curFilter.searchQuery.isBlank()
+                ) {
+                    didInitialResume = true
+                    val rawPos = api.getPref(KV_WALL_POS)
+                    val pos = rawPos?.let { runCatching { ForHappyJson.decodeFromString(WallPosSnapshot.serializer(), it) }.getOrNull() }
+                    if (pos != null && pos.memeId > 0L) {
+                        val idx = filtered.indexOfFirst { it.id == pos.memeId }
+                        if (idx > 6) {
+                            gridState.scrollToItem(idx)
+                            if (idx > 50) showJumpTopPill = true
+                        }
                     }
+                } else {
+                    didInitialResume = true
                 }
-            } else {
-                didInitialResume = true
-            }
-        }
+            },
+        )
     }
 
     fun loadMore() {
-        if (loading || loadingMore || !hasMore) return
-        scope.launch {
-            loadingMore = true
-            if (filter.unseenOnly) {
-                seenTracker?.flushNow()
-            }
-            val guestSnap = if (me == null && filter.unseenOnly) {
-                seenTracker?.guestSeenSnapshot().orEmpty()
-            } else {
-                emptyList()
-            }
-            val useFlatPage = filter.fromDay == null && filter.focusMemeId == null
-            val tagsCsv = filter.tags.takeIf { it.isNotEmpty() }?.joinToString(",")
-            val q = filter.searchQuery.trim().ifBlank { null }
-            val author = filter.author.trim().ifBlank { null }
-            val series = filter.series.trim().ifBlank { null }
-            val nsfwParam = filter.nsfwQueryValue()
-            val existingIds = memes.asSequence().map { it.id }.toHashSet()
-
-            var hops = 0
-            var accAppended = emptyList<MemeItem>()
-            while (hops < 3 && accAppended.isEmpty() && hasMore) {
-                hops += 1
-                val nextPage = if (useFlatPage) currentPage + 1 else null
-                val page = api.fetchMemesPage(
-                    limit = 30,
-                    offset = fetchOffset,
-                    page = nextPage,
-                    day = filter.fromDay,
-                    tag = tagsCsv,
-                    query = q,
-                    series = series,
-                    sort = filter.sort,
-                    unseenOnly = filter.unseenOnly,
-                    beforeAnchor = unseenAnchor,
-                    guestSeenIds = guestSnap,
-                    textFilter = filter.textFilter,
-                    nsfwModeParam = nsfwParam,
-                    author = author,
-                )
-                if (useFlatPage) {
-                    currentPage += 1
-                }
-                if (unseenAnchor == null && page.anchor != null) {
-                    unseenAnchor = page.anchor
-                }
-                seenTracker?.ingestFetchedMemes(page.items)
-                val batch = page.items.filter { existingIds.add(it.id) }.let { list ->
-                    if (filter.unseenOnly) list.filter { seenTracker?.isSeen(it.id, it.seenAt) != true } else list
-                }
-                accAppended = accAppended + batch
-                fetchOffset = page.offset + page.items.size
-                hasMore = page.more && page.items.isNotEmpty()
-            }
-            if (accAppended.isNotEmpty()) {
-                memes = memes + accAppended
-            }
-            loadingMore = false
-        }
+        feedStore.loadMore()
     }
 
     LaunchedEffect(externalRefreshSignal) {
@@ -725,8 +618,8 @@ fun WallScreen(
             total > 0 && lastVisible >= total - 6
         }
     }
-    LaunchedEffect(nearEnd, hasMore, loading, loadingMore) {
-        if (nearEnd && hasMore && !loading && !loadingMore) {
+    LaunchedEffect(nearEnd, hasMore, loading, loadingMore, loadMoreError) {
+        if (nearEnd && hasMore && !loading && !loadingMore && loadMoreError == null) {
             loadMore()
         }
     }
@@ -824,6 +717,7 @@ fun WallScreen(
                                     color = palette.text,
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.forHappyHeading(),
                                 )
                             }
 
@@ -835,7 +729,7 @@ fun WallScreen(
                                         if (isModern) Modifier else Modifier.border(1.dp, palette.line, RoundedCornerShape(999.dp)),
                                     )
                                     .clip(RoundedCornerShape(999.dp))
-                                    .clickable { showBrowseSettings = true },
+                                    .clickable(role = Role.Button) { showBrowseSettings = true },
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = if (isModern) 5.dp else 4.dp),
@@ -870,7 +764,7 @@ fun WallScreen(
                                     shape = RoundedCornerShape(999.dp),
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(999.dp))
-                                        .clickable(enabled = onClickMoyuPill != null) { onClickMoyuPill?.invoke() },
+                                        .clickable(enabled = onClickMoyuPill != null, role = Role.Button) { onClickMoyuPill?.invoke() },
                                 ) {
                                     Text(
                                         text = pill,
@@ -891,7 +785,7 @@ fun WallScreen(
                                     .size(if (isModern) 36.dp else 40.dp)
                                     .clip(CircleShape)
                                     .let { if (isModern) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
-                                    .clickable { showSearchScreen = true },
+                                    .clickable(role = Role.Button) { showSearchScreen = true },
                             ) {
                                 Icon(Icons.Rounded.Search, contentDescription = "搜索", tint = palette.text, modifier = Modifier.size(if (isModern) 19.dp else 21.dp))
                             }
@@ -901,7 +795,7 @@ fun WallScreen(
                                     text = "登录",
                                     containerColor = palette.primary,
                                     contentColor = palette.onPrimary,
-                                    modifier = Modifier.clickable { onRequireLogin() },
+                                    modifier = Modifier.clickable(role = Role.Button) { onRequireLogin() },
                                 )
                             } else {
                                 ForHappyBellIconButton(
@@ -926,7 +820,7 @@ fun WallScreen(
                                 .fillMaxWidth()
                                 .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 6.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .clickable { activeNoticeDetail = activeNotice },
+                                .clickable(role = Role.Button) { activeNoticeDetail = activeNotice },
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -942,22 +836,23 @@ fun WallScreen(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f),
                                 )
-                                Icon(
+                                ForHappyIconAction(
                                     imageVector = Icons.Rounded.Close,
                                     contentDescription = "关闭公告",
                                     tint = palette.muted,
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .clickable {
-                                            val next = dismissedNoticeIds + activeNotice.id
-                                            dismissedNoticeIds = next
-                                            scope.launch {
-                                                api.putPref(
-                                                    KV_DISMISSED_NOTICES,
-                                                    ForHappyJson.encodeToString(ListSerializer(Long.serializer()), next.toList().takeLast(50)),
-                                                )
-                                            }
-                                        },
+                                    iconSize = 16.dp,
+                                    compact = true,
+                                    minTargetSize = 28.dp,
+                                    onClick = {
+                                        val next = dismissedNoticeIds + activeNotice.id
+                                        dismissedNoticeIds = next
+                                        scope.launch {
+                                            api.putPref(
+                                                KV_DISMISSED_NOTICES,
+                                                ForHappyJson.encodeToString(ListSerializer(Long.serializer()), next.toList().takeLast(50)),
+                                            )
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -967,7 +862,7 @@ fun WallScreen(
                                 .fillMaxWidth()
                                 .height(32.dp)
                                 .background(palette.primaryContainer.copy(alpha = 0.55f))
-                                .clickable { activeNoticeDetail = activeNotice }
+                                .clickable(role = Role.Button) { activeNoticeDetail = activeNotice }
                                 .padding(horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -981,22 +876,23 @@ fun WallScreen(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
-                            Icon(
+                            ForHappyIconAction(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = "关闭公告",
                                 tint = palette.muted,
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .clickable {
-                                        val next = dismissedNoticeIds + activeNotice.id
-                                        dismissedNoticeIds = next
-                                        scope.launch {
-                                            api.putPref(
-                                                KV_DISMISSED_NOTICES,
-                                                ForHappyJson.encodeToString(ListSerializer(Long.serializer()), next.toList().takeLast(50)),
-                                            )
-                                        }
-                                    },
+                                iconSize = 16.dp,
+                                compact = true,
+                                minTargetSize = 28.dp,
+                                onClick = {
+                                    val next = dismissedNoticeIds + activeNotice.id
+                                    dismissedNoticeIds = next
+                                    scope.launch {
+                                        api.putPref(
+                                            KV_DISMISSED_NOTICES,
+                                            ForHappyJson.encodeToString(ListSerializer(Long.serializer()), next.toList().takeLast(50)),
+                                        )
+                                    }
+                                },
                             )
                         }
                         HorizontalDivider(color = palette.line)
@@ -1041,20 +937,46 @@ fun WallScreen(
                     CircularProgressIndicator(color = palette.primary)
                 }
             } else if (memes.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = when {
-                                filter.unseenOnly -> "全都看过了"
-                                filter.searchQuery.isNotBlank() -> "没搜到“${filter.searchQuery}”"
-                                else -> "当前筛选条件下暂无梗图"
-                            },
-                            color = palette.muted,
-                            fontSize = 14.sp,
-                        )
-                        if (filter.activeFilterCount > 0 || filter.searchQuery.isNotBlank()) {
-                            OutlinedButton(onClick = { applyFilter(WallFilterState()) }) {
-                                Text("恢复默认筛选")
+                PullToRefreshBox(
+                    isRefreshing = refreshing,
+                    onRefresh = { reload(filter, asRefresh = true) },
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                        ) {
+                            Text(
+                                text = when {
+                                    feedError != null -> feedError
+                                    filter.unseenOnly -> "全都看过了"
+                                    filter.searchQuery.isNotBlank() -> "没搜到“${filter.searchQuery}”"
+                                    else -> "当前筛选条件下暂无梗图"
+                                },
+                                color = if (feedError != null) palette.danger else palette.muted,
+                                fontSize = 14.sp,
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (feedError != null) {
+                                    OutlinedButton(onClick = { reload(filter, asRefresh = false) }) {
+                                        Text("重试")
+                                    }
+                                }
+                                if (filter.activeFilterCount > 0 || filter.searchQuery.isNotBlank()) {
+                                    OutlinedButton(onClick = { applyFilter(WallFilterState()) }) {
+                                        Text("恢复默认筛选")
+                                    }
+                                }
                             }
                         }
                     }
@@ -1067,6 +989,7 @@ fun WallScreen(
                     filter = filter,
                     blurAllEnabled = privacyConfig.blurAllEnabled,
                     hasMore = hasMore,
+                    loadMoreError = loadMoreError,
                     hasFloatingDock = palette.isModernUi,
                     onLoadMore = { loadMore() },
                     onOpenBrowseSettings = { showBrowseSettings = true },
@@ -1075,24 +998,13 @@ fun WallScreen(
                     onOpenDetail = { id -> selectedMemeId = id },
                     onOpenQuickMenu = { m -> quickActionMeme = m },
                     onMemeUpdated = { updated ->
-                        memes = memes.map { if (it.id == updated.id) updated else it }
+                        feedStore.updateMeme(updated)
                     },
                     onToggleLike = { meme ->
                         if (me == null) {
                             onRequireLogin()
                         } else {
-                            scope.launch {
-                                api.toggleLike(meme.id)
-                                memes = memes.map { cur ->
-                                    if (cur.id == meme.id) {
-                                        cur.copy(
-                                            liked = !cur.liked,
-                                            likes = if (cur.liked) maxOf(0, cur.likes - 1) else cur.likes + 1,
-                                            likeCount = if (cur.liked) maxOf(0, cur.likeCount - 1) else cur.likeCount + 1,
-                                        )
-                                    } else cur
-                                }
-                            }
+                            feedStore.toggleLike(meme.id)
                         }
                     },
                 )
@@ -1142,7 +1054,7 @@ fun WallScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clip(RoundedCornerShape(12.dp))
-                                                .clickable { showDayJumpSheet = true }
+                                                .clickable(role = Role.Button) { showDayJumpSheet = true }
                                                 .padding(horizontal = 4.dp, vertical = 6.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically,
@@ -1200,7 +1112,7 @@ fun WallScreen(
                                                 .fillMaxWidth()
                                                 .height(36.dp)
                                                 .clip(RoundedCornerShape(8.dp))
-                                                .clickable { showDayJumpSheet = true }
+                                                .clickable(role = Role.Button) { showDayJumpSheet = true }
                                                 .padding(horizontal = 4.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically,
@@ -1246,27 +1158,16 @@ fun WallScreen(
                                         },
                                         onRequireLogin = onRequireLogin,
                                         onOpenDetail = { selectedMemeId = entry.meme.id },
-                                        onOpenFullscreen = { immersiveViewerTarget = entry.meme },
+                                        onOpenFullscreen = { immersiveViewerMemeId = entry.meme.id },
                                         onLongPress = { quickActionMeme = entry.meme },
                                         onMemeUpdated = { updated ->
-                                            memes = memes.map { if (it.id == updated.id) updated else it }
+                                            feedStore.updateMeme(updated)
                                         },
                                         onToggleLike = {
                                             if (me == null) {
                                                 onRequireLogin()
                                             } else {
-                                                scope.launch {
-                                                    api.toggleLike(entry.meme.id)
-                                                    memes = memes.map { cur ->
-                                                        if (cur.id == entry.meme.id) {
-                                                            cur.copy(
-                                                                liked = !cur.liked,
-                                                                likes = if (cur.liked) maxOf(0, cur.likes - 1) else cur.likes + 1,
-                                                                likeCount = if (cur.liked) maxOf(0, cur.likeCount - 1) else cur.likeCount + 1,
-                                                            )
-                                                        } else cur
-                                                    }
-                                                }
+                                                feedStore.toggleLike(entry.meme.id)
                                             }
                                         },
                                     )
@@ -1283,6 +1184,15 @@ fun WallScreen(
                             ) {
                                 when {
                                     loadingMore -> CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = palette.primary)
+                                    loadMoreError != null -> Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Text(loadMoreError, color = palette.danger, fontSize = 12.sp)
+                                        OutlinedButton(onClick = { loadMore() }) {
+                                            Text("重试", fontSize = 12.sp)
+                                        }
+                                    }
                                     hasMore -> OutlinedButton(onClick = { loadMore() }) {
                                         Text("加载更多", fontSize = 12.sp)
                                     }
@@ -1309,7 +1219,7 @@ fun WallScreen(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = pillTopPad)
-                        .clickable {
+                        .clickable(role = Role.Button) {
                             if (filter.fromDay != null || filter.focusMemeId != null) {
                                 applyFilter(filter.copy(fromDay = null, focusMemeId = null))
                             } else {
@@ -1434,6 +1344,7 @@ fun WallScreen(
                                     showFabMenu = true
                                 }
                             },
+                            role = Role.Button,
                         ),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -1559,10 +1470,10 @@ fun WallScreen(
             showQuickInteractions = true,
             onRequireLogin = onRequireLogin,
             onMemeUpdated = { updated ->
-                memes = memes.map { if (it.id == updated.id) updated else it }
+                feedStore.updateMeme(updated)
             },
             onDeleted = { deletedId ->
-                memes = memes.filterNot { it.id == deletedId }
+                feedStore.removeMeme(deletedId)
                 inlineToast = "已删除帖子"
             },
             onAnchorsUpdated = { anchors = it },
@@ -1595,10 +1506,10 @@ fun WallScreen(
             onTagClick = { tag -> applyFilter(filter.copy(tags = setOf(tag))) },
             onAuthorClick = { uname -> applyFilter(filter.copy(author = uname)) },
             onStateUpdated = { updated ->
-                memes = memes.map { if (it.id == updated.id) updated else it }
+                feedStore.updateMeme(updated)
             },
             onDeleted = { deletedId ->
-                memes = memes.filterNot { it.id == deletedId }
+                feedStore.removeMeme(deletedId)
                 inlineToast = "已删除帖子"
             },
             onAnchorsUpdated = { anchors = it },
@@ -1625,6 +1536,9 @@ fun WallScreen(
         )
     }
 
+    val immersiveViewerTarget = remember(immersiveViewerMemeId, memes) {
+        immersiveViewerMemeId?.let { id -> memes.firstOrNull { it.id == id } }
+    }
     immersiveViewerTarget?.let { target ->
         ImmersiveMediaStage(
             mediaItems = target.mediaItems,
@@ -1636,33 +1550,22 @@ fun WallScreen(
                 if (me == null) {
                     onRequireLogin()
                 } else {
-                    scope.launch {
-                        api.toggleLike(target.id)
-                        memes = memes.map { cur ->
-                            if (cur.id == target.id) {
-                                cur.copy(
-                                    liked = !cur.liked,
-                                    likes = if (cur.liked) maxOf(0, cur.likes - 1) else cur.likes + 1,
-                                    likeCount = if (cur.liked) maxOf(0, cur.likeCount - 1) else cur.likeCount + 1,
-                                )
-                            } else cur
-                        }
-                    }
+                    feedStore.toggleLike(target.id)
                 }
             },
             onOpenReactions = {
-                immersiveViewerTarget = null
+                immersiveViewerMemeId = null
                 selectedMemeId = target.id
             },
             onOpenQuickReplies = {
-                immersiveViewerTarget = null
+                immersiveViewerMemeId = null
                 selectedMemeId = target.id
             },
             onOpenComments = {
-                immersiveViewerTarget = null
+                immersiveViewerMemeId = null
                 selectedMemeId = target.id
             },
-            onDismiss = { immersiveViewerTarget = null },
+            onDismiss = { immersiveViewerMemeId = null },
         )
     }
 
@@ -1714,7 +1617,7 @@ private fun ActiveHeaderFilterChip(
     Surface(
         color = palette.primaryContainer,
         shape = RoundedCornerShape(999.dp),
-        modifier = Modifier.clickable { onClear() },
+        modifier = Modifier.clickable(role = Role.Button) { onClear() },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -1866,6 +1769,7 @@ private fun CleanMemeCard(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onLongPress()
                 },
+                role = Role.Button,
             ),
     ) {
         Column {
@@ -2113,7 +2017,7 @@ private fun CleanMemeCard(
                                                 )
                                             },
                                         )
-                                        .clickable {
+                                        .clickable(role = Role.Button) {
                                             if (me == null) {
                                                 onRequireLogin()
                                             } else {
@@ -2200,7 +2104,7 @@ private fun CleanMemeCard(
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                modifier = Modifier.clickable { onOpenDetail() },
+                                modifier = Modifier.clickable(role = Role.Button) { onOpenDetail() },
                             ) {
                                 Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "评论", tint = palette.muted, modifier = Modifier.size(14.dp))
                                 Text(
@@ -2216,7 +2120,7 @@ private fun CleanMemeCard(
                             horizontalArrangement = Arrangement.spacedBy(3.dp),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onToggleLike()
                                 }
@@ -2256,6 +2160,7 @@ private fun WallImmersivePagerFeed(
     filter: WallFilterState,
     blurAllEnabled: Boolean,
     hasMore: Boolean,
+    loadMoreError: String? = null,
     hasFloatingDock: Boolean = false,
     onLoadMore: () -> Unit,
     onOpenBrowseSettings: () -> Unit,
@@ -2277,8 +2182,8 @@ private fun WallImmersivePagerFeed(
         0.dp
     }
 
-    LaunchedEffect(pagerState.currentPage, memes.size, hasMore) {
-        if (hasMore && memes.isNotEmpty() && pagerState.currentPage >= memes.size - 4) {
+    LaunchedEffect(pagerState.currentPage, memes.size, hasMore, loadMoreError) {
+        if (hasMore && loadMoreError == null && memes.isNotEmpty() && pagerState.currentPage >= memes.size - 4) {
             onLoadMore()
         }
     }
@@ -2432,7 +2337,7 @@ private fun WallImmersivePagerFeed(
 
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.clickable {
+                            modifier = Modifier.clickable(role = Role.Button) {
                                 if (me == null) onRequireLogin() else onOpenDetail(meme.id)
                             },
                         ) {
@@ -2467,7 +2372,7 @@ private fun WallImmersivePagerFeed(
                 Surface(
                     color = Color.Black.copy(alpha = 0.56f),
                     shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier.clickable { onOpenBrowseSettings() },
+                    modifier = Modifier.clickable(role = Role.Button) { onOpenBrowseSettings() },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -2494,7 +2399,7 @@ private fun PagerActionButton(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable { onClick() },
+        modifier = Modifier.clickable(role = Role.Button) { onClick() },
     ) {
         Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
         Text(

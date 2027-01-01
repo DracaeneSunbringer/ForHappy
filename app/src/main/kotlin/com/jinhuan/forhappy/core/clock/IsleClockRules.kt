@@ -175,35 +175,6 @@ object IsleClockRules {
         put("crown", 108000)
     }
 
-    val ITEM_NAME: Map<String, String> = buildMap {
-        CROPS.forEach {
-            put(it.id, it.name)
-            put("sd_${it.id}", "${it.name}种子")
-        }
-        ANIMALS.forEach { put(it.product, it.productName) }
-        FISH.forEach { put(it.id, it.name) }
-        ORES.forEach { put(it.id, it.name) }
-        put("feed", "饲料")
-        put("bait", "鱼饵")
-        put("bomb", "炸药")
-        put("salad", "田园沙拉")
-        put("flour", "面粉")
-        put("jam", "草莓果酱")
-        put("ketchup", "番茄酱")
-        put("popcorn", "爆米花")
-        put("wine", "葡萄酒")
-        put("pie", "南瓜派")
-        put("kimchi", "泡菜")
-        put("mayo", "蛋黄酱")
-        put("cheese", "奶酪")
-        put("sweater", "羊绒毛衣")
-        put("ironbar", "铁锭")
-        put("ingot", "金锭")
-        put("jewel", "宝石项链")
-        put("crown", "钻石王冠")
-        put("tide_snack", "潮汐饭团")
-    }
-
     private val FISH_IDS = FISH.map { it.id }
     private val GEMS = listOf("amethyst", "emerald", "ruby", "diamond")
     private val METAL = listOf("coal", "copper", "iron", "gold")

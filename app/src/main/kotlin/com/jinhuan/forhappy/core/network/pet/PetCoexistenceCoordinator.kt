@@ -261,41 +261,6 @@ class PetCoexistenceCoordinator(
         }
     }
 
-    /**
-     * Non-idempotent battle writes (`/battle/equip`, `/battle/chest`, `/battle/points`):
-     * NEVER auto-retry on timeout or 5xx!
-     */
-    suspend fun nonIdempotentBattlePost(path: String, body: JsonObject): SimpleWriteOutcome {
-        val res = try {
-            acquireBattleSlot { transport("POST", path, body) }
-        } catch (ioe: IOException) {
-            val refreshed = transport("GET", "/api/pet/battle/home", null)
-            return SimpleWriteOutcome.UnconfirmedReconciled(
-                "网络超时（非幂等接口已禁止自动重试，请确认装备/宝箱结果）",
-                parseObj(refreshed.body),
-            )
-        }
-        val obj = parseObj(res.body) ?: JsonObject(emptyMap())
-        applyServerClockAndIslandClock(obj)
-        if (res.code == 429) {
-            val waitSec = parseRetryAfterSec(res, obj).coerceAtLeast(2L)
-            applyBattleCooldown(waitSec * 1000L)
-            return SimpleWriteOutcome.Failed(429, "请求过快，退避 ${waitSec}s")
-        }
-        if (res.code in 500..599) {
-            val refreshed = transport("GET", "/api/pet/battle/home", null)
-            return SimpleWriteOutcome.UnconfirmedReconciled(
-                "服务端 ${res.code}（已中止自动重试并刷新状态对账）",
-                parseObj(refreshed.body),
-            )
-        }
-        return if (res.code in 200..299) {
-            SimpleWriteOutcome.Success(obj)
-        } else {
-            SimpleWriteOutcome.Failed(res.code, obj["error"]?.jsonPrimitive?.content ?: "操作失败(${res.code})")
-        }
-    }
-
     private suspend fun <T> acquireWorldSlot(block: suspend () -> T): T = worldBucketMutex.withLock {
         val now = nowElapsedMs()
         val readyAt = max(lastWorldReqAtMs + WORLD_BUCKET_GAP_MS, worldCooldownUntilMs)

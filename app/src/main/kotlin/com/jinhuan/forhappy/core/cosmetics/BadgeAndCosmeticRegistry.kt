@@ -754,16 +754,6 @@ object BadgeAndCosmeticRegistry {
         ),
     )
 
-    val FANCY_NICK_PRESETS: List<Pair<String, List<String>>> = listOf(
-        "默认彩虹" to emptyList(),
-        "樱粉" to listOf("#ff5fa2", "#ffb3d1", "#c86bff"),
-        "海盐" to listOf("#00b4d8", "#48cae4", "#90e0ef"),
-        "日落" to listOf("#ff6b35", "#f7c548", "#ff3864"),
-        "森林" to listOf("#2d6a4f", "#52b788", "#b7e4c7"),
-        "赛博" to listOf("#f72585", "#7209b7", "#4cc9f0"),
-        "黑金" to listOf("#111111", "#d4a017", "#fff3b0"),
-    )
-
     val BUBBLE_PRESETS: List<Pair<String, String>> = listOf(
         "" to "默认",
         "aurora" to "极光流转",

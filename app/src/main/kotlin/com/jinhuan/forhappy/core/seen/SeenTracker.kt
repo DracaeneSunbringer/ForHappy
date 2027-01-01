@@ -1,5 +1,6 @@
 package com.jinhuan.forhappy.core.seen
 
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.db.ForHappyDatabase
 import com.jinhuan.forhappy.core.model.ForHappyJson
@@ -19,9 +20,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
-import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 
 @Serializable
 private data class DailySeenSnapshot(
@@ -374,7 +372,8 @@ class SeenTracker(
     suspend fun flushNow(): Boolean {
         flushJob?.cancel()
         return flushMutex.withLock {
-            while (true) {
+            var done = false
+            while (!done) {
                 val (uid, batch) = stateMutex.withLock {
                     if (ownerUid <= 0L || pendingQueue.isEmpty()) {
                         return@withLock (ownerUid to emptyList())
@@ -393,7 +392,7 @@ class SeenTracker(
                     scheduleRetryFlush()
                     return@withLock false
                 }
-                val done = stateMutex.withLock {
+                done = stateMutex.withLock {
                     if (ownerUid != uid) return@withLock true
                     for ((key, visit) in batch) {
                         if (pendingQueue[key] == visit) {
@@ -404,12 +403,8 @@ class SeenTracker(
                     pendingQueue.isEmpty()
                 }
                 _flushRevision.value += 1
-                if (done) {
-                    persistDirtyNow()
-                    return@withLock true
-                }
             }
-            @Suppress("UNREACHABLE_CODE")
+            persistDirtyNow()
             true
         }
     }
@@ -558,8 +553,6 @@ class SeenTracker(
         private const val MAX_BATCH_SIZE = 100
         private const val LOCAL_SEEN_LIMIT = 5000
         private const val KEY_GUEST_SEEN = "seen.guest_local"
-        private val UTC8_OFFSET: ZoneOffset = ZoneOffset.ofHours(8)
-
         fun forDatabase(
             db: ForHappyDatabase,
             sendVisitsFn: suspend (List<SeenVisitEntry>, Long) -> Boolean,
@@ -574,11 +567,11 @@ class SeenTracker(
         private fun seenDailyKey(uid: Long): String = "seen-day:$uid"
         private fun seenKnownKey(uid: Long): String = "seen-known:$uid"
 
-        fun dayOfUtc8(epochSec: Long): String {
-            return Instant.ofEpochSecond(epochSec)
-                .atOffset(UTC8_OFFSET)
-                .toLocalDate()
-                .format(DateTimeFormatter.ISO_LOCAL_DATE)
-        }
+        fun dayOfUtc8(epochSec: Long): String =
+            ForHappyTimeFormatters.formatEpochSec(
+                epochSec = epochSec,
+                formatter = ForHappyTimeFormatters.YYYY_MM_DD_US,
+                zone = ForHappyTimeFormatters.UTC_PLUS_8,
+            )
     }
 }

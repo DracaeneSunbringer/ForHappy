@@ -236,7 +236,9 @@ fun pendingBatchesToPublish(batches: List<PlannedPostBatch>): List<PlannedPostBa
 fun computePublishButtonLabel(
     genre: ComposeGenre,
     batches: List<PlannedPostBatch>,
+    pendingPuzzleMemeId: Long? = null,
 ): String {
+    if (pendingPuzzleMemeId != null) return "重试挂载谜题"
     if (genre != ComposeGenre.IMAGE) return "发布"
     val postedAny = batches.any { it.alreadyPostedId != null }
     val pendingCount = batches.count { it.alreadyPostedId == null }
@@ -246,6 +248,63 @@ fun computePublishButtonLabel(
         else -> "发布"
     }
 }
+
+data class VideoPosterUploadOutcome(
+    val item: ComposeTrayItem,
+    val errorMessage: String? = null,
+) {
+    val succeeded: Boolean
+        get() = errorMessage == null && item.uploadState != "failed"
+}
+
+fun applyVideoPosterUploadResult(
+    item: ComposeTrayItem,
+    uploadResult: Result<String>,
+): VideoPosterUploadOutcome = uploadResult.fold(
+    onSuccess = { posterKey ->
+        VideoPosterUploadOutcome(
+            item = item.copy(uploadedPosterKey = posterKey),
+            errorMessage = null,
+        )
+    },
+    onFailure = { err ->
+        val msg = err.message?.takeIf { it.isNotBlank() } ?: "视频封面上传失败"
+        VideoPosterUploadOutcome(
+            item = item.copy(uploadState = "failed", uploadError = msg),
+            errorMessage = msg,
+        )
+    },
+)
+
+data class PuzzleAttachOutcome(
+    val shouldClearDraft: Boolean,
+    val shouldDismiss: Boolean,
+    val pendingPuzzleMemeId: Long?,
+    val statusMessage: String?,
+)
+
+fun resolvePuzzleAttachOutcome(
+    targetMemeId: Long,
+    attachResult: Result<Unit>,
+): PuzzleAttachOutcome = attachResult.fold(
+    onSuccess = {
+        PuzzleAttachOutcome(
+            shouldClearDraft = true,
+            shouldDismiss = true,
+            pendingPuzzleMemeId = null,
+            statusMessage = null,
+        )
+    },
+    onFailure = { err ->
+        val detail = err.message?.takeIf { it.isNotBlank() } ?: "请重试"
+        PuzzleAttachOutcome(
+            shouldClearDraft = false,
+            shouldDismiss = false,
+            pendingPuzzleMemeId = targetMemeId,
+            statusMessage = "帖子已发（No.$targetMemeId），谜题挂载失败：$detail",
+        )
+    },
+)
 
 data class DetectedSocialLink(
     val url: String,

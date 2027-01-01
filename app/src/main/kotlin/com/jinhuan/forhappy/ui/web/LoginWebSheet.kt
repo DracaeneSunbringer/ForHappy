@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.cookie.CookieSyncBridge
+import com.jinhuan.forhappy.ui.components.ForHappyIconAction
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
 import kotlinx.coroutines.launch
@@ -354,13 +355,14 @@ fun LoginWebSheet(
                                 enabled = !submitting,
                                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                                 trailingIcon = {
-                                    Icon(
+                                    ForHappyIconAction(
                                         imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                         contentDescription = if (showPassword) "隐藏密码" else "显示密码",
                                         tint = palette.muted,
-                                        modifier = Modifier
-                                            .size(18.dp)
-                                            .clickable { showPassword = !showPassword },
+                                        iconSize = 18.dp,
+                                        compact = true,
+                                        minTargetSize = 28.dp,
+                                        onClick = { showPassword = !showPassword },
                                     )
                                 },
                                 keyboardOptions = KeyboardOptions(

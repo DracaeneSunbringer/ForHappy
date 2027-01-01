@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.wall
 
+import androidx.compose.ui.semantics.Role
+
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.SurfaceTexture
@@ -557,7 +559,7 @@ fun NativeVideoPlayer(
                 .fillMaxWidth()
                 .height(260.dp)
                 .background(Color.Black)
-                .clickable(enabled = !isBlurred) { userActivated = true },
+                .clickable(enabled = !isBlurred, role = Role.Button) { userActivated = true },
             contentAlignment = Alignment.Center,
         ) {
             if (!posterUrl.isNullOrBlank()) {
@@ -590,7 +592,7 @@ fun NativeVideoPlayer(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(10.dp)
-                            .clickable { onExpandFullscreen() },
+                            .clickable(role = Role.Button) { onExpandFullscreen() },
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Fullscreen,
@@ -622,6 +624,7 @@ fun NativeVideoPlayer(
             .clickable(
                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                 indication = null,
+                role = Role.Button,
             ) {
                 if (inlineMode) togglePlayPause() else showHud = !showHud
             },
@@ -678,7 +681,7 @@ fun NativeVideoPlayer(
                 Surface(
                     color = Color.Black.copy(alpha = 0.6f),
                     shape = CircleShape,
-                    modifier = Modifier.clickable { toggleMute() },
+                    modifier = Modifier.clickable(role = Role.Button) { toggleMute() },
                 ) {
                     Icon(
                         imageVector = if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
@@ -693,7 +696,7 @@ fun NativeVideoPlayer(
                     Surface(
                         color = Color.Black.copy(alpha = 0.6f),
                         shape = CircleShape,
-                        modifier = Modifier.clickable {
+                        modifier = Modifier.clickable(role = Role.Button) {
                             mediaPlayerRef.value?.let { mp ->
                                 if (runCatching { mp.isPlaying }.getOrDefault(false)) {
                                     runCatching { mp.pause() }
@@ -724,7 +727,7 @@ fun NativeVideoPlayer(
                         .align(Alignment.TopStart)
                         .statusBarsPadding()
                         .padding(start = 14.dp, top = 64.dp)
-                        .clickable { hideRotateHint = true },
+                        .clickable(role = Role.Button) { hideRotateHint = true },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -741,7 +744,7 @@ fun NativeVideoPlayer(
                 Surface(
                     color = Color.Black.copy(alpha = 0.6f),
                     shape = CircleShape,
-                    modifier = Modifier.clickable { togglePlayPause() },
+                    modifier = Modifier.clickable(role = Role.Button) { togglePlayPause() },
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
@@ -804,7 +807,7 @@ fun NativeVideoPlayer(
                         Surface(
                             color = Color.White.copy(alpha = 0.16f),
                             shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier.clickable { cycleSpeed() },
+                            modifier = Modifier.clickable(role = Role.Button) { cycleSpeed() },
                         ) {
                             Text(
                                 text = "${VIDEO_SPEED_STEPS[speedIdx]}x",
@@ -1211,7 +1214,7 @@ fun ImmersiveMediaStage(
                                     color = if (showOriginal || pendingBlurAllOrigConfirm) palette.danger else Color.White.copy(alpha = 0.35f),
                                     shape = RoundedCornerShape(999.dp),
                                 )
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     if (showOriginal) {
                                         showOriginal = false
                                         pendingBlurAllOrigConfirm = false
@@ -1253,7 +1256,7 @@ fun ImmersiveMediaStage(
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.clickable(enabled = onLikeToggle != null) { onLikeToggle?.invoke() },
+                                    modifier = Modifier.clickable(enabled = onLikeToggle != null, role = Role.Button) { onLikeToggle?.invoke() },
                                 ) {
                                     Icon(
                                         imageVector = if (meme.liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
@@ -1271,7 +1274,7 @@ fun ImmersiveMediaStage(
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.clickable(enabled = onOpenReactions != null) { onOpenReactions?.invoke() },
+                                    modifier = Modifier.clickable(enabled = onOpenReactions != null, role = Role.Button) { onOpenReactions?.invoke() },
                                 ) {
                                     Icon(Icons.Rounded.AddReaction, contentDescription = "贴纸回应", tint = Color.White, modifier = Modifier.size(20.dp))
                                     Text(
@@ -1284,7 +1287,7 @@ fun ImmersiveMediaStage(
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.clickable(enabled = onOpenQuickReplies != null) { onOpenQuickReplies?.invoke() },
+                                    modifier = Modifier.clickable(enabled = onOpenQuickReplies != null, role = Role.Button) { onOpenQuickReplies?.invoke() },
                                 ) {
                                     Text("「」", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                     Text(
@@ -1297,7 +1300,7 @@ fun ImmersiveMediaStage(
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.clickable(enabled = onOpenComments != null) { onOpenComments?.invoke() },
+                                    modifier = Modifier.clickable(enabled = onOpenComments != null, role = Role.Button) { onOpenComments?.invoke() },
                                 ) {
                                     Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "评论", tint = Color.White, modifier = Modifier.size(19.dp))
                                     Text(

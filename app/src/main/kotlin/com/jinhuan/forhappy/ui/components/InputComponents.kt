@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -39,6 +40,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -104,6 +108,46 @@ fun ForHappyCaretAlignedBox(
             )
         }
         innerTextField()
+    }
+}
+
+/**
+ * Shared accessible icon action button enforcing WCAG 2.2 SC 2.5.8 minimum touch targets
+ * (48dp default via [ForHappyDimens.minTouchTarget], >= 24dp floor in [compact] mode),
+ * [Role.Button] semantics, and centered [CircleShape] hit area.
+ */
+@Composable
+fun ForHappyIconAction(
+    imageVector: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 18.dp,
+    tint: Color = LocalForHappyPalette.current.muted,
+    enabled: Boolean = true,
+    compact: Boolean = false,
+    minTargetSize: Dp? = null,
+    containerColor: Color = Color.Transparent,
+) {
+    val targetSize = resolveIconActionTargetSize(compact = compact, minTargetSize = minTargetSize)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .defaultMinSize(minWidth = targetSize, minHeight = targetSize)
+            .clip(CircleShape)
+            .let { if (containerColor != Color.Transparent) it.background(containerColor) else it }
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+    ) {
+        Icon(
+            imageVector = imageVector,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(iconSize),
+        )
     }
 }
 
@@ -188,26 +232,21 @@ fun ForHappySearchField(
         )
         if (value.isNotEmpty() || onClear != null) {
             Spacer(Modifier.width(4.dp))
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .clickable {
-                        if (onClear != null) {
-                            onClear()
-                        } else {
-                            onValueChange("")
-                        }
-                    },
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = "清空",
-                    tint = palette.muted,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
+            ForHappyIconAction(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = "清空",
+                tint = palette.muted,
+                iconSize = 14.dp,
+                compact = true,
+                minTargetSize = 28.dp,
+                onClick = {
+                    if (onClear != null) {
+                        onClear()
+                    } else {
+                        onValueChange("")
+                    }
+                },
+            )
         }
     }
 }
@@ -232,6 +271,7 @@ fun ForHappyTextField(
     minHeight: Dp = if (singleLine) 40.dp else (minLines * 20 + 18).dp,
     enabled: Boolean = true,
     isError: Boolean = false,
+    errorText: String? = null,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -268,7 +308,9 @@ fun ForHappyTextField(
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 2.dp),
+                modifier = Modifier
+                    .padding(start = 2.dp)
+                    .clearAndSetSemantics {},
             )
         }
 
@@ -310,6 +352,11 @@ fun ForHappyTextField(
                 keyboardActions = keyboardActions,
                 modifier = Modifier
                     .weight(1f)
+                    .forHappyTextFieldSemantics(
+                        label = label,
+                        isError = isError,
+                        errorText = errorText,
+                    )
                     .onFocusChanged { isFocused = it.isFocused },
                 decorationBox = { innerTextField ->
                     ForHappyCaretAlignedBox(
@@ -359,6 +406,7 @@ fun ForHappyTextField(
     minHeight: Dp = if (singleLine) 40.dp else (minLines * 20 + 18).dp,
     enabled: Boolean = true,
     isError: Boolean = false,
+    errorText: String? = null,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -395,7 +443,9 @@ fun ForHappyTextField(
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 2.dp),
+                modifier = Modifier
+                    .padding(start = 2.dp)
+                    .clearAndSetSemantics {},
             )
         }
 
@@ -437,6 +487,11 @@ fun ForHappyTextField(
                 keyboardActions = keyboardActions,
                 modifier = Modifier
                     .weight(1f)
+                    .forHappyTextFieldSemantics(
+                        label = label,
+                        isError = isError,
+                        errorText = errorText,
+                    )
                     .onFocusChanged { isFocused = it.isFocused },
                 decorationBox = { innerTextField ->
                     ForHappyCaretAlignedBox(
