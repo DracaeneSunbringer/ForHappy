@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.chat
 
+import androidx.compose.ui.semantics.Role
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -282,7 +284,7 @@ fun GuessRoomSheet(
                                 text = "切回最新",
                                 containerColor = palette.surface2,
                                 contentColor = palette.primary,
-                                modifier = Modifier.clickable {
+                                modifier = Modifier.clickable(role = Role.Button) {
                                     selectedMid = null
                                     receiptId = null
                                     loadOverview()
@@ -294,7 +296,7 @@ fun GuessRoomSheet(
                         Surface(
                             color = palette.primaryContainer,
                             shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier.clickable {
+                            modifier = Modifier.clickable(role = Role.Button) {
                                 if (me == null) onRequireLogin() else showCreateRoundSheet = true
                             },
                         ) {
@@ -344,7 +346,7 @@ fun GuessRoomSheet(
                         shape = RoundedCornerShape(999.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 subTab = id
                                 when (id) {
                                     "live" -> loadOverview(showSpinner = overview == null)
@@ -601,7 +603,7 @@ fun GuessRoomSheet(
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clickable { hintsExpanded = !hintsExpanded },
+                                                .clickable(role = Role.Button) { hintsExpanded = !hintsExpanded },
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
@@ -712,7 +714,7 @@ fun GuessRoomSheet(
                                             shape = RoundedCornerShape(10.dp),
                                             modifier = Modifier
                                                 .weight(1f)
-                                                .clickable { boardTab = id },
+                                                .clickable(role = Role.Button) { boardTab = id },
                                         ) {
                                             Box(
                                                 modifier = Modifier.padding(vertical = 7.dp),
@@ -782,7 +784,7 @@ fun GuessRoomSheet(
                                         Surface(
                                             color = if (sel) palette.primary else palette.surface2,
                                             shape = RoundedCornerShape(999.dp),
-                                            modifier = Modifier.clickable(enabled = isOpen) { mode = mKey },
+                                            modifier = Modifier.clickable(enabled = isOpen, role = Role.Button) { mode = mKey },
                                         ) {
                                             Text(
                                                 text = mLbl,
@@ -797,7 +799,7 @@ fun GuessRoomSheet(
                                     Surface(
                                         color = palette.gold.copy(alpha = 0.16f),
                                         shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.clickable(enabled = isOpen && !sending) {
+                                        modifier = Modifier.clickable(enabled = isOpen && !sending, role = Role.Button) {
                                             if (me == null) {
                                                 onRequireLogin()
                                                 return@clickable
@@ -884,7 +886,7 @@ fun GuessRoomSheet(
                                         shape = RoundedCornerShape(18.dp),
                                         modifier = Modifier
                                             .size(38.dp)
-                                            .clickable(enabled = isOpen && round.canPlay && inputDraft.isNotBlank() && !sending) {
+                                            .clickable(enabled = isOpen && round.canPlay && inputDraft.isNotBlank() && !sending, role = Role.Button) {
                                                 if (me == null) {
                                                     onRequireLogin()
                                                     return@clickable
@@ -965,7 +967,7 @@ fun GuessRoomSheet(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .border(1.dp, palette.line, RoundedCornerShape(12.dp))
-                                        .clickable {
+                                        .clickable(role = Role.Button) {
                                             if (isExpanded) {
                                                 expandedHistoryMid = null
                                                 expandedHistoryRound = null
@@ -1044,7 +1046,7 @@ fun GuessRoomSheet(
                                 Surface(
                                     color = if (sel) palette.primary else palette.surface2,
                                     shape = RoundedCornerShape(999.dp),
-                                    modifier = Modifier.clickable {
+                                    modifier = Modifier.clickable(role = Role.Button) {
                                         statsPeriod = p
                                         loadStats()
                                     },
@@ -1063,7 +1065,7 @@ fun GuessRoomSheet(
                                 Surface(
                                     color = if (sel) palette.gold.copy(alpha = 0.2f) else palette.surface2,
                                     shape = RoundedCornerShape(999.dp),
-                                    modifier = Modifier.clickable { statsMetric = m },
+                                    modifier = Modifier.clickable(role = Role.Button) { statsMetric = m },
                                 ) {
                                     Text(
                                         text = lbl,
@@ -1430,7 +1432,7 @@ private fun GuessCreateRoundSheet(
                     Surface(
                         color = if (sel) palette.primary else palette.surface2,
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f).clickable { useAiWord = flag },
+                        modifier = Modifier.weight(1f).clickable(role = Role.Button) { useAiWord = flag },
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
                             Text(lbl, color = if (sel) palette.onPrimary else palette.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -1449,7 +1451,7 @@ private fun GuessCreateRoundSheet(
                         modifier = Modifier
                             .weight(1f)
                             .border(1.dp, if (sel) palette.gold else palette.line, RoundedCornerShape(999.dp))
-                            .clickable { rewardMode = key },
+                            .clickable(role = Role.Button) { rewardMode = key },
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 6.dp)) {
                             Text(lbl, color = if (sel) palette.gold else palette.text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
@@ -1483,7 +1485,7 @@ private fun GuessCreateRoundSheet(
                     Surface(
                         color = if (sel) palette.primaryContainer else palette.surface2,
                         shape = RoundedCornerShape(999.dp),
-                        modifier = Modifier.clickable { responseMode = key },
+                        modifier = Modifier.clickable(role = Role.Button) { responseMode = key },
                     ) {
                         Text(lbl, color = if (sel) palette.primary else palette.text, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                     }
@@ -1495,7 +1497,7 @@ private fun GuessCreateRoundSheet(
                     Surface(
                         color = if (sel) palette.primary else palette.surface2,
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.clickable { answerLength = len },
+                        modifier = Modifier.clickable(role = Role.Button) { answerLength = len },
                     ) {
                         Text(len, color = if (sel) palette.onPrimary else palette.text, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                     }

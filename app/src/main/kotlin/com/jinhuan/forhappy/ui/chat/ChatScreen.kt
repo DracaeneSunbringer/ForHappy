@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.chat
 
+import androidx.compose.ui.semantics.Role
+
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
@@ -219,6 +221,7 @@ import com.jinhuan.forhappy.ui.components.BadgePill
 import com.jinhuan.forhappy.ui.components.BoostPillText
 import com.jinhuan.forhappy.ui.components.ChatCosmeticBoostPill
 import com.jinhuan.forhappy.ui.components.ChatCosmeticBubbleBox
+import com.jinhuan.forhappy.ui.components.ForHappyIconAction
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
 import com.jinhuan.forhappy.ui.components.ForHappyCaretAlignedBox
 import com.jinhuan.forhappy.ui.components.ForHappyCountBadge
@@ -1296,7 +1299,7 @@ fun ChatScreen(
                                                         },
                                                     )
                                                     .clip(RoundedCornerShape(999.dp))
-                                                    .clickable {
+                                                    .clickable(role = Role.Button) {
                                                         if (selected) {
                                                             showGroupInfoDialog = true
                                                         } else {
@@ -1345,7 +1348,7 @@ fun ChatScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(RoundedCornerShape(8.dp))
-                                            .clickable { if (activeGroup != null) showGroupInfoDialog = true }
+                                            .clickable(role = Role.Button) { if (activeGroup != null) showGroupInfoDialog = true }
                                             .padding(horizontal = 4.dp, vertical = 2.dp),
                                     ) {
                                         Text(
@@ -1538,7 +1541,7 @@ fun ChatScreen(
                             Surface(
                                 color = if (raffle.joined) palette.surface2 else raffleAccent,
                                 shape = RoundedCornerShape(999.dp),
-                                modifier = Modifier.clickable(enabled = !raffle.joined) {
+                                modifier = Modifier.clickable(enabled = !raffle.joined, role = Role.Button) {
                                     if (me == null) {
                                         onRequireLogin()
                                     } else {
@@ -1651,7 +1654,7 @@ fun ChatScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable {
+                                        .clickable(role = Role.Button) {
                                             controller.clearUnreadBoundary(state.activeGroupId)
                                             jumpToMessage(firstUnreadMsg.id, state.activeGroupId)
                                         }
@@ -1685,7 +1688,7 @@ fun ChatScreen(
                         Surface(
                             color = palette.primary,
                             shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier.clickable { historyMsgs = null },
+                            modifier = Modifier.clickable(role = Role.Button) { historyMsgs = null },
                         ) {
                             Text(
                                 text = "↓ 回到最新",
@@ -2117,7 +2120,7 @@ fun ChatScreen(
                                                     shape = CircleShape,
                                                     modifier = Modifier
                                                         .clip(CircleShape)
-                                                        .clickable {
+                                                        .clickable(role = Role.Button) {
                                                             expandedSystemGroupIds = expandedSystemGroupIds + entry.groupKeyId
                                                         },
                                                 ) {
@@ -2162,7 +2165,7 @@ fun ChatScreen(
                                                     shape = CircleShape,
                                                     modifier = Modifier
                                                         .clip(CircleShape)
-                                                        .clickable {
+                                                        .clickable(role = Role.Button) {
                                                             expandedSystemGroupIds = expandedSystemGroupIds - entry.groupKeyId
                                                         },
                                                 ) {
@@ -2268,7 +2271,7 @@ fun ChatScreen(
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clickable(enabled = !state.isLoadingHistory) {
+                                                .clickable(enabled = !state.isLoadingHistory, role = Role.Button) {
                                                     controller.requestLoadOlderHistory(state.activeGroupId)
                                                 }
                                                 .padding(vertical = 8.dp),
@@ -2362,7 +2365,7 @@ fun ChatScreen(
                                             .padding(top = 8.dp)
                                             .border(1.dp, palette.primary.copy(alpha = 0.35f), CircleShape)
                                             .clip(CircleShape)
-                                            .clickable {
+                                            .clickable(role = Role.Button) {
                                                 controller.clearUnreadBoundary(state.activeGroupId)
                                                 jumpToMessage(firstUnreadMsg.id, state.activeGroupId)
                                             },
@@ -2379,14 +2382,14 @@ fun ChatScreen(
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                             )
-                                            Icon(
-                                                Icons.Rounded.Close,
+                                            ForHappyIconAction(
+                                                imageVector = Icons.Rounded.Close,
                                                 contentDescription = "关闭未读提示",
                                                 tint = palette.muted,
-                                                modifier = Modifier
-                                                    .size(15.dp)
-                                                    .clip(CircleShape)
-                                                    .clickable { controller.clearUnreadBoundary(state.activeGroupId) },
+                                                iconSize = 15.dp,
+                                                compact = true,
+                                                minTargetSize = 24.dp,
+                                                onClick = { controller.clearUnreadBoundary(state.activeGroupId) },
                                             )
                                         }
                                     }
@@ -2406,7 +2409,7 @@ fun ChatScreen(
                                             )
                                             .border(1.dp, Color(0xFFFFD54F).copy(alpha = 0.85f), CircleShape)
                                             .clip(CircleShape)
-                                            .clickable {
+                                            .clickable(role = Role.Button) {
                                                 val first = unclaimedRedpackMsgs.firstOrNull() ?: return@clickable
                                                 redpackFallbackMeta = first.parseRedpackMeta()
                                                 redpackSenderName = first.displayAuthor
@@ -2446,7 +2449,7 @@ fun ChatScreen(
                                                 end = 16.dp,
                                                 bottom = if (isModernCleanMode) 12.dp else 10.dp,
                                             )
-                                            .clickable {
+                                            .clickable(role = Role.Button) {
                                                 scope.launch {
                                                     listState.animateScrollToItem(0)
                                                     pendingNewCount = 0
@@ -2560,6 +2563,7 @@ fun ChatScreen(
                                                 .combinedClickable(
                                                     onClick = {},
                                                     onLongClick = { if (!dm.deleted) dmActionTarget = dm },
+                                                    role = Role.Button,
                                                 ),
                                         ) {
                                             Column(
@@ -2794,7 +2798,7 @@ fun ChatScreen(
                                     modifier = Modifier
                                         .size(40.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .clickable {
+                                        .clickable(role = Role.Button) {
                                             draft += emoji
                                             if (activePane == "group") controller.updateGroupDraft(state.activeGroupId, inputMode, draft)
                                         },
@@ -2858,7 +2862,7 @@ fun ChatScreen(
                                     modifier = Modifier
                                         .size(44.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .clickable {
+                                        .clickable(role = Role.Button) {
                                             if (st.pack.isNotBlank() && st.name.isNotBlank()) {
                                                 draft += "[${st.pack}:${st.name}]"
                                                 if (activePane == "group") controller.updateGroupDraft(state.activeGroupId, inputMode, draft)
@@ -2884,7 +2888,7 @@ fun ChatScreen(
                                     modifier = Modifier
                                         .size(44.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .clickable {
+                                        .clickable(role = Role.Button) {
                                             draft += "[${selectedPack.key}:$itemName]"
                                             if (activePane == "group") controller.updateGroupDraft(state.activeGroupId, inputMode, draft)
                                         }
@@ -3014,7 +3018,7 @@ fun ChatScreen(
                             .size(28.dp)
                             .clip(CircleShape)
                             .border(1.4.dp, palette.muted.copy(alpha = 0.8f), CircleShape)
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 showAttachmentTray = false
                                 showStickerTray = !showStickerTray
                             },
@@ -3175,7 +3179,7 @@ fun ChatScreen(
                             modifier = Modifier
                                 .height(32.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable { submitActiveDraft() },
+                                .clickable(role = Role.Button) { submitActiveDraft() },
                         ) {
                             Box(
                                 modifier = Modifier.padding(horizontal = 12.dp),
@@ -3197,7 +3201,7 @@ fun ChatScreen(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .clickable { submitActiveDraft() },
+                                .clickable(role = Role.Button) { submitActiveDraft() },
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
@@ -3941,7 +3945,7 @@ private fun ComposerAttachmentTile(
         verticalArrangement = Arrangement.spacedBy(5.dp),
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
-            .clickable(enabled = enabled) { onClick() }
+            .clickable(enabled = enabled, role = Role.Button) { onClick() }
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
         Surface(
@@ -3986,7 +3990,7 @@ private fun NovelExcerptCard(
                     else -> Modifier
                 },
             )
-            .clickable { onOpenBook() },
+            .clickable(role = Role.Button) { onOpenBook() },
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -4083,7 +4087,7 @@ private fun SystemNoticeRow(
                     .clip(CircleShape)
                     .then(
                         if (actionPair != null) {
-                            Modifier.clickable { actionPair.second() }
+                            Modifier.clickable(role = Role.Button) { actionPair.second() }
                         } else Modifier,
                     ),
             ) {
@@ -4150,7 +4154,7 @@ private fun SystemNoticeRow(
                             Surface(
                                 color = palette.primary.copy(alpha = 0.14f),
                                 shape = RoundedCornerShape(999.dp),
-                                modifier = Modifier.clickable {
+                                modifier = Modifier.clickable(role = Role.Button) {
                                     when {
                                         kind == "title_raffle_open" -> onActionRaffle(refId)
                                         kind == "ldc_game" -> onJumpMessage(refId)
@@ -4286,6 +4290,7 @@ private fun SwipeableChatRow(
                         onOpenActionSheet()
                     }
                 },
+                role = Role.Button,
             ),
         horizontalArrangement = if (msg.mine && !isLinuxDo) Arrangement.End else Arrangement.Start,
         verticalAlignment = Alignment.Top,
@@ -4310,6 +4315,7 @@ private fun SwipeableChatRow(
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onLongPressAvatar()
                         },
+                        role = Role.Button,
                     ),
                 ) {
                     ForHappyAvatar(
@@ -4462,14 +4468,15 @@ private fun SwipeableChatRow(
                         }
                     }
                     if (!msg.deleted) {
-                        Icon(
+                        ForHappyIconAction(
                             imageVector = Icons.Rounded.MoreHoriz,
                             contentDescription = "消息操作",
                             tint = palette.muted.copy(alpha = 0.65f),
-                            modifier = Modifier
-                                .align(Alignment.CenterVertically)
-                                .size(15.dp)
-                                .clickable { onOpenActionSheet() },
+                            iconSize = 15.dp,
+                            compact = true,
+                            minTargetSize = 24.dp,
+                            modifier = Modifier.align(Alignment.CenterVertically),
+                            onClick = onOpenActionSheet,
                         )
                     }
                 }
@@ -4571,7 +4578,7 @@ private fun SwipeableChatRow(
                                     Modifier
                                 },
                             )
-                            .clickable(enabled = rep.id > 0L) { onQuoteClick(rep.id) },
+                            .clickable(enabled = rep.id > 0L, role = Role.Button) { onQuoteClick(rep.id) },
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -4758,7 +4765,7 @@ private fun SwipeableChatRow(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
-                                            .clickable(enabled = dlUrl.isNotBlank()) { onLinkClick(dlUrl) },
+                                            .clickable(enabled = dlUrl.isNotBlank(), role = Role.Button) { onLinkClick(dlUrl) },
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
@@ -4957,7 +4964,7 @@ private fun SwipeableChatRow(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
-                                        .clickable(enabled = dlUrl.isNotBlank()) { onLinkClick(dlUrl) },
+                                        .clickable(enabled = dlUrl.isNotBlank(), role = Role.Button) { onLinkClick(dlUrl) },
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
@@ -5034,7 +5041,7 @@ private fun SwipeableChatRow(
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .clickable { onOpenRepliesSheet() }
+                                .clickable(role = Role.Button) { onOpenRepliesSheet() }
                                 .padding(horizontal = 2.dp, vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -5056,7 +5063,7 @@ private fun SwipeableChatRow(
                             shape = RoundedCornerShape(999.dp),
                             modifier = Modifier
                                 .border(1.dp, palette.line.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
-                                .clickable { onOpenRepliesSheet() },
+                                .clickable(role = Role.Button) { onOpenRepliesSheet() },
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -5080,7 +5087,7 @@ private fun SwipeableChatRow(
             } else if (msg.deliveryState == "failed") {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 2.dp).clickable { onRetrySend() },
+                    modifier = Modifier.padding(top = 2.dp).clickable(role = Role.Button) { onRetrySend() },
                 ) {
                     Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = palette.danger, modifier = Modifier.size(13.dp))
                     Spacer(Modifier.width(3.dp))
@@ -5147,7 +5154,7 @@ private fun ChatVisualMediaCell(
                     Modifier
                 },
             )
-            .clickable {
+            .clickable(role = Role.Button) {
                 if (isBlurred) unblurred = true
                 else if (isVideo && videoUrl.isNotBlank()) onOpenVideo(imgUrl, videoUrl)
                 else if (imgUrl.isNotBlank()) onOpenImage(imgUrl)
@@ -5303,7 +5310,7 @@ private fun ChatBoostsBlock(
                                         Modifier.border(1.dp, if (b.mine) palette.primary.copy(alpha = 0.50f) else palette.line.copy(alpha = 0.70f), RoundedCornerShape(999.dp))
                                     },
                                 )
-                                .clickable { onTapBoost(b) },
+                                .clickable(role = Role.Button) { onTapBoost(b) },
                         ) {
                             Row(modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 ForHappyAvatar(username = bAuthor, avatarUrl = if (disguiseMode == AppDisguiseMode.FEISHU) null else b.avatar, imageLoader = api.imageLoader, size = 15.dp)
@@ -5459,7 +5466,7 @@ private fun ChatMessageActionSheet(
                                     model = MediaUrlRewriter.stickerUrl(selPack.key, stk, selPack.ext),
                                     imageLoader = api.imageLoader,
                                     contentDescription = stk,
-                                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(8.dp)).clickable { onReact(key) }.padding(2.dp),
+                                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { onReact(key) }.padding(2.dp),
                                 )
                             }
                         }
@@ -5471,7 +5478,7 @@ private fun ChatMessageActionSheet(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Boost 回应（≤12字）", color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Surface(color = palette.primary.copy(alpha = 0.14f), shape = RoundedCornerShape(999.dp), modifier = Modifier.clickable { onOpenBoostComposer() }) {
+                Surface(color = palette.primary.copy(alpha = 0.14f), shape = RoundedCornerShape(999.dp), modifier = Modifier.clickable(role = Role.Button) { onOpenBoostComposer() }) {
                     Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Icon(Icons.Rounded.RocketLaunch, contentDescription = null, tint = palette.primary, modifier = Modifier.size(14.dp))
                         Text("写一句 Boost…", color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
@@ -5487,7 +5494,7 @@ private fun ChatMessageActionSheet(
                         shape = RoundedCornerShape(999.dp),
                         modifier = Modifier
                             .border(1.dp, if (isMine) palette.primary else palette.line, RoundedCornerShape(999.dp))
-                            .clickable { onQuickBoost(if (isMine) "" else preset) },
+                            .clickable(role = Role.Button) { onQuickBoost(if (isMine) "" else preset) },
                     ) {
                         Text(preset, color = accent ?: palette.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                     }
@@ -5585,7 +5592,7 @@ private fun ActionMenuTile(
     Surface(
         color = palette.surface,
         shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp)).clickable { onClick() },
+        modifier = Modifier.border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onClick() },
     ) {
         Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
@@ -5669,7 +5676,7 @@ private fun BoostComposerSheet(
                     Surface(
                         color = if (selected) palette.primary.copy(alpha = 0.18f) else palette.surface2,
                         shape = RoundedCornerShape(999.dp),
-                        modifier = Modifier.border(1.dp, if (selected) palette.primary else palette.line, RoundedCornerShape(999.dp)).clickable(enabled = !busy) {
+                        modifier = Modifier.border(1.dp, if (selected) palette.primary else palette.line, RoundedCornerShape(999.dp)).clickable(enabled = !busy, role = Role.Button) {
                             busy = true
                             scope.launch {
                                 onSubmit(preset)
@@ -5742,7 +5749,7 @@ private fun ChatRepliesSheet(
                         Surface(
                             color = palette.surface,
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth().border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp)).clickable { onJumpMessage(rep.id) },
+                            modifier = Modifier.fillMaxWidth().border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onJumpMessage(rep.id) },
                         ) {
                             Row(modifier = Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 ForHappyAvatar(username = rep.displayAuthor, avatarUrl = rep.avatar, imageLoader = api.imageLoader, size = 28.dp)
@@ -5790,7 +5797,7 @@ private fun RedpackBubbleCard(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = palette.surface,
-        modifier = Modifier.widthIn(min = 210.dp, max = 270.dp).border(1.dp, headerBg.copy(alpha = 0.4f), RoundedCornerShape(12.dp)).clickable { onClick() },
+        modifier = Modifier.widthIn(min = 210.dp, max = 270.dp).border(1.dp, headerBg.copy(alpha = 0.4f), RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onClick() },
     ) {
         Column {
             Row(modifier = Modifier.fillMaxWidth().background(headerBg).padding(horizontal = 11.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -5840,7 +5847,7 @@ private fun ModernChatHeaderIconButton(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(CircleShape)
-                .clickable { onClick() },
+                .clickable(role = Role.Button) { onClick() },
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(18.dp))

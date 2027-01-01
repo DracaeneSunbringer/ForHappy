@@ -1,5 +1,10 @@
 package com.jinhuan.forhappy.ui.disguise
 
+import androidx.compose.ui.semantics.Role
+
+import com.jinhuan.forhappy.ui.components.ForHappyIconAction
+import com.jinhuan.forhappy.ui.components.forHappyLiveRegion
+
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -274,7 +279,7 @@ fun BossDocScreen(
                         Surface(
                             color = docBlue.copy(alpha = 0.14f),
                             shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier.clickable { onExit() },
+                            modifier = Modifier.clickable(role = Role.Button) { onExit() },
                         ) {
                             Text("关闭预览", color = docBlue, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
                         }
@@ -296,7 +301,7 @@ fun BossDocScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .border(1.dp, line, RoundedCornerShape(10.dp))
-                            .clickable { showFakeKnowledgeBase = false },
+                            .clickable(role = Role.Button) { showFakeKnowledgeBase = false },
                     ) {
                         Row(
                             modifier = Modifier.padding(12.dp),
@@ -377,7 +382,7 @@ fun BossDocScreen(
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable { scope.launch { listState.animateScrollToItem(0) } },
+                                .clickable(role = Role.Button) { scope.launch { listState.animateScrollToItem(0) } },
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
@@ -421,6 +426,7 @@ fun BossDocScreen(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                             enabled = tapCollabFiveEnabled,
+                            role = Role.Button,
                         ) {
                             val now = SystemClock.uptimeMillis()
                             collabTapCount = if (now - lastCollabTapMs <= 1200L) collabTapCount + 1 else 1
@@ -451,7 +457,7 @@ fun BossDocScreen(
                         Surface(
                             color = docBlue,
                             shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier.clickable { onExit() },
+                            modifier = Modifier.clickable(role = Role.Button) { onExit() },
                         ) {
                             Text(
                                 text = "关闭预览",
@@ -484,7 +490,7 @@ fun BossDocScreen(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            modifier = Modifier.clickable { showFakeKnowledgeBase = true },
+                            modifier = Modifier.clickable(role = Role.Button) { showFakeKnowledgeBase = true },
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.FolderOpen,
@@ -687,7 +693,7 @@ fun BossDocScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(8.dp))
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         todos[idx] = item.copy(done = !item.done)
                                         persistTodos()
                                     }
@@ -731,7 +737,7 @@ fun BossDocScreen(
                         .height(32.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(bossPalette.tableHeader)
-                        .clickable { docToast = "企业全员只读权限 · 暂无新评论" }
+                        .clickable(role = Role.Button) { docToast = "企业全员只读权限 · 暂无新评论" }
                         .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
@@ -742,7 +748,7 @@ fun BossDocScreen(
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .clickable { docToast = "已为本文档点赞" }
+                        .clickable(role = Role.Button) { docToast = "已为本文档点赞" }
                         .padding(horizontal = 6.dp, vertical = 4.dp),
                 ) {
                     Icon(Icons.Rounded.ThumbUpOffAlt, contentDescription = "点赞", tint = subInk, modifier = Modifier.size(17.dp))
@@ -753,19 +759,20 @@ fun BossDocScreen(
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .clickable { docToast = "共 3 条协作者批注（均已解决）" }
+                        .clickable(role = Role.Button) { docToast = "共 3 条协作者批注（均已解决）" }
                         .padding(horizontal = 6.dp, vertical = 4.dp),
                 ) {
                     Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "评论", tint = subInk, modifier = Modifier.size(16.dp))
                     Text("3", color = subInk, fontSize = 12.sp)
                 }
-                Icon(
+                ForHappyIconAction(
                     imageVector = Icons.Rounded.Menu,
                     contentDescription = "目录",
                     tint = subInk,
-                    modifier = Modifier
-                        .size(20.dp)
-                        .clickable { showOutlineDrawer = true },
+                    iconSize = 20.dp,
+                    compact = true,
+                    minTargetSize = 28.dp,
+                    onClick = { showOutlineDrawer = true },
                 )
             }
         }
@@ -778,7 +785,7 @@ fun BossDocScreen(
                     .align(Alignment.CenterEnd)
                     .padding(end = 5.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .clickable {
+                    .clickable(role = Role.Button) {
                         activeOutline = approxSection
                         showOutlineDrawer = true
                     }
@@ -805,7 +812,7 @@ fun BossDocScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.28f))
-                    .clickable { showOutlineDrawer = false },
+                    .clickable(role = Role.Button) { showOutlineDrawer = false },
             ) {
                 Surface(
                     color = barBg,
@@ -814,7 +821,7 @@ fun BossDocScreen(
                         .align(Alignment.CenterEnd)
                         .width(236.dp)
                         .fillMaxHeight()
-                        .clickable(enabled = true) {},
+                        .clickable(enabled = true, role = Role.Button) {},
                 ) {
                     Column(
                         modifier = Modifier
@@ -836,7 +843,7 @@ fun BossDocScreen(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(if (selected) calloutBg else Color.Transparent)
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         activeOutline = idx
                                         showOutlineDrawer = false
                                         scope.launch { listState.animateScrollToItem(itemIdx) }
@@ -860,6 +867,7 @@ fun BossDocScreen(
             Surface(
                 color = Color(0xFF1F2329).copy(alpha = 0.90f),
                 shape = RoundedCornerShape(999.dp),
+                modifier = Modifier.forHappyLiveRegion(),
             ) {
                 Text(
                     text = docToast.orEmpty(),

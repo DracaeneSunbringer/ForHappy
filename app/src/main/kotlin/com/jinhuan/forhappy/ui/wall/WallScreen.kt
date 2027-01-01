@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.wall
 
+import androidx.compose.ui.semantics.Role
+
 import android.graphics.RectF
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
@@ -146,6 +148,8 @@ import com.jinhuan.forhappy.ui.components.BadgePill
 import com.jinhuan.forhappy.ui.components.BoostPillText
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
 import com.jinhuan.forhappy.ui.components.ForHappyBellIconButton
+import com.jinhuan.forhappy.ui.components.ForHappyIconAction
+import com.jinhuan.forhappy.ui.components.forHappyHeading
 import com.jinhuan.forhappy.ui.components.ReactionChip
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
@@ -713,6 +717,7 @@ fun WallScreen(
                                     color = palette.text,
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.forHappyHeading(),
                                 )
                             }
 
@@ -724,7 +729,7 @@ fun WallScreen(
                                         if (isModern) Modifier else Modifier.border(1.dp, palette.line, RoundedCornerShape(999.dp)),
                                     )
                                     .clip(RoundedCornerShape(999.dp))
-                                    .clickable { showBrowseSettings = true },
+                                    .clickable(role = Role.Button) { showBrowseSettings = true },
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = if (isModern) 5.dp else 4.dp),
@@ -759,7 +764,7 @@ fun WallScreen(
                                     shape = RoundedCornerShape(999.dp),
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(999.dp))
-                                        .clickable(enabled = onClickMoyuPill != null) { onClickMoyuPill?.invoke() },
+                                        .clickable(enabled = onClickMoyuPill != null, role = Role.Button) { onClickMoyuPill?.invoke() },
                                 ) {
                                     Text(
                                         text = pill,
@@ -780,7 +785,7 @@ fun WallScreen(
                                     .size(if (isModern) 36.dp else 40.dp)
                                     .clip(CircleShape)
                                     .let { if (isModern) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
-                                    .clickable { showSearchScreen = true },
+                                    .clickable(role = Role.Button) { showSearchScreen = true },
                             ) {
                                 Icon(Icons.Rounded.Search, contentDescription = "搜索", tint = palette.text, modifier = Modifier.size(if (isModern) 19.dp else 21.dp))
                             }
@@ -790,7 +795,7 @@ fun WallScreen(
                                     text = "登录",
                                     containerColor = palette.primary,
                                     contentColor = palette.onPrimary,
-                                    modifier = Modifier.clickable { onRequireLogin() },
+                                    modifier = Modifier.clickable(role = Role.Button) { onRequireLogin() },
                                 )
                             } else {
                                 ForHappyBellIconButton(
@@ -815,7 +820,7 @@ fun WallScreen(
                                 .fillMaxWidth()
                                 .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 6.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .clickable { activeNoticeDetail = activeNotice },
+                                .clickable(role = Role.Button) { activeNoticeDetail = activeNotice },
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -831,22 +836,23 @@ fun WallScreen(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f),
                                 )
-                                Icon(
+                                ForHappyIconAction(
                                     imageVector = Icons.Rounded.Close,
                                     contentDescription = "关闭公告",
                                     tint = palette.muted,
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .clickable {
-                                            val next = dismissedNoticeIds + activeNotice.id
-                                            dismissedNoticeIds = next
-                                            scope.launch {
-                                                api.putPref(
-                                                    KV_DISMISSED_NOTICES,
-                                                    ForHappyJson.encodeToString(ListSerializer(Long.serializer()), next.toList().takeLast(50)),
-                                                )
-                                            }
-                                        },
+                                    iconSize = 16.dp,
+                                    compact = true,
+                                    minTargetSize = 28.dp,
+                                    onClick = {
+                                        val next = dismissedNoticeIds + activeNotice.id
+                                        dismissedNoticeIds = next
+                                        scope.launch {
+                                            api.putPref(
+                                                KV_DISMISSED_NOTICES,
+                                                ForHappyJson.encodeToString(ListSerializer(Long.serializer()), next.toList().takeLast(50)),
+                                            )
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -856,7 +862,7 @@ fun WallScreen(
                                 .fillMaxWidth()
                                 .height(32.dp)
                                 .background(palette.primaryContainer.copy(alpha = 0.55f))
-                                .clickable { activeNoticeDetail = activeNotice }
+                                .clickable(role = Role.Button) { activeNoticeDetail = activeNotice }
                                 .padding(horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -870,22 +876,23 @@ fun WallScreen(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
-                            Icon(
+                            ForHappyIconAction(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = "关闭公告",
                                 tint = palette.muted,
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .clickable {
-                                        val next = dismissedNoticeIds + activeNotice.id
-                                        dismissedNoticeIds = next
-                                        scope.launch {
-                                            api.putPref(
-                                                KV_DISMISSED_NOTICES,
-                                                ForHappyJson.encodeToString(ListSerializer(Long.serializer()), next.toList().takeLast(50)),
-                                            )
-                                        }
-                                    },
+                                iconSize = 16.dp,
+                                compact = true,
+                                minTargetSize = 28.dp,
+                                onClick = {
+                                    val next = dismissedNoticeIds + activeNotice.id
+                                    dismissedNoticeIds = next
+                                    scope.launch {
+                                        api.putPref(
+                                            KV_DISMISSED_NOTICES,
+                                            ForHappyJson.encodeToString(ListSerializer(Long.serializer()), next.toList().takeLast(50)),
+                                        )
+                                    }
+                                },
                             )
                         }
                         HorizontalDivider(color = palette.line)
@@ -1047,7 +1054,7 @@ fun WallScreen(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clip(RoundedCornerShape(12.dp))
-                                                .clickable { showDayJumpSheet = true }
+                                                .clickable(role = Role.Button) { showDayJumpSheet = true }
                                                 .padding(horizontal = 4.dp, vertical = 6.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically,
@@ -1105,7 +1112,7 @@ fun WallScreen(
                                                 .fillMaxWidth()
                                                 .height(36.dp)
                                                 .clip(RoundedCornerShape(8.dp))
-                                                .clickable { showDayJumpSheet = true }
+                                                .clickable(role = Role.Button) { showDayJumpSheet = true }
                                                 .padding(horizontal = 4.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically,
@@ -1212,7 +1219,7 @@ fun WallScreen(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = pillTopPad)
-                        .clickable {
+                        .clickable(role = Role.Button) {
                             if (filter.fromDay != null || filter.focusMemeId != null) {
                                 applyFilter(filter.copy(fromDay = null, focusMemeId = null))
                             } else {
@@ -1337,6 +1344,7 @@ fun WallScreen(
                                     showFabMenu = true
                                 }
                             },
+                            role = Role.Button,
                         ),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -1609,7 +1617,7 @@ private fun ActiveHeaderFilterChip(
     Surface(
         color = palette.primaryContainer,
         shape = RoundedCornerShape(999.dp),
-        modifier = Modifier.clickable { onClear() },
+        modifier = Modifier.clickable(role = Role.Button) { onClear() },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -1761,6 +1769,7 @@ private fun CleanMemeCard(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onLongPress()
                 },
+                role = Role.Button,
             ),
     ) {
         Column {
@@ -2008,7 +2017,7 @@ private fun CleanMemeCard(
                                                 )
                                             },
                                         )
-                                        .clickable {
+                                        .clickable(role = Role.Button) {
                                             if (me == null) {
                                                 onRequireLogin()
                                             } else {
@@ -2095,7 +2104,7 @@ private fun CleanMemeCard(
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                modifier = Modifier.clickable { onOpenDetail() },
+                                modifier = Modifier.clickable(role = Role.Button) { onOpenDetail() },
                             ) {
                                 Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "评论", tint = palette.muted, modifier = Modifier.size(14.dp))
                                 Text(
@@ -2111,7 +2120,7 @@ private fun CleanMemeCard(
                             horizontalArrangement = Arrangement.spacedBy(3.dp),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     onToggleLike()
                                 }
@@ -2328,7 +2337,7 @@ private fun WallImmersivePagerFeed(
 
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.clickable {
+                            modifier = Modifier.clickable(role = Role.Button) {
                                 if (me == null) onRequireLogin() else onOpenDetail(meme.id)
                             },
                         ) {
@@ -2363,7 +2372,7 @@ private fun WallImmersivePagerFeed(
                 Surface(
                     color = Color.Black.copy(alpha = 0.56f),
                     shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier.clickable { onOpenBrowseSettings() },
+                    modifier = Modifier.clickable(role = Role.Button) { onOpenBrowseSettings() },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -2390,7 +2399,7 @@ private fun PagerActionButton(
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable { onClick() },
+        modifier = Modifier.clickable(role = Role.Button) { onClick() },
     ) {
         Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
         Text(

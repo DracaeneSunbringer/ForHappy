@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.compose
 
+import androidx.compose.ui.semantics.Role
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -1035,7 +1037,7 @@ fun ComposeWorkbench(
                                             if (selected) palette.primary else palette.line,
                                             RoundedCornerShape(999.dp),
                                         )
-                                        .clickable(enabled = !publishing) {
+                                        .clickable(enabled = !publishing, role = Role.Button) {
                                             if (g != genre) {
                                                 if (trayItems.isNotEmpty() && g == ComposeGenre.LINK) {
                                                     pendingGenreSwitch = g
@@ -1154,7 +1156,7 @@ fun ComposeWorkbench(
                                 Surface(
                                     color = palette.primary,
                                     shape = RoundedCornerShape(999.dp),
-                                    modifier = Modifier.clickable {
+                                    modifier = Modifier.clickable(role = Role.Button) {
                                         genre = ComposeGenre.LINK
                                         shareRawUrl = detected.url
                                         clipboardBanner = null
@@ -1298,7 +1300,7 @@ fun ComposeWorkbench(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .border(1.dp, palette.line, RoundedCornerShape(16.dp))
-                                        .clickable { launchMultiPicker() },
+                                        .clickable(role = Role.Button) { launchMultiPicker() },
                                 ) {
                                     Column(
                                         modifier = Modifier.padding(vertical = 28.dp, horizontal = 16.dp),
@@ -1385,7 +1387,7 @@ fun ComposeWorkbench(
                                                             },
                                                             shape = RoundedCornerShape(12.dp),
                                                         )
-                                                        .clickable(enabled = item.postedMemeId == null && !publishing) {
+                                                        .clickable(enabled = item.postedMemeId == null && !publishing, role = Role.Button) {
                                                             activeCardMenuId = item.id
                                                         },
                                                 ) {
@@ -1573,7 +1575,7 @@ fun ComposeWorkbench(
                                                         shape = RoundedCornerShape(8.dp),
                                                         modifier = Modifier
                                                             .border(1.dp, if (solo) palette.primary else palette.line, RoundedCornerShape(8.dp))
-                                                            .clickable(enabled = item.postedMemeId == null && !publishing) {
+                                                            .clickable(enabled = item.postedMemeId == null && !publishing, role = Role.Button) {
                                                                 trayItems = trayItems.map { cur ->
                                                                     if (cur.id == item.id) cur.copy(soloInCustom = !cur.soloInCustom) else cur
                                                                 }
@@ -1609,7 +1611,7 @@ fun ComposeWorkbench(
                                                     .size(78.dp)
                                                     .clip(RoundedCornerShape(12.dp))
                                                     .border(1.5.dp, palette.line, RoundedCornerShape(12.dp))
-                                                    .clickable(enabled = !publishing) { launchMultiPicker() },
+                                                    .clickable(enabled = !publishing, role = Role.Button) { launchMultiPicker() },
                                                 contentAlignment = Alignment.Center,
                                             ) {
                                                 Icon(Icons.Rounded.Add, contentDescription = "继续添加", tint = palette.muted, modifier = Modifier.size(26.dp))
@@ -1722,7 +1724,7 @@ fun ComposeWorkbench(
                                 color = palette.primary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.clickable { showAddTagDialog = true },
+                                modifier = Modifier.clickable(role = Role.Button) { showAddTagDialog = true },
                             )
                         }
 
@@ -1737,7 +1739,7 @@ fun ComposeWorkbench(
                                         shape = RoundedCornerShape(999.dp),
                                         modifier = Modifier
                                             .border(1.dp, palette.primary, RoundedCornerShape(999.dp))
-                                            .clickable { selectedTags = selectedTags - tag },
+                                            .clickable(role = Role.Button) { selectedTags = selectedTags - tag },
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -1762,7 +1764,7 @@ fun ComposeWorkbench(
                                     shape = RoundedCornerShape(999.dp),
                                     modifier = Modifier
                                         .border(1.dp, palette.line, RoundedCornerShape(999.dp))
-                                        .clickable { selectedTags = selectedTags + tag },
+                                        .clickable(role = Role.Button) { selectedTags = selectedTags + tag },
                                 ) {
                                     Text(
                                         text = "#$tag",
@@ -1820,7 +1822,7 @@ fun ComposeWorkbench(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(10.dp))
-                                        .clickable {
+                                        .clickable(role = Role.Button) {
                                             if (puzzleDraft.layers.isEmpty()) {
                                                 puzzleDraft = puzzleDraft.copy(
                                                     layers = listOf(PuzzleLayerDraft(id = UUID.randomUUID().toString())),
@@ -1885,7 +1887,7 @@ fun ComposeWorkbench(
                                             contentDescription = itemName,
                                             modifier = Modifier
                                                 .size(34.dp)
-                                                .clickable {
+                                                .clickable(role = Role.Button) {
                                                     contentField = insertAtSelection(contentField, "[${firstPack.key}:$itemName]")
                                                     showStickerPicker = false
                                                 },
@@ -2250,7 +2252,7 @@ private fun PuzzleEditorSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { expandedIdx = if (expanded) -1 else idx },
+                                .clickable(role = Role.Button) { expandedIdx = if (expanded) -1 else idx },
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -2844,7 +2846,7 @@ private fun ShareActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .border(1.dp, palette.line, RoundedCornerShape(12.dp))
-            .clickable(enabled = enabled) { onClick() },
+            .clickable(enabled = enabled, role = Role.Button) { onClick() },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -2873,7 +2875,7 @@ private fun MarkdownShortcutChip(
         shape = RoundedCornerShape(8.dp),
         modifier = Modifier
             .border(1.dp, if (highlighted) palette.primary else palette.line, RoundedCornerShape(8.dp))
-            .clickable { onClick() },
+            .clickable(role = Role.Button) { onClick() },
     ) {
         Text(
             text = label,

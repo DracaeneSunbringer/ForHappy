@@ -162,15 +162,15 @@ val BossDocLightPalette = BossDocPalette(
     barBg = Color(0xFFFAFAFB),
     text = Color(0xFF1F2329),
     subText = Color(0xFF646A73),
-    textMuted = Color(0xFF8F959E),
+    textMuted = Color(0xFF646A73),
     tableHeader = Color(0xFFF5F6F7),
-    tableBorder = Color(0xFFDEE0E3),
+    tableBorder = Color(0xFF8E9299),
     calloutBg = Color(0xFFFFF5EB),
-    link = Color(0xFF3370FF),
+    link = Color(0xFF1F54D6),
     okBg = Color(0xFFE8F7EE),
-    okFg = Color(0xFF14866D),
+    okFg = Color(0xFF0E6B56),
     warnBg = Color(0xFFFFF3E0),
-    warnFg = Color(0xFFD97706),
+    warnFg = Color(0xFF9A5204),
     isDark = false,
 )
 
@@ -181,7 +181,7 @@ val BossDocDarkPalette = BossDocPalette(
     subText = Color(0xFFB3B8C0),
     textMuted = Color(0xFF8A8A8A),
     tableHeader = Color(0xFF262626),
-    tableBorder = Color(0xFF3A3A3A),
+    tableBorder = Color(0xFF6E7177),
     calloutBg = Color(0xFF3A2C1E),
     link = Color(0xFF4C88FF),
     okBg = Color(0xFF163628),
@@ -200,17 +200,17 @@ val WarmPaperLightPalette = ForHappyPalette(
     primary = Color(0xFF1F6B4F),
     onPrimary = Color(0xFFFFFFFF),
     accent = Color(0xFF4D8B6F),
-    gold = Color(0xFFB7791F),
-    line = Color(0xFFDCE0D2),
+    gold = Color(0xFF945E12),
+    line = Color(0xFF858C7A),
     danger = Color(0xFFC2410C),
     isDark = false,
     appDisplayName = "尽欢",
     surfaceRaised = Color(0xFFFFFFFF),
     textDisabled = Color(0xFF9AA89F),
     primaryContainer = Color(0xFFDCEBD9),
-    redpacket = Color(0xFFD9433B),
+    redpacket = Color(0xFFC62828),
     like = Color(0xFFE0475B),
-    badge = Color(0xFFE5484D),
+    badge = Color(0xFFC92A32),
     highlight = Color(0xFFFFF1B8),
     scrim = Color.Black.copy(alpha = 0.40f),
     blurOverlay = Color.Black.copy(alpha = 0.12f),
@@ -224,20 +224,20 @@ val PineNightDarkPalette = ForHappyPalette(
     surface2 = Color(0xFF243D31),
     text = Color(0xFFF2F4EC),
     muted = Color(0xFFA3B6AA),
-    primary = Color(0xFF5A9A7C),
-    onPrimary = Color(0xFFFFFFFF),
+    primary = Color(0xFF82CAA7),
+    onPrimary = Color(0xFF0C1F17),
     accent = Color(0xFF78B093),
     gold = Color(0xFFE9B949),
-    line = Color(0xFF33503F),
+    line = Color(0xFF6E8D7B),
     danger = Color(0xFFF97316),
     isDark = true,
     appDisplayName = "尽欢",
     surfaceRaised = Color(0xFF2A4538),
     textDisabled = Color(0xFF5E7468),
     primaryContainer = Color(0xFF233F33),
-    redpacket = Color(0xFFE25B50),
+    redpacket = Color(0xFFC62828),
     like = Color(0xFFF06A7B),
-    badge = Color(0xFFF2555A),
+    badge = Color(0xFFC92A32),
     highlight = Color(0xFF5A4A12),
     scrim = Color.Black.copy(alpha = 0.56f),
     blurOverlay = Color.Black.copy(alpha = 0.24f),
@@ -250,26 +250,26 @@ val FeishuWorkPalette = ForHappyPalette(
     surface = Color(0xFFFFFFFF),
     surface2 = Color(0xFFE8EAEE),
     text = Color(0xFF1F2329),
-    muted = Color(0xFF8F959E),
-    primary = Color(0xFF3370FF),
+    muted = Color(0xFF5C626B),
+    primary = Color(0xFF1F54D6),
     onPrimary = Color(0xFFFFFFFF),
     accent = Color(0xFFE1EAFF),
-    gold = Color(0xFFD97706),
-    line = Color(0xFFE5E6EB),
-    danger = Color(0xFFF54A45),
+    gold = Color(0xFF9A5204),
+    line = Color(0xFF868A92),
+    danger = Color(0xFFC92A2A),
     isDark = false,
     appDisplayName = "飞书",
     surfaceRaised = Color(0xFFFFFFFF),
     textDisabled = Color(0xFF9AA0A8),
     primaryContainer = Color(0xFFD8E6FF),
-    redpacket = Color(0xFFF54A45),
+    redpacket = Color(0xFFC92A2A),
     like = Color(0xFFF54A45),
-    badge = Color(0xFFF54A45),
+    badge = Color(0xFFC92A2A),
     highlight = Color(0xFFFFF1B8),
     scrim = Color.Black.copy(alpha = 0.40f),
     blurOverlay = Color.Black.copy(alpha = 0.12f),
     bubbleSelf = Color(0xFFD8E6FF),
-    success = Color(0xFF00B42A),
+    success = Color(0xFF007D1E),
 )
 
 val FeishuWorkDarkPalette = ForHappyPalette(
@@ -277,21 +277,21 @@ val FeishuWorkDarkPalette = ForHappyPalette(
     surface = Color(0xFF24272E),
     surface2 = Color(0xFF2B2F37),
     text = Color(0xFFEFF0F2),
-    muted = Color(0xFF8E95A0),
-    primary = Color(0xFF4C88FF),
-    onPrimary = Color(0xFFFFFFFF),
+    muted = Color(0xFF9DA4B0),
+    primary = Color(0xFF7AA7FF),
+    onPrimary = Color(0xFF0B1526),
     accent = Color(0xFF1E355E),
     gold = Color(0xFFF59E0B),
-    line = Color(0xFF2B2E36),
+    line = Color(0xFF7A808D),
     danger = Color(0xFFF76964),
     isDark = true,
     appDisplayName = "飞书",
     surfaceRaised = Color(0xFF1A1C20),
     textDisabled = Color(0xFF666A70),
     primaryContainer = Color(0xFF1D3766),
-    redpacket = Color(0xFFE25B50),
+    redpacket = Color(0xFFC62828),
     like = Color(0xFFF76964),
-    badge = Color(0xFFF76964),
+    badge = Color(0xFFC92A2A),
     highlight = Color(0xFF5A4A12),
     scrim = Color.Black.copy(alpha = 0.56f),
     blurOverlay = Color.Black.copy(alpha = 0.24f),
@@ -304,26 +304,26 @@ val LinuxDoPalette = ForHappyPalette(
     surface = Color(0xFFFFFFFF),
     surface2 = Color(0xFFECEFF4),
     text = Color(0xFF222222),
-    muted = Color(0xFF919191),
-    primary = Color(0xFF0088CC),
+    muted = Color(0xFF616161),
+    primary = Color(0xFF006CA3),
     onPrimary = Color(0xFFFFFFFF),
     accent = Color(0xFF93C5FD),
     gold = Color(0xFFB45309),
-    line = Color(0xFFE9E9E9),
+    line = Color(0xFF87898C),
     danger = Color(0xFFDC2626),
     isDark = false,
     appDisplayName = "LINUX DO",
     surfaceRaised = Color(0xFFFFFFFF),
     textDisabled = Color(0xFFB5B5B5),
     primaryContainer = Color(0xFFE1F2FB),
-    redpacket = Color(0xFFD9433B),
+    redpacket = Color(0xFFC62828),
     like = Color(0xFFFA6C8D),
-    badge = Color(0xFFFA6C8D),
+    badge = Color(0xFFC2255C),
     highlight = Color(0xFFFFFFE0),
     scrim = Color.Black.copy(alpha = 0.40f),
     blurOverlay = Color.Black.copy(alpha = 0.12f),
     bubbleSelf = Color(0xFFE1F2FB),
-    success = Color(0xFF16A34A),
+    success = Color(0xFF127A37),
 )
 
 val LinuxDoDarkPalette = ForHappyPalette(
@@ -331,21 +331,21 @@ val LinuxDoDarkPalette = ForHappyPalette(
     surface = Color(0xFF25282A),
     surface2 = Color(0xFF2F3336),
     text = Color(0xFFDDDDDD),
-    muted = Color(0xFF999999),
-    primary = Color(0xFF1A95E0),
-    onPrimary = Color(0xFFFFFFFF),
+    muted = Color(0xFFA3A3A3),
+    primary = Color(0xFF6EC3FB),
+    onPrimary = Color(0xFF0A1924),
     accent = Color(0xFF274863),
     gold = Color(0xFFF59E0B),
-    line = Color(0xFF3A3D40),
-    danger = Color(0xFFEF4444),
+    line = Color(0xFF7B7F85),
+    danger = Color(0xFFF87171),
     isDark = true,
     appDisplayName = "LINUX DO",
     surfaceRaised = Color(0xFF33373B),
     textDisabled = Color(0xFF666666),
     primaryContainer = Color(0xFF274863),
-    redpacket = Color(0xFFE25B50),
+    redpacket = Color(0xFFC62828),
     like = Color(0xFFFA6C8D),
-    badge = Color(0xFFFA6C8D),
+    badge = Color(0xFFC2255C),
     highlight = Color(0xFF3B3A24),
     scrim = Color.Black.copy(alpha = 0.56f),
     blurOverlay = Color.Black.copy(alpha = 0.24f),
@@ -358,26 +358,26 @@ val ModernAiryLightPalette = ForHappyPalette(
     surface = Color(0xFFFFFFFF),
     surface2 = Color(0xFFE8EEF4),
     text = Color(0xFF0F172A),
-    muted = Color(0xFF64748B),
+    muted = Color(0xFF526277),
     primary = Color(0xFF4A6B8A),
     onPrimary = Color(0xFFFFFFFF),
     accent = Color(0xFF5D81A3),
-    gold = Color(0xFFD97706),
-    line = Color(0x120F172A),
+    gold = Color(0xFF9A5204),
+    line = Color(0xFF7B8794),
     danger = Color(0xFFE11D48),
     isDark = false,
     appDisplayName = "尽欢",
     surfaceRaised = Color(0xFFFFFFFF),
     textDisabled = Color(0xFF94A3B8),
     primaryContainer = Color(0xFFE4ECF4),
-    redpacket = Color(0xFFE53935),
+    redpacket = Color(0xFFC62828),
     like = Color(0xFFFF3B5C),
-    badge = Color(0xFFFF4757),
+    badge = Color(0xFFC81E32),
     highlight = Color(0xFFFFF3C4),
     scrim = Color.Black.copy(alpha = 0.40f),
     blurOverlay = Color.Black.copy(alpha = 0.12f),
     bubbleSelf = Color(0xFFE1EAF3),
-    success = Color(0xFF10B981),
+    success = Color(0xFF047857),
     isModernUi = true,
     glassSurface = Color(0xF2F7F9FC),
     glassBorder = Color(0x140F172A),
@@ -390,20 +390,20 @@ val ModernObsidianDarkPalette = ForHappyPalette(
     surface2 = Color(0xFF1E2631),
     text = Color(0xFFF1F5F9),
     muted = Color(0xFF8B98AF),
-    primary = Color(0xFF688CAE),
-    onPrimary = Color(0xFFFFFFFF),
+    primary = Color(0xFF84A9CE),
+    onPrimary = Color(0xFF0B1219),
     accent = Color(0xFF82A4C4),
     gold = Color(0xFFFBBF24),
-    line = Color(0x14FFFFFF),
+    line = Color(0xFF6B7785),
     danger = Color(0xFFFB7185),
     isDark = true,
     appDisplayName = "尽欢",
     surfaceRaised = Color(0xFF202936),
     textDisabled = Color(0xFF525E73),
     primaryContainer = Color(0xFF1F2D3D),
-    redpacket = Color(0xFFEF5350),
+    redpacket = Color(0xFFC62828),
     like = Color(0xFFFF5470),
-    badge = Color(0xFFFF5263),
+    badge = Color(0xFFC81E32),
     highlight = Color(0xFF4A3B10),
     scrim = Color.Black.copy(alpha = 0.62f),
     blurOverlay = Color.Black.copy(alpha = 0.26f),
@@ -483,14 +483,56 @@ fun hsvToColor(hue: Float, saturation: Float, value: Float): Color {
     )
 }
 
+private val ContrastDarkInk = Color(0xFF0B1219)
+private val ContrastLightInk = Color(0xFFFFFFFF)
+
 fun relativeLuminance(color: Color): Float {
     fun linearize(channel: Float): Float {
         val c = channel.coerceIn(0f, 1f)
-        return if (c <= 0.03928f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
+        return if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
     }
     return 0.2126f * linearize(color.red) +
         0.7152f * linearize(color.green) +
         0.0722f * linearize(color.blue)
+}
+
+fun compositeOverOpaque(foreground: Color, background: Color): Color {
+    val alpha = foreground.alpha.coerceIn(0f, 1f)
+    if (alpha >= 0.999f) return foreground.copy(alpha = 1f)
+    val inv = 1f - alpha
+    return Color(
+        red = (foreground.red * alpha + background.red * inv).coerceIn(0f, 1f),
+        green = (foreground.green * alpha + background.green * inv).coerceIn(0f, 1f),
+        blue = (foreground.blue * alpha + background.blue * inv).coerceIn(0f, 1f),
+        alpha = 1f,
+    )
+}
+
+fun contrastRatio(foreground: Color, background: Color): Float {
+    val opaqueBg = background.copy(alpha = 1f)
+    val compositedFg = compositeOverOpaque(foreground, opaqueBg)
+    val l1 = relativeLuminance(compositedFg)
+    val l2 = relativeLuminance(opaqueBg)
+    val lighter = maxOf(l1, l2)
+    val darker = minOf(l1, l2)
+    return (lighter + 0.05f) / (darker + 0.05f)
+}
+
+fun resolveAccessibleOnColor(
+    background: Color,
+    darkInk: Color = ContrastDarkInk,
+    lightInk: Color = ContrastLightInk,
+): Color {
+    val darkContrast = contrastRatio(darkInk, background)
+    val lightContrast = contrastRatio(lightInk, background)
+    return when {
+        darkContrast >= lightContrast && darkContrast >= 4.5f -> darkInk
+        lightContrast >= 4.5f -> lightInk
+        else -> {
+            val pureBlackContrast = contrastRatio(Color.Black, background)
+            if (pureBlackContrast >= lightContrast) Color.Black else lightInk
+        }
+    }
 }
 
 fun lerpColor(start: Color, stop: Color, fraction: Float): Color {
@@ -505,33 +547,46 @@ fun lerpColor(start: Color, stop: Color, fraction: Float): Color {
 
 fun applyCustomAccentToPalette(base: ForHappyPalette, seed: Color): ForHappyPalette {
     val hsv = colorToHsv(seed)
-    var h = hsv[0]
+    val h = hsv[0]
     var s = hsv[1]
     var v = hsv[2]
+    val containerBlend = if (base.isDark) 0.22f else 0.13f
+
+    fun buildContainer(primary: Color): Color = lerpColor(base.surface, primary, containerBlend)
+
+    fun meetsTargets(primary: Color): Boolean {
+        val container = buildContainer(primary)
+        val onPrimary = resolveAccessibleOnColor(primary)
+        return contrastRatio(primary, base.surface) >= 4.5f &&
+            contrastRatio(primary, base.bg) >= 4.5f &&
+            contrastRatio(primary, container) >= 4.5f &&
+            contrastRatio(onPrimary, primary) >= 4.5f
+    }
+
     var effectivePrimary = hsvToColor(h, s, v)
-
-    if (!base.isDark && relativeLuminance(effectivePrimary) > 0.38f) {
-        for (step in 0 until 18) {
-            if (relativeLuminance(effectivePrimary) <= 0.36f) break
-            v = (v * 0.88f).coerceAtLeast(0.24f)
-            if (s < 0.25f && s > 0.02f) s = (s + 0.03f).coerceAtMost(0.45f)
-            effectivePrimary = hsvToColor(h, s, v)
-        }
-    } else if (base.isDark && relativeLuminance(effectivePrimary) < 0.20f) {
-        for (step in 0 until 18) {
-            if (relativeLuminance(effectivePrimary) >= 0.24f) break
-            v = (v + (1f - v) * 0.22f).coerceAtMost(0.96f)
-            if (s > 0.72f) s = (s * 0.94f).coerceAtLeast(0.55f)
-            effectivePrimary = hsvToColor(h, s, v)
+    if (!meetsTargets(effectivePrimary)) {
+        if (!base.isDark) {
+            for (step in 0 until 40) {
+                if (meetsTargets(effectivePrimary)) break
+                v = (v - 0.03f).coerceAtLeast(0.05f)
+                if (s < 0.25f && s > 0.02f) s = (s + 0.02f).coerceAtMost(0.45f)
+                effectivePrimary = hsvToColor(h, s, v)
+            }
+        } else {
+            for (step in 0 until 40) {
+                if (meetsTargets(effectivePrimary)) break
+                if (v < 0.96f) {
+                    v = (v + 0.04f).coerceAtMost(0.96f)
+                } else {
+                    s = (s - 0.04f).coerceAtLeast(0.0f)
+                }
+                effectivePrimary = hsvToColor(h, s, v)
+            }
         }
     }
 
-    val onPrimary = if (relativeLuminance(effectivePrimary) > 0.42f) {
-        Color(0xFF0F172A)
-    } else {
-        Color(0xFFFFFFFF)
-    }
-    val primaryContainer = lerpColor(base.surface, effectivePrimary, if (base.isDark) 0.22f else 0.13f)
+    val onPrimary = resolveAccessibleOnColor(effectivePrimary)
+    val primaryContainer = buildContainer(effectivePrimary)
     val bubbleSelf = lerpColor(base.surface, effectivePrimary, if (base.isDark) 0.25f else 0.15f)
     val companionAccent = hsvToColor(
         hue = (h + 22f) % 360f,
@@ -632,11 +687,7 @@ fun ForHappyTheme(
         }
     }
 
-    val onSecondarySafe = if (relativeLuminance(palette.accent) > 0.42f) {
-        Color(0xFF0F172A)
-    } else {
-        Color(0xFFFFFFFF)
-    }
+    val onSecondarySafe = resolveAccessibleOnColor(palette.accent)
     val colorScheme = if (palette.isDark) {
         darkColorScheme(
             primary = palette.primary,

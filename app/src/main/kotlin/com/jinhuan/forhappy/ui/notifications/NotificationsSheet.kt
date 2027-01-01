@@ -1,5 +1,9 @@
 package com.jinhuan.forhappy.ui.notifications
 
+import com.jinhuan.forhappy.ui.components.forHappyHeading
+
+import androidx.compose.ui.semantics.Role
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -214,6 +218,7 @@ fun NotificationsSheet(
                             color = palette.text,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
+                            modifier = Modifier.forHappyHeading(),
                         )
                         if (!showSettings && localUnread > 0) {
                             Spacer(Modifier.width(8.dp))
@@ -533,7 +538,7 @@ fun NotificationsSheet(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 longPressMenuNotif = null
                                 onToggleItemReadLocal?.invoke(target) ?: onMarkItemRead(target)
                             },
@@ -550,7 +555,7 @@ fun NotificationsSheet(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 longPressMenuNotif = null
                                 detailNotif = target
                             },
@@ -624,6 +629,7 @@ private fun NotificationRowCard(
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
+                role = Role.Button,
             ),
     ) {
         Row(

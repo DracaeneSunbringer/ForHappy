@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.disguise
 
+import androidx.compose.ui.semantics.Role
+
 import android.graphics.RectF
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -133,6 +135,8 @@ import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.ui.chat.ChatScreen
 import com.jinhuan.forhappy.ui.components.ForHappyCaretAlignedBox
 import com.jinhuan.forhappy.ui.components.ForHappyCountBadge
+import com.jinhuan.forhappy.ui.components.ForHappyIconAction
+import com.jinhuan.forhappy.ui.components.forHappyLiveRegion
 import com.jinhuan.forhappy.ui.components.ReactionChip
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
 import com.jinhuan.forhappy.ui.components.forHappyInputTextStyle
@@ -714,7 +718,8 @@ fun FeishuDisguiseScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(bottom = 72.dp),
+                    .padding(bottom = 72.dp)
+                    .forHappyLiveRegion(),
             ) {
                 Text(
                     text = globalBanner.orEmpty(),
@@ -807,7 +812,7 @@ private fun FeishuBottomTabItem(
     Column(
         modifier = modifier
             .height(56.dp)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick, role = Role.Button),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -952,7 +957,7 @@ private fun FeishuMessagesHomeTab(
                     Box(
                         modifier = Modifier
                             .size(32.dp)
-                            .clickable(onClick = onOpenMeTab),
+                            .clickable(onClick = onOpenMeTab, role = Role.Button),
                     ) {
                         Box(
                             modifier = Modifier
@@ -1086,13 +1091,14 @@ private fun FeishuMessagesHomeTab(
                         },
                     )
                     if (searchQuery.isNotEmpty()) {
-                        Icon(
+                        ForHappyIconAction(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "清除",
                             tint = fc.muted,
-                            modifier = Modifier
-                                .size(16.dp)
-                                .clickable { onSearchQueryChange("") },
+                            iconSize = 16.dp,
+                            compact = true,
+                            minTargetSize = 28.dp,
+                            onClick = { onSearchQueryChange("") },
                         )
                     }
                 }
@@ -1126,7 +1132,7 @@ private fun FeishuMessagesHomeTab(
                             shape = RoundedCornerShape(6.dp),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .clickable { onSelectFilter(id) },
+                                .clickable(role = Role.Button) { onSelectFilter(id) },
                         ) {
                             Text(
                                 text = label,
@@ -1169,7 +1175,7 @@ private fun FeishuMessagesHomeTab(
                                     border = BorderStroke(0.5.dp, fc.line),
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
-                                        .clickable {
+                                        .clickable(role = Role.Button) {
                                             onSelectTarget(FeishuConvTarget.TagTopic(tagItem.tag, tagItem.totalCount))
                                         },
                                 ) {
@@ -1322,7 +1328,7 @@ private fun FeishuConversationRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick, role = Role.Button)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1563,11 +1569,14 @@ private fun FeishuContactsTab(
                         },
                     )
                     if (query.isNotEmpty()) {
-                        Icon(
-                            Icons.Rounded.Close,
+                        ForHappyIconAction(
+                            imageVector = Icons.Rounded.Close,
                             contentDescription = "清除",
                             tint = fc.muted,
-                            modifier = Modifier.size(16.dp).clickable { query = "" },
+                            iconSize = 16.dp,
+                            compact = true,
+                            minTargetSize = 28.dp,
+                            onClick = { query = "" },
                         )
                     }
                 }
@@ -1592,7 +1601,7 @@ private fun FeishuContactsTab(
                         shape = RoundedCornerShape(8.dp),
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable(onClick = onRequireLogin),
+                            .clickable(onClick = onRequireLogin, role = Role.Button),
                     ) {
                         Text("立即登录", color = Color.White, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
                     }
@@ -1621,7 +1630,7 @@ private fun FeishuContactsTab(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 val existingDm = dmThreads.firstOrNull { it.peerId == user.id }
                                 if (existingDm != null) onOpenDmThread(existingDm) else onStartNewDmUser(user)
                             }
@@ -1663,7 +1672,7 @@ private fun FeishuContactsTab(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onOpenDmThread(dm) }
+                            .clickable(role = Role.Button) { onOpenDmThread(dm) }
                             .padding(horizontal = 16.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1701,7 +1710,7 @@ private fun FeishuContactsTab(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onOpenGroup(g) }
+                            .clickable(role = Role.Button) { onOpenGroup(g) }
                             .padding(horizontal = 16.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1756,7 +1765,7 @@ private fun FeishuMeTab(
                 color = fc.card,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = me == null) { onRequireLogin() },
+                    .clickable(enabled = me == null, role = Role.Button) { onRequireLogin() },
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
@@ -1838,7 +1847,7 @@ private fun FeishuMeTab(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onToggleBlurAll(!blurAllEnabled) }
+                            .clickable(role = Role.Button) { onToggleBlurAll(!blurAllEnabled) }
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1877,7 +1886,7 @@ private fun FeishuMeTab(
                     color = fc.card,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
+                        .clickable(role = Role.Button) {
                             scope.launch {
                                 api.logout()
                                 onLoggedOut()
@@ -1909,7 +1918,7 @@ private fun FeishuMeMenuRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick, role = Role.Button)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -2229,11 +2238,14 @@ private fun FeishuWorkGroupDetailScreen(
                             },
                         )
                         if (groupSearchQuery.isNotEmpty()) {
-                            Icon(
-                                Icons.Rounded.Close,
+                            ForHappyIconAction(
+                                imageVector = Icons.Rounded.Close,
                                 contentDescription = "清除",
                                 tint = fc.muted,
-                                modifier = Modifier.size(15.dp).clickable { groupSearchQuery = "" },
+                                iconSize = 15.dp,
+                                compact = true,
+                                minTargetSize = 24.dp,
+                                onClick = { groupSearchQuery = "" },
                             )
                         }
                     }
@@ -2418,13 +2430,14 @@ private fun FeishuWorkGroupDetailScreen(
                                     modifier = Modifier.size(12.dp),
                                 )
                             }
-                            Icon(
+                            ForHappyIconAction(
                                 imageVector = Icons.Rounded.MoreHoriz,
                                 contentDescription = "消息操作",
                                 tint = fc.muted.copy(alpha = 0.6f),
-                                modifier = Modifier
-                                    .size(15.dp)
-                                    .clickable { actionSheetMeme = meme },
+                                iconSize = 15.dp,
+                                compact = true,
+                                minTargetSize = 24.dp,
+                                onClick = { actionSheetMeme = meme },
                             )
                         }
 
@@ -2439,6 +2452,7 @@ private fun FeishuWorkGroupDetailScreen(
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         actionSheetMeme = meme
                                     },
+                                    role = Role.Button,
                                 ),
                             ) {
                                 DisguiseMediaStrip(
@@ -2471,6 +2485,7 @@ private fun FeishuWorkGroupDetailScreen(
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         actionSheetMeme = meme
                                     },
+                                    role = Role.Button,
                                 ),
                             ) {
                                 Column(
@@ -2512,7 +2527,7 @@ private fun FeishuWorkGroupDetailScreen(
                                                     text = "#${DisguiseSanitizer.sanitizeSummaryForDisguise(tag, AppDisguiseMode.FEISHU)}",
                                                     color = fc.blue,
                                                     fontSize = 12.sp,
-                                                    modifier = Modifier.clickable { onOpenTagTopic(tag) },
+                                                    modifier = Modifier.clickable(role = Role.Button) { onOpenTagTopic(tag) },
                                                 )
                                             }
                                         }
@@ -2536,7 +2551,7 @@ private fun FeishuWorkGroupDetailScreen(
                                         border = if (reaction.mine) BorderStroke(0.8.dp, fc.blue.copy(alpha = 0.65f)) else null,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(999.dp))
-                                            .clickable {
+                                            .clickable(role = Role.Button) {
                                                 scope.launch {
                                                     val updated = api.reactToMeme(meme.id, reaction.emoji)
                                                     if (updated != null) {
@@ -2567,7 +2582,7 @@ private fun FeishuWorkGroupDetailScreen(
                                         shape = RoundedCornerShape(999.dp),
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(999.dp))
-                                            .clickable {
+                                            .clickable(role = Role.Button) {
                                                 scope.launch {
                                                     api.putMemeQuickReply(meme.id, reply.text).onSuccess { updated ->
                                                         if (updated != null) {
@@ -2595,7 +2610,7 @@ private fun FeishuWorkGroupDetailScreen(
                             Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
-                                    .clickable { threadRootMeme = meme }
+                                    .clickable(role = Role.Button) { threadRootMeme = meme }
                                     .padding(vertical = 2.dp, horizontal = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp),
