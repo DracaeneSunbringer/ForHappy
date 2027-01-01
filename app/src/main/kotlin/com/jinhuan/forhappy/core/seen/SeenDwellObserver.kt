@@ -36,11 +36,12 @@ fun shouldCountSeenDwell(
     isBlurred: Boolean,
     visibleRatio: Float,
     scrollSpeedDpPerSec: Float,
-): Boolean = memeId > 0L &&
-    isMediaReady &&
-    !isBlurred &&
-    visibleRatio >= 0.60f &&
-    scrollSpeedDpPerSec <= 1500f
+): Boolean =
+    memeId > 0L &&
+        isMediaReady &&
+        !isBlurred &&
+        visibleRatio >= 0.60f &&
+        scrollSpeedDpPerSec <= 1500f
 
 /**
  * Auto-reblur trigger (`02a §7`): once a blurred card has been revealed in-memory,
@@ -67,13 +68,14 @@ fun ObserveMemeSeenDwell(
     scrollSpeedDpPerSec: Float = 0f,
 ) {
     val tracker = LocalSeenTracker.current ?: return
-    val eligible = shouldCountSeenDwell(
-        memeId = memeId,
-        isMediaReady = isMediaReady,
-        isBlurred = isBlurred,
-        visibleRatio = visibleRatio,
-        scrollSpeedDpPerSec = scrollSpeedDpPerSec,
-    )
+    val eligible =
+        shouldCountSeenDwell(
+            memeId = memeId,
+            isMediaReady = isMediaReady,
+            isBlurred = isBlurred,
+            visibleRatio = visibleRatio,
+            scrollSpeedDpPerSec = scrollSpeedDpPerSec,
+        )
     LaunchedEffect(memeId, eligible) {
         if (eligible) {
             delay(SeenTracker.DWELL_THRESHOLD_MS)

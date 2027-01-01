@@ -58,18 +58,13 @@ fn now_unix() -> u64 {
         .unwrap_or(0)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Ipv6Mode {
+    #[default]
     Auto,
     PreferV6,
     PreferV4,
-}
-
-impl Default for Ipv6Mode {
-    fn default() -> Self {
-        Self::Auto
-    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -677,7 +672,9 @@ struct SelectorPinListener(Weak<EdgeSelector>);
 impl PinEventListener for SelectorPinListener {
     fn on_winner_demoted(&self, ip: IpAddr) {
         if let Some(sel) = self.0.upgrade() {
-            sel.push_log(format!("select: winner {ip} demoted after consecutive failures"));
+            sel.push_log(format!(
+                "select: winner {ip} demoted after consecutive failures"
+            ));
             sel.spawn_race(false);
         }
     }

@@ -32,8 +32,7 @@ object RedpackMosaicEngine {
         ;
 
         companion object {
-            fun fromKey(key: String?): CipherGameSpec =
-                entries.firstOrNull { it.key == key } ?: RAILS
+            fun fromKey(key: String?): CipherGameSpec = entries.firstOrNull { it.key == key } ?: RAILS
         }
     }
 
@@ -49,12 +48,13 @@ object RedpackMosaicEngine {
         ;
 
         companion object {
-            fun fromKey(key: String?): ExternalPacketPlatform = when (key?.lowercase()) {
-                "hb" -> HB
-                "fish" -> FISH
-                "credit", "ldc" -> CREDIT
-                else -> HB
-            }
+            fun fromKey(key: String?): ExternalPacketPlatform =
+                when (key?.lowercase()) {
+                    "hb" -> HB
+                    "fish" -> FISH
+                    "credit", "ldc" -> CREDIT
+                    else -> HB
+                }
         }
     }
 
@@ -87,24 +87,28 @@ object RedpackMosaicEngine {
      * Generates a readable client-side preview for the 6 supported native cipher games so the
      * sender can verify what players see before submitting to `/api/chat/groups/{gid}/redpacks`.
      */
-    fun previewCipherText(secret: String, gameKey: String): String {
+    fun previewCipherText(
+        secret: String,
+        gameKey: String,
+    ): String {
         val clean = secret.trim()
         if (clean.isEmpty()) return ""
         val chars = clean.toList()
         return when (CipherGameSpec.fromKey(gameKey)) {
             CipherGameSpec.REVERSE -> chars.reversed().joinToString("")
-            CipherGameSpec.PAIRS -> buildString {
-                var i = 0
-                while (i < chars.size) {
-                    if (i + 1 < chars.size) {
-                        append(chars[i + 1])
-                        append(chars[i])
-                    } else {
-                        append(chars[i])
+            CipherGameSpec.PAIRS ->
+                buildString {
+                    var i = 0
+                    while (i < chars.size) {
+                        if (i + 1 < chars.size) {
+                            append(chars[i + 1])
+                            append(chars[i])
+                        } else {
+                            append(chars[i])
+                        }
+                        i += 2
                     }
-                    i += 2
                 }
-            }
             CipherGameSpec.RAILS -> {
                 val top = StringBuilder()
                 val bottom = StringBuilder()
@@ -113,17 +117,20 @@ object RedpackMosaicEngine {
                 }
                 "$top$bottom"
             }
-            CipherGameSpec.STAIRS -> chars.mapIndexed { idx, ch ->
-                if (ch.code in 0x4E00..0x9FA5) ch else ((ch.code + idx + 1).toChar())
-            }.joinToString("")
-            CipherGameSpec.RADIO -> chars.joinToString(" / ") { ch ->
-                val code = ch.code
-                buildString {
-                    for (bit in 3 downTo 0) {
-                        append(if (((code shr bit) and 1) == 1) "—" else "·")
+            CipherGameSpec.STAIRS ->
+                chars
+                    .mapIndexed { idx, ch ->
+                        if (ch.code in 0x4E00..0x9FA5) ch else ((ch.code + idx + 1).toChar())
+                    }.joinToString("")
+            CipherGameSpec.RADIO ->
+                chars.joinToString(" / ") { ch ->
+                    val code = ch.code
+                    buildString {
+                        for (bit in 3 downTo 0) {
+                            append(if (((code shr bit) and 1) == 1) "—" else "·")
+                        }
                     }
                 }
-            }
             CipherGameSpec.TILES -> chars.sortedBy { (it.code * 31) % 97 }.joinToString(" · ")
         }
     }
@@ -192,12 +199,13 @@ object RedpackMosaicEngine {
                 val cellCol = ((x * 3L) / width).toInt().coerceIn(0, 2)
                 val cellIndex = cellRow * 3 + cellCol
                 val revealOriginal = (effectiveBits and (1 shl cellIndex)) != 0
-                out[rowOffset + x] = if (revealOriginal) {
-                    srcPixels[rowOffset + x]
-                } else {
-                    val gx = minOf(gridW - 1, floor((x.toDouble() / width) * gridW).toInt())
-                    downsampled[gridRowOffset + gx]
-                }
+                out[rowOffset + x] =
+                    if (revealOriginal) {
+                        srcPixels[rowOffset + x]
+                    } else {
+                        val gx = minOf(gridW - 1, floor((x.toDouble() / width) * gridW).toInt())
+                        downsampled[gridRowOffset + gx]
+                    }
             }
         }
         return out
@@ -236,25 +244,32 @@ object RedpackMosaicEngine {
         }
     }
 
-    fun renderNineGridPreviewBitmap(source: Bitmap, maskBits: Int): Bitmap {
+    fun renderNineGridPreviewBitmap(
+        source: Bitmap,
+        maskBits: Int,
+    ): Bitmap {
         val previewSrc = scaleBitmapIfNeeded(source, 480)
         val w = previewSrc.width
         val h = previewSrc.height
         val pixels = IntArray(w * h)
         previewSrc.getPixels(pixels, 0, w, 0, 0, w, h)
-        val mixed = if ((maskBits and ALL_NINE_BITS) != 0) {
-            synthesizeNineGridCluePixels(pixels, w, h, maskBits)
-        } else {
-            // 0 bits -> full coarse mosaic preview so user knows they must tap >= 1 cell
-            val fullMosaic = synthesizeNineGridCluePixels(pixels, w, h, 1)
-            val reMasked = synthesizeNineGridCluePixels(fullMosaic, w, h, 0x1FE)
-            reMasked
-        }
+        val mixed =
+            if ((maskBits and ALL_NINE_BITS) != 0) {
+                synthesizeNineGridCluePixels(pixels, w, h, maskBits)
+            } else {
+                // 0 bits -> full coarse mosaic preview so user knows they must tap >= 1 cell
+                val fullMosaic = synthesizeNineGridCluePixels(pixels, w, h, 1)
+                val reMasked = synthesizeNineGridCluePixels(fullMosaic, w, h, 0x1FE)
+                reMasked
+            }
         if (previewSrc !== source) previewSrc.recycle()
         return Bitmap.createBitmap(mixed, w, h, Bitmap.Config.ARGB_8888)
     }
 
-    private fun scaleBitmapIfNeeded(bitmap: Bitmap, maxEdge: Int): Bitmap {
+    private fun scaleBitmapIfNeeded(
+        bitmap: Bitmap,
+        maxEdge: Int,
+    ): Bitmap {
         val maxDim = max(bitmap.width, bitmap.height)
         if (maxDim <= maxEdge) return bitmap
         val ratio = maxEdge.toFloat() / maxDim.toFloat()
@@ -264,13 +279,17 @@ object RedpackMosaicEngine {
     }
 
     @Suppress("DEPRECATION")
-    private fun compressWebp(bitmap: Bitmap, quality: Int): ByteArray {
+    private fun compressWebp(
+        bitmap: Bitmap,
+        quality: Int,
+    ): ByteArray {
         val baos = ByteArrayOutputStream()
-        val fmt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Bitmap.CompressFormat.WEBP_LOSSY
-        } else {
-            Bitmap.CompressFormat.WEBP
-        }
+        val fmt =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Bitmap.CompressFormat.WEBP_LOSSY
+            } else {
+                Bitmap.CompressFormat.WEBP
+            }
         bitmap.compress(fmt, quality, baos)
         return baos.toByteArray()
     }

@@ -7,9 +7,16 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 internal interface WebViewCookieAdapter {
     fun setAcceptCookie(accept: Boolean)
+
     fun getCookie(url: String): String?
-    fun setCookie(url: String, value: String)
+
+    fun setCookie(
+        url: String,
+        value: String,
+    )
+
     fun flush()
+
     fun removeAllCookies()
 }
 
@@ -20,7 +27,10 @@ private object AndroidWebViewCookieAdapter : WebViewCookieAdapter {
 
     override fun getCookie(url: String): String? = CookieManager.getInstance().getCookie(url)
 
-    override fun setCookie(url: String, value: String) {
+    override fun setCookie(
+        url: String,
+        value: String,
+    ) {
         CookieManager.getInstance().setCookie(url, value)
     }
 
@@ -41,13 +51,17 @@ private object AndroidWebViewCookieAdapter : WebViewCookieAdapter {
  * and vice versa, while preserving `HttpOnly`, host-only scope, and server-defined expiry.
  */
 object CookieSyncBridge {
-    private val SYNC_ORIGINS = listOf(
-        "https://52dmeme.com/",
-        "https://cc.52dmeme.com/",
-        "https://img.52dmeme.com/",
-    )
+    private val SYNC_ORIGINS =
+        listOf(
+            "https://52dmeme.com/",
+            "https://cc.52dmeme.com/",
+            "https://img.52dmeme.com/",
+        )
 
-    fun syncResponseToWebView(url: HttpUrl, setCookieHeaders: List<String>) {
+    fun syncResponseToWebView(
+        url: HttpUrl,
+        setCookieHeaders: List<String>,
+    ) {
         if (setCookieHeaders.isEmpty()) return
         runCatching {
             val cm = CookieManager.getInstance()
@@ -72,13 +86,14 @@ object CookieSyncBridge {
             for (origin in SYNC_ORIGINS) {
                 val url = origin.toHttpUrlOrNull() ?: continue
                 for (ck in jar.loadPushableForUrl(url)) {
-                    val str = buildString {
-                        append(ck.name).append('=').append(ck.value)
-                        append("; Path=").append(ck.path)
-                        if (!ck.hostOnly) append("; Domain=").append(ck.domain)
-                        if (ck.secure) append("; Secure")
-                        if (ck.httpOnly) append("; HttpOnly")
-                    }
+                    val str =
+                        buildString {
+                            append(ck.name).append('=').append(ck.value)
+                            append("; Path=").append(ck.path)
+                            if (!ck.hostOnly) append("; Domain=").append(ck.domain)
+                            if (ck.secure) append("; Secure")
+                            if (ck.httpOnly) append("; HttpOnly")
+                        }
                     adapter.setCookie(origin, str)
                 }
             }
@@ -113,10 +128,12 @@ object CookieSyncBridge {
                         if (existing.value == value) {
                             continue
                         }
-                        val builder = Cookie.Builder()
-                            .name(existing.name)
-                            .value(value)
-                            .path(existing.path)
+                        val builder =
+                            Cookie
+                                .Builder()
+                                .name(existing.name)
+                                .value(value)
+                                .path(existing.path)
                         if (existing.hostOnly) {
                             builder.hostOnlyDomain(existing.domain)
                         } else {
@@ -134,13 +151,15 @@ object CookieSyncBridge {
                             updatedKnown += rebuilt
                         }
                     } else {
-                        newlyDiscovered += Cookie.Builder()
-                            .name(name)
-                            .value(value)
-                            .hostOnlyDomain(url.host)
-                            .path("/")
-                            .secure()
-                            .build()
+                        newlyDiscovered +=
+                            Cookie
+                                .Builder()
+                                .name(name)
+                                .value(value)
+                                .hostOnlyDomain(url.host)
+                                .path("/")
+                                .secure()
+                                .build()
                     }
                 }
                 if (updatedKnown.isNotEmpty()) {

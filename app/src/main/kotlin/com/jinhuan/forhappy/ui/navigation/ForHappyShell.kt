@@ -94,6 +94,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.jinhuan.forhappy.ForHappyApp
 import com.jinhuan.forhappy.core.chat.ChatSessionController
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.compose.ComposeGenre
 import com.jinhuan.forhappy.core.compose.ComposeLaunchRequest
@@ -119,10 +120,9 @@ import com.jinhuan.forhappy.core.network.api.MeFetchResult
 import com.jinhuan.forhappy.core.update.UpdateStatus
 import com.jinhuan.forhappy.ui.chat.ChatNotificationJump
 import com.jinhuan.forhappy.ui.chat.ChatScreen
-import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.ui.components.ForHappyCountBadge
-import com.jinhuan.forhappy.ui.components.forHappyTabSemantics
 import com.jinhuan.forhappy.ui.components.LocalCosmeticHttpClient
+import com.jinhuan.forhappy.ui.components.forHappyTabSemantics
 import com.jinhuan.forhappy.ui.components.formatMentionOrCountBadge
 import com.jinhuan.forhappy.ui.compose.ComposeWorkbench
 import com.jinhuan.forhappy.ui.compose.SystemShareTargetSheet
@@ -259,12 +259,13 @@ fun ForHappyShell(
     var shownUpdateTag by remember { mutableStateOf<String?>(null) }
     var startupGraceElapsed by remember { mutableStateOf(false) }
 
-    val effectiveDisguise = when {
-        privacyConfig.disguiseMode != AppDisguiseMode.NONE -> privacyConfig.disguiseMode
-        themeMode == AppThemeMode.FEISHU_WORK -> AppDisguiseMode.FEISHU
-        themeMode == AppThemeMode.LINUX_DO -> AppDisguiseMode.LINUX_DO
-        else -> AppDisguiseMode.NONE
-    }
+    val effectiveDisguise =
+        when {
+            privacyConfig.disguiseMode != AppDisguiseMode.NONE -> privacyConfig.disguiseMode
+            themeMode == AppThemeMode.FEISHU_WORK -> AppDisguiseMode.FEISHU
+            themeMode == AppThemeMode.LINUX_DO -> AppDisguiseMode.LINUX_DO
+            else -> AppDisguiseMode.NONE
+        }
 
     val currentBossActive by rememberUpdatedState(bossKeyActive)
     val currentDisguise by rememberUpdatedState(effectiveDisguise)
@@ -321,14 +322,15 @@ fun ForHappyShell(
         if (!target.isUnread) return
         notifRequestSeq++
         var decremented = false
-        notifs = notifs.map { item ->
-            if (!decremented && item.matchesSameItem(target) && item.isUnread) {
-                decremented = true
-                item.copy(unread = false)
-            } else {
-                item
+        notifs =
+            notifs.map { item ->
+                if (!decremented && item.matchesSameItem(target) && item.isUnread) {
+                    decremented = true
+                    item.copy(unread = false)
+                } else {
+                    item
+                }
             }
-        }
         if (decremented || notifUnreadCount > 0) {
             notifUnreadCount = (notifUnreadCount - 1).coerceAtLeast(0)
         }
@@ -347,88 +349,97 @@ fun ForHappyShell(
         }
     }
 
-    val bootstrapCoordinator = remember(api, chatController) {
-        SessionBootstrapCoordinator(
-            scope = scope,
-            hasSessionCookie = { api.cookieJar.hasSessionCookieFor() },
-            fetchCommunitySkinsCatalog = { api.fetchCommunitySkinsCatalog() },
-            fetchMe = {
-                when (val meResult = api.fetchMeWithStatus()) {
-                    is MeFetchResult.Authenticated -> {
-                        pendingExpiredLoginPrompt = false
-                        meResult.user
+    val bootstrapCoordinator =
+        remember(api, chatController) {
+            SessionBootstrapCoordinator(
+                scope = scope,
+                hasSessionCookie = { api.cookieJar.hasSessionCookieFor() },
+                fetchCommunitySkinsCatalog = { api.fetchCommunitySkinsCatalog() },
+                fetchMe = {
+                    when (val meResult = api.fetchMeWithStatus()) {
+                        is MeFetchResult.Authenticated -> {
+                            pendingExpiredLoginPrompt = false
+                            meResult.user
+                        }
+                        is MeFetchResult.Unauthorized -> {
+                            api.clearLocalSessionState()
+                            me = null
+                            notifs = emptyList()
+                            notifUnreadCount = 0
+                            showNotifsSheet = false
+                            todayStats = null
+                            chatController.resetSession()
+                            null
+                        }
+                        is MeFetchResult.Error -> {
+                            // Keep cached `me` intact when offline, gateway starting, or server 5xx.
+                            me
+                        }
                     }
-                    is MeFetchResult.Unauthorized -> {
-                        api.clearLocalSessionState()
-                        me = null
-                        notifs = emptyList()
-                        notifUnreadCount = 0
-                        showNotifsSheet = false
-                        todayStats = null
-                        chatController.resetSession()
-                        null
-                    }
-                    is MeFetchResult.Error -> {
-                        // Keep cached `me` intact when offline, gateway starting, or server 5xx.
-                        me
-                    }
-                }
-            },
-            scanDynamicTopbarModules = { api.scanDynamicTopbarModules() },
-            loadPinnedHubIds = { scanned -> loadPinnedHubIds(api, resolveHubCatalog(scanned)) },
-            fetchNotices = { api.fetchNotices() },
-            recordSiteVisit = { api.recordSiteVisit() },
-            refreshGroups = { chatController.refreshGroups() },
-            refreshNotifs = { uid -> refreshNotifsSuspend(uid) },
-            fetchTodayStats = { api.fetchTodayStats() },
-            onUserLoaded = { currentUser -> me = currentUser },
-            onModulesLoaded = { scanned -> modules = scanned },
-            onPinnedHubIdsLoaded = { pinned -> pinnedHubIds = pinned },
-            onNoticesLoaded = { notices -> siteNotices = notices },
-            onTodayStatsLoaded = { stats -> todayStats = stats },
-            onLoggedOutStateReset = {
-                notifs = emptyList()
-                notifUnreadCount = 0
-                todayStats = null
-            },
-        )
-    }
+                },
+                scanDynamicTopbarModules = { api.scanDynamicTopbarModules() },
+                loadPinnedHubIds = { scanned -> loadPinnedHubIds(api, resolveHubCatalog(scanned)) },
+                fetchNotices = { api.fetchNotices() },
+                recordSiteVisit = { api.recordSiteVisit() },
+                refreshGroups = { chatController.refreshGroups() },
+                refreshNotifs = { uid -> refreshNotifsSuspend(uid) },
+                fetchTodayStats = { api.fetchTodayStats() },
+                onUserLoaded = { currentUser -> me = currentUser },
+                onModulesLoaded = { scanned -> modules = scanned },
+                onPinnedHubIdsLoaded = { pinned -> pinnedHubIds = pinned },
+                onNoticesLoaded = { notices -> siteNotices = notices },
+                onTodayStatsLoaded = { stats -> todayStats = stats },
+                onLoggedOutStateReset = {
+                    notifs = emptyList()
+                    notifUnreadCount = 0
+                    todayStats = null
+                },
+            )
+        }
 
     fun bootstrapSession(force: Boolean = false) {
         bootstrapCoordinator.bootstrap(force = force)
     }
 
-    fun openSmartRoute(rawRoute: String, title: String = "探索页面") {
+    fun openSmartRoute(
+        rawRoute: String,
+        title: String = "探索页面",
+    ) {
         val resolved = WebSecurityPolicies.resolveSmartRouteTarget(rawRoute)
-        val (clean, pathOnly) = when (resolved) {
-            WebSecurityPolicies.SmartRouteTarget.Blocked -> return
-            is WebSecurityPolicies.SmartRouteTarget.ExternalBrowser -> {
-                StealthExemptionGate.markInternalJump()
-                val launched = runCatching {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(resolved.url))
-                        .addCategory(Intent.CATEGORY_BROWSABLE)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(intent)
+        val (clean, pathOnly) =
+            when (resolved) {
+                WebSecurityPolicies.SmartRouteTarget.Blocked -> return
+                is WebSecurityPolicies.SmartRouteTarget.ExternalBrowser -> {
+                    StealthExemptionGate.markInternalJump()
+                    val launched =
+                        runCatching {
+                            val intent =
+                                Intent(Intent.ACTION_VIEW, Uri.parse(resolved.url))
+                                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(intent)
+                        }
+                    if (launched.isFailure) {
+                        StealthExemptionGate.clear()
+                    }
+                    return
                 }
-                if (launched.isFailure) {
-                    StealthExemptionGate.clear()
-                }
-                return
+                is WebSecurityPolicies.SmartRouteTarget.InternalRoute ->
+                    resolved.normalizedRoute to resolved.pathOnly
             }
-            is WebSecurityPolicies.SmartRouteTarget.InternalRoute ->
-                resolved.normalizedRoute to resolved.pathOnly
-        }
 
-        val normalizedPath = when (pathOnly) {
-            "/valley", "/pet-isle" -> "/pets"
-            "/community-updates.html" -> "/community-updates"
-            else -> pathOnly
-        }
-        val effectiveRoute = if (pathOnly == "/valley" || pathOnly == "/pet-isle") {
-            if (clean.contains("#battle")) "/pets#battle" else "/pets"
-        } else {
-            clean
-        }
+        val normalizedPath =
+            when (pathOnly) {
+                "/valley", "/pet-isle" -> "/pets"
+                "/community-updates.html" -> "/community-updates"
+                else -> pathOnly
+            }
+        val effectiveRoute =
+            if (pathOnly == "/valley" || pathOnly == "/pet-isle") {
+                if (clean.contains("#battle")) "/pets#battle" else "/pets"
+            } else {
+                clean
+            }
 
         when {
             normalizedPath == "/leaderboard" || normalizedPath == "/wealth-rank" -> {
@@ -521,44 +532,48 @@ fun ForHappyShell(
             }
             is DeepLinkTarget.MessagesRoot -> {
                 val curChatState = chatController.uiState.value
-                chatOpenRequest = if (curChatState.shouldBypassSessionList()) {
-                    ChatOpenSessionRequest(
-                        mode = "group",
-                        groupId = curChatState.activeGroupId,
-                        requestId = System.nanoTime(),
-                    )
-                } else {
-                    ChatOpenSessionRequest(
-                        mode = "list",
-                        filter = target.filter,
-                        requestId = System.nanoTime(),
-                    )
-                }
+                chatOpenRequest =
+                    if (curChatState.shouldBypassSessionList()) {
+                        ChatOpenSessionRequest(
+                            mode = "group",
+                            groupId = curChatState.activeGroupId,
+                            requestId = System.nanoTime(),
+                        )
+                    } else {
+                        ChatOpenSessionRequest(
+                            mode = "list",
+                            filter = target.filter,
+                            requestId = System.nanoTime(),
+                        )
+                    }
                 activeTab = "messages"
             }
             is DeepLinkTarget.GroupChat -> {
                 if (target.aroundMessageId != null) {
-                    pendingChatJump = ChatNotificationJump(
-                        groupId = target.groupId,
-                        messageId = target.aroundMessageId,
-                        triggerSeq = ++chatJumpSeq,
-                    )
+                    pendingChatJump =
+                        ChatNotificationJump(
+                            groupId = target.groupId,
+                            messageId = target.aroundMessageId,
+                            triggerSeq = ++chatJumpSeq,
+                        )
                 } else {
-                    chatOpenRequest = ChatOpenSessionRequest(
-                        mode = "group",
-                        groupId = target.groupId,
-                        requestId = System.nanoTime(),
-                    )
+                    chatOpenRequest =
+                        ChatOpenSessionRequest(
+                            mode = "group",
+                            groupId = target.groupId,
+                            requestId = System.nanoTime(),
+                        )
                 }
                 activeTab = "messages"
             }
             is DeepLinkTarget.DirectMessage -> {
                 if (!chatController.uiState.value.dmEnabled) return
-                chatOpenRequest = ChatOpenSessionRequest(
-                    mode = "dm",
-                    dmThreadId = if (!target.isNewPeer) target.threadOrUserId else null,
-                    requestId = System.nanoTime(),
-                )
+                chatOpenRequest =
+                    ChatOpenSessionRequest(
+                        mode = "dm",
+                        dmThreadId = if (!target.isNewPeer) target.threadOrUserId else null,
+                        requestId = System.nanoTime(),
+                    )
                 activeTab = "messages"
             }
             is DeepLinkTarget.DiscoverSubApp -> {
@@ -582,19 +597,21 @@ fun ForHappyShell(
         moyuConfig = loadMoyuConfig(api)
         val rawDismissed = api.getPref("ui.dismissed_notice_ids")
         if (!rawDismissed.isNullOrBlank()) {
-            dismissedNoticeIds = runCatching {
-                ForHappyJson.decodeFromString(ListSerializer(Long.serializer()), rawDismissed).toSet()
-            }.getOrDefault(emptySet())
+            dismissedNoticeIds =
+                runCatching {
+                    ForHappyJson.decodeFromString(ListSerializer(Long.serializer()), rawDismissed).toSet()
+                }.getOrDefault(emptySet())
         }
         val todayIso = ForHappyTimeFormatters.shanghaiIsoDate(ServerClock.serverNowMs() / 1000L)
         val savedDay = api.getPref(KV_MOYU_FG_DAY)
-        moyuForegroundSecFlow.value = if (savedDay == todayIso) {
-            api.getPref(KV_MOYU_FG_SEC)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
-        } else {
-            api.putPref(KV_MOYU_FG_DAY, todayIso)
-            api.putPref(KV_MOYU_FG_SEC, "0")
-            0L
-        }
+        moyuForegroundSecFlow.value =
+            if (savedDay == todayIso) {
+                api.getPref(KV_MOYU_FG_SEC)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+            } else {
+                api.putPref(KV_MOYU_FG_DAY, todayIso)
+                api.putPref(KV_MOYU_FG_SEC, "0")
+                0L
+            }
         bootstrapSession(force = false)
         app.updateController.ensureStartupCheck()
         delay(3_000L)
@@ -646,35 +663,36 @@ fun ForHappyShell(
     val shellLifecycleOwner = LocalLifecycleOwner.current
     var isShellResumed by remember { mutableStateOf(true) }
     DisposableEffect(shellLifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> {
-                    isShellResumed = true
-                    val nowMs = System.currentTimeMillis()
-                    val pausedDurationMs = if (lastPausedAtMs > 0L) nowMs - lastPausedAtMs else 0L
-                    val sinceLastCheckMs = nowMs - lastResumeSessionCheckAtMs
-                    if (me != null && pausedDurationMs >= 60_000L && sinceLastCheckMs >= 60_000L) {
-                        lastResumeSessionCheckAtMs = nowMs
-                        scope.launch {
-                            when (val res = api.fetchMeWithStatus()) {
-                                is com.jinhuan.forhappy.core.network.api.MeFetchResult.Unauthorized -> {
-                                    handleSessionExpired()
+        val observer =
+            LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> {
+                        isShellResumed = true
+                        val nowMs = System.currentTimeMillis()
+                        val pausedDurationMs = if (lastPausedAtMs > 0L) nowMs - lastPausedAtMs else 0L
+                        val sinceLastCheckMs = nowMs - lastResumeSessionCheckAtMs
+                        if (me != null && pausedDurationMs >= 60_000L && sinceLastCheckMs >= 60_000L) {
+                            lastResumeSessionCheckAtMs = nowMs
+                            scope.launch {
+                                when (val res = api.fetchMeWithStatus()) {
+                                    is com.jinhuan.forhappy.core.network.api.MeFetchResult.Unauthorized -> {
+                                        handleSessionExpired()
+                                    }
+                                    is com.jinhuan.forhappy.core.network.api.MeFetchResult.Authenticated -> {
+                                        me = res.user
+                                    }
+                                    is com.jinhuan.forhappy.core.network.api.MeFetchResult.Error -> Unit
                                 }
-                                is com.jinhuan.forhappy.core.network.api.MeFetchResult.Authenticated -> {
-                                    me = res.user
-                                }
-                                is com.jinhuan.forhappy.core.network.api.MeFetchResult.Error -> Unit
                             }
                         }
                     }
+                    Lifecycle.Event.ON_PAUSE -> {
+                        isShellResumed = false
+                        lastPausedAtMs = System.currentTimeMillis()
+                    }
+                    else -> Unit
                 }
-                Lifecycle.Event.ON_PAUSE -> {
-                    isShellResumed = false
-                    lastPausedAtMs = System.currentTimeMillis()
-                }
-                else -> Unit
             }
-        }
         shellLifecycleOwner.lifecycle.addObserver(observer)
         onDispose { shellLifecycleOwner.lifecycle.removeObserver(observer) }
     }
@@ -781,22 +799,25 @@ fun ForHappyShell(
     LaunchedEffect(updateState.status, updateState.latestRelease?.tagName, effectiveDisguise, bossKeyActive) {
         if (effectiveDisguise != AppDisguiseMode.NONE || bossKeyActive) return@LaunchedEffect
         val rel = updateState.latestRelease ?: return@LaunchedEffect
-        val shouldPrompt = updateState.status == UpdateStatus.AVAILABLE ||
-            updateState.status == UpdateStatus.READY_TO_INSTALL
+        val shouldPrompt =
+            updateState.status == UpdateStatus.AVAILABLE ||
+                updateState.status == UpdateStatus.READY_TO_INSTALL
         if (!shouldPrompt || rel.tagName == shownUpdateTag) return@LaunchedEffect
         shownUpdateTag = rel.tagName
-        val message = if (updateState.status == UpdateStatus.READY_TO_INSTALL) {
-            "新版本 v${rel.versionName} 已就绪"
-        } else {
-            "发现新版本 v${rel.versionName}"
-        }
-        val result = withTimeoutOrNull(4_000L) {
-            snackbarHostState.showSnackbar(
-                message = message,
-                actionLabel = "查看",
-                duration = SnackbarDuration.Short,
-            )
-        }
+        val message =
+            if (updateState.status == UpdateStatus.READY_TO_INSTALL) {
+                "新版本 v${rel.versionName} 已就绪"
+            } else {
+                "发现新版本 v${rel.versionName}"
+            }
+        val result =
+            withTimeoutOrNull(4_000L) {
+                snackbarHostState.showSnackbar(
+                    message = message,
+                    actionLabel = "查看",
+                    duration = SnackbarDuration.Short,
+                )
+            }
         if (result == SnackbarResult.ActionPerformed) {
             pendingSettingsSubpage = "about"
             activeTab = "me"
@@ -807,14 +828,15 @@ fun ForHappyShell(
         chatController.onGroupReadAcknowledged = { gid, upTo ->
             scope.launch {
                 var seenCount = 0
-                notifs = notifs.map { item ->
-                    if (item.isUnread && item.isChatMessageNotif && item.gid == gid && (item.memeId ?: Long.MAX_VALUE) <= upTo) {
-                        seenCount++
-                        item.copy(unread = false)
-                    } else {
-                        item
+                notifs =
+                    notifs.map { item ->
+                        if (item.isUnread && item.isChatMessageNotif && item.gid == gid && (item.memeId ?: Long.MAX_VALUE) <= upTo) {
+                            seenCount++
+                            item.copy(unread = false)
+                        } else {
+                            item
+                        }
                     }
-                }
                 if (seenCount > 0) {
                     notifRequestSeq++
                     notifUnreadCount = (notifUnreadCount - seenCount).coerceAtLeast(0)
@@ -827,482 +849,416 @@ fun ForHappyShell(
     }
 
     CompositionLocalProvider(LocalCosmeticHttpClient provides api.okHttpClient) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        BackHandler(
-            enabled = !bossKeyActive &&
-                effectiveDisguise == AppDisguiseMode.NONE &&
-                activeTab != "wall" &&
-                !showNotifsSheet &&
-                shellDetailMemeId == null &&
-                shellFullscreenImgUrl == null &&
-                !showLoginModal &&
-                webLinkModalUrl == null &&
-                !showPrivacySettingsSheet &&
-                !showDiscoverQuickRing &&
-                activeComposeRequest == null &&
-                activeSharePayload == null,
-        ) {
-            activeTab = "wall"
-        }
-
-        DoubleBackBossHandler(
-            enabled = !bossKeyActive &&
-                (effectiveDisguise != AppDisguiseMode.NONE || activeTab == "wall") &&
-                !WindowInsets.isImeVisible &&
-                !showNotifsSheet &&
-                shellDetailMemeId == null &&
-                shellFullscreenImgUrl == null &&
-                !showLoginModal &&
-                webLinkModalUrl == null &&
-                !showPrivacySettingsSheet &&
-                !showDiscoverQuickRing &&
-                activeComposeRequest == null &&
-                activeSharePayload == null,
-            onTriggerBoss = {
-                if (privacyConfig.bossDoubleBack) onSetBossKeyActive(true)
-                else (context as? Activity)?.moveTaskToBack(true)
-            },
-            onSingleBackTimeout = {
-                (context as? Activity)?.moveTaskToBack(true)
-            },
-        )
-
-        when (effectiveDisguise) {
-            AppDisguiseMode.FEISHU -> {
-                FeishuDisguiseScreen(
-                    api = api,
-                    chatController = chatController,
-                    me = me,
-                    themeMode = themeMode,
-                    privacyConfig = privacyConfig,
-                    privacyShieldEnabled = privacyShieldEnabled,
-                    activeIconAlias = activeIconAlias,
-                    onRequireLogin = { showLoginModal = true },
-                    onToggleBlurAll = { enabled ->
-                        onUpdatePrivacyConfig(privacyConfig.copy(blurAllEnabled = enabled))
-                    },
-                    onExitDisguise = { onChangeDisguise(AppDisguiseMode.NONE) },
-                    onChangeDisguise = onChangeDisguise,
-                    onChangeTheme = onChangeTheme,
-                    onUpdatePrivacyConfig = onUpdatePrivacyConfig,
-                    onTogglePrivacyShield = onTogglePrivacyShield,
-                    onChangeIconAlias = onChangeIconAlias,
-                    onLoggedOut = clearLoggedOutState,
-                    onOpenUrl = { url -> openSmartRoute(url) },
-                )
+        Box(modifier = Modifier.fillMaxSize()) {
+            BackHandler(
+                enabled =
+                    !bossKeyActive &&
+                        effectiveDisguise == AppDisguiseMode.NONE &&
+                        activeTab != "wall" &&
+                        !showNotifsSheet &&
+                        shellDetailMemeId == null &&
+                        shellFullscreenImgUrl == null &&
+                        !showLoginModal &&
+                        webLinkModalUrl == null &&
+                        !showPrivacySettingsSheet &&
+                        !showDiscoverQuickRing &&
+                        activeComposeRequest == null &&
+                        activeSharePayload == null,
+            ) {
+                activeTab = "wall"
             }
 
-            AppDisguiseMode.LINUX_DO -> {
-                LinuxDoDisguiseScreen(
-                    api = api,
-                    chatController = chatController,
-                    me = me,
-                    themeMode = themeMode,
-                    privacyConfig = privacyConfig,
-                    privacyShieldEnabled = privacyShieldEnabled,
-                    activeIconAlias = activeIconAlias,
-                    onRequireLogin = { showLoginModal = true },
-                    onExitDisguise = { onChangeDisguise(AppDisguiseMode.NONE) },
-                    onChangeDisguise = onChangeDisguise,
-                    onChangeTheme = onChangeTheme,
-                    onUpdatePrivacyConfig = onUpdatePrivacyConfig,
-                    onTogglePrivacyShield = onTogglePrivacyShield,
-                    onChangeIconAlias = onChangeIconAlias,
-                    onLoggedOut = clearLoggedOutState,
-                    onOpenUrl = { url -> openSmartRoute(url) },
-                )
-            }
+            DoubleBackBossHandler(
+                enabled =
+                    !bossKeyActive &&
+                        (effectiveDisguise != AppDisguiseMode.NONE || activeTab == "wall") &&
+                        !WindowInsets.isImeVisible &&
+                        !showNotifsSheet &&
+                        shellDetailMemeId == null &&
+                        shellFullscreenImgUrl == null &&
+                        !showLoginModal &&
+                        webLinkModalUrl == null &&
+                        !showPrivacySettingsSheet &&
+                        !showDiscoverQuickRing &&
+                        activeComposeRequest == null &&
+                        activeSharePayload == null,
+                onTriggerBoss = {
+                    if (privacyConfig.bossDoubleBack) {
+                        onSetBossKeyActive(true)
+                    } else {
+                        (context as? Activity)?.moveTaskToBack(true)
+                    }
+                },
+                onSingleBackTimeout = {
+                    (context as? Activity)?.moveTaskToBack(true)
+                },
+            )
 
-            AppDisguiseMode.NONE -> {
-            var wallScrollDockHidden by remember { mutableStateOf(false) }
-            var chatDockHidden by remember { mutableStateOf(false) }
-
-            LaunchedEffect(activeTab) {
-                if (activeTab != "messages") {
-                    chatController.isChatForegroundAtBottom = false
-                    chatDockHidden = false
-                }
-                if (activeTab != "wall") {
-                    wallScrollDockHidden = false
-                }
-            }
-
-            val isImeVisible = WindowInsets.isImeVisible
-            val hasNewDiscoverModule = remember(modules) {
-                modules.any { it.isNewFromTopbar && !TopbarModuleScanner.isRetiredRoute(it.route) }
-            }
-            val hasUpdateDot = effectiveDisguise == AppDisguiseMode.NONE &&
-                !bossKeyActive &&
-                (updateState.status == UpdateStatus.AVAILABLE ||
-                    updateState.status == UpdateStatus.READY_TO_INSTALL)
-
-            val showWallMoyuPill = moyuConfig.showInWallHeader &&
-                effectiveDisguise == AppDisguiseMode.NONE &&
-                !bossKeyActive &&
-                moyuConfig.monthlySalary > 0.0
-
-            val onMessagesTabClick: () -> Unit = {
-                if (activeTab == "messages") {
-                    val resolution = resolveMessagesTabClickRequest(
-                        chatState = chatController.uiState.value,
-                        unreadCycleCursor = unreadCycleCursor,
-                    )
-                    unreadCycleCursor = resolution.nextUnreadCycleCursor
-                    chatOpenRequest = resolution.request
-                } else {
-                    activeTab = "messages"
-                }
-            }
-
-            val renderActiveTab = @Composable {
-                when (activeTab) {
-                    "wall" -> WallScreen(
+            when (effectiveDisguise) {
+                AppDisguiseMode.FEISHU -> {
+                    FeishuDisguiseScreen(
                         api = api,
+                        chatController = chatController,
                         me = me,
-                        initialTag = wallTagArg,
-                        initialAuthor = wallAuthorArg,
-                        initialSeries = wallSeriesArg,
-                        initialDetailMemeId = wallMemeArg,
-                        notifUnreadCount = notifUnreadCount,
-                        openBrowseSettingsSignal = openBrowseSettingsSignal,
-                        openSeriesIndexSignal = openSeriesIndexSignal,
-                        scrollToTopSignal = wallScrollToTopSignal,
-                        externalRefreshSignal = wallRefreshSignal,
-                        onConsumeInitialArgs = {
-                            wallTagArg = null
-                            wallAuthorArg = null
-                            wallSeriesArg = null
-                            wallMemeArg = null
-                        },
-                        onOpenNotifications = { showNotifsSheet = true },
-                        onOpenUrl = { url -> openSmartRoute(url) },
-                        onOpenCompose = { req -> activeComposeRequest = req },
+                        themeMode = themeMode,
+                        privacyConfig = privacyConfig,
+                        privacyShieldEnabled = privacyShieldEnabled,
+                        activeIconAlias = activeIconAlias,
                         onRequireLogin = { showLoginModal = true },
                         onToggleBlurAll = { enabled ->
                             onUpdatePrivacyConfig(privacyConfig.copy(blurAllEnabled = enabled))
                         },
-                        moyuConfig = moyuConfig,
-                        showMoyuHeaderPill = showWallMoyuPill,
-                        onClickMoyuPill = {
-                            discoverInitialRoute = "/moyu"
-                            activeTab = "discover"
-                        },
-                        forceUnseenSignal = forceWallUnseenSignal,
-                        onDockScrollHideChanged = { hidden -> wallScrollDockHidden = hidden },
-                    )
-
-                    "messages" -> ChatScreen(
-                        api = api,
-                        controller = chatController,
-                        me = me,
-                        hasFloatingDock = palette.isModernUi,
-                        onDockHideChanged = { hidden -> chatDockHidden = hidden },
-                        onToggleBlurAll = { enabled ->
-                            onUpdatePrivacyConfig(
-                                privacyConfig.copy(
-                                    blurAllEnabled = enabled,
-                                    blurDefaultsMigratedV1 = true,
-                                ),
-                            )
-                        },
-                        initialJump = pendingChatJump,
-                        onConsumeInitialJump = { pendingChatJump = null },
-                        onNavigateToMeme = { id ->
-                            wallMemeArg = id
-                            activeTab = "wall"
-                        },
-                        onNavigateToTag = { tag ->
-                            wallTagArg = tag
-                            activeTab = "wall"
-                        },
-                        onOpenUrl = { url -> openSmartRoute(url) },
-                        onRequireLogin = { showLoginModal = true },
-                        notifUnreadCount = notifUnreadCount,
-                        onOpenNotifications = { showNotifsSheet = true },
-                        openSessionRequest = chatOpenRequest,
-                        onConsumeOpenSessionRequest = { chatOpenRequest = null },
-                        onNavigateToAuthor = { uname ->
-                            wallTagArg = null
-                            wallSeriesArg = null
-                            wallAuthorArg = uname
-                            activeTab = "wall"
-                        },
-                        onOpenDiscoverRoute = { route ->
-                            openSmartRoute(route)
-                        },
-                        onConvertMessageToPost = { msg ->
-                            if (me == null) {
-                                showLoginModal = true
-                            } else {
-                                scope.launch {
-                                    val files = withContext(Dispatchers.IO) {
-                                        msg.allMedia.mapNotNull { media ->
-                                            val u = media.resolvedUrl
-                                            if (u.isNotBlank()) api.fetchCachedMediaFile(u)?.absolutePath else null
-                                        }
-                                    }
-                                    val srcBody = msg.body.trim()
-                                    val initContent = buildString {
-                                        append("来源：群聊 @${msg.displayAuthor}")
-                                        if (srcBody.isNotBlank()) append("\n$srcBody")
-                                    }
-                                    activeComposeRequest = ComposeLaunchRequest(
-                                        triggerSeq = System.currentTimeMillis(),
-                                        initialGenre = ComposeGenre.IMAGE,
-                                        preStagedPaths = files,
-                                        initialContent = initContent,
-                                    )
-                                }
-                            }
-                        },
-                    )
-
-                    "discover" -> HubScreen(
-                        api = api,
-                        me = me,
-                        modules = modules,
-                        initialModuleRoute = discoverInitialRoute,
-                        onConsumeInitialRoute = { discoverInitialRoute = null },
-                        onRefreshModules = {
-                            scope.launch { modules = api.scanDynamicTopbarModules() }
-                        },
-                        onRequireLogin = { showLoginModal = true },
-                        notifUnreadCount = notifUnreadCount,
-                        onOpenNotifications = { showNotifsSheet = true },
-                        onJumpUnseenWall = {
-                            forceWallUnseenSignal++
-                            activeTab = "wall"
-                        },
-                        chatController = chatController,
-                        effectiveDisguise = effectiveDisguise,
-                        bossKeyActive = bossKeyActive,
-                        todayStats = todayStats,
-                        moyuConfig = moyuConfig,
-                        onMoyuConfigUpdated = { moyuConfig = it },
-                        moyuForegroundSecFlow = moyuForegroundSecFlow,
-                        onResetMoyuForeground = {
-                            moyuForegroundSecFlow.value = 0L
-                            scope.launch { api.putPref(KV_MOYU_FG_SEC, "0") }
-                        },
-                        onPinnedIdsChanged = { pinnedHubIds = it },
-                        onJumpToGroupChat = { gid ->
-                            chatOpenRequest = ChatOpenSessionRequest(mode = "group", groupId = gid)
-                            activeTab = "messages"
-                        },
-                        onNavigateToAuthor = { uname ->
-                            wallTagArg = null
-                            wallSeriesArg = null
-                            wallAuthorArg = uname
-                            activeTab = "wall"
-                        },
-                        onNavigateToMeme = { id ->
-                            wallMemeArg = id
-                            activeTab = "wall"
-                        },
-                        onNavigateToTag = { tag ->
-                            wallAuthorArg = null
-                            wallSeriesArg = null
-                            wallTagArg = tag
-                            activeTab = "wall"
-                        },
-                        onOpenSeriesIndex = {
-                            openSeriesIndexSignal++
-                            activeTab = "wall"
-                        },
-                    )
-
-                    "me" -> MeScreen(
-                        api = api,
-                        updateController = app.updateController,
-                        me = me,
-                        themeMode = themeMode,
-                        uiStyle = uiStyle,
-                        accentConfig = accentConfig,
-                        privacyConfig = privacyConfig,
-                        privacyShieldEnabled = privacyShieldEnabled,
-                        pauseCosmeticAnimations = pauseCosmeticAnimations,
-                        activeIconAlias = activeIconAlias,
-                        notifUnreadCount = notifUnreadCount,
-                        onOpenNotifications = { showNotifsSheet = true },
-                        onChangeTheme = onChangeTheme,
-                        onChangeUiStyle = onChangeUiStyle,
-                        onChangeAccentConfig = onChangeAccentConfig,
+                        onExitDisguise = { onChangeDisguise(AppDisguiseMode.NONE) },
                         onChangeDisguise = onChangeDisguise,
+                        onChangeTheme = onChangeTheme,
                         onUpdatePrivacyConfig = onUpdatePrivacyConfig,
                         onTogglePrivacyShield = onTogglePrivacyShield,
-                        onTogglePauseCosmeticAnimations = onTogglePauseCosmeticAnimations,
                         onChangeIconAlias = onChangeIconAlias,
-                        onRequireLogin = { showLoginModal = true },
                         onLoggedOut = clearLoggedOutState,
-                        onOpenMeme = { id -> shellDetailMemeId = id },
-                        onNavigateToAuthor = { uname ->
-                            wallTagArg = null
-                            wallSeriesArg = null
-                            wallAuthorArg = uname
-                            activeTab = "wall"
-                        },
-                        onOpenWebRoute = { route, title ->
-                            openSmartRoute(route, title)
-                        },
-                        onOpenNotifSettings = {
-                            openNotifPrefsDirectly = true
-                            showNotifsSheet = true
-                        },
-                        initialSettingsSubpage = pendingSettingsSubpage,
-                        onConsumeSettingsSubpage = { pendingSettingsSubpage = null },
-                        onRefreshMe = { bootstrapSession(force = true) },
-                        chatController = chatController,
-                        effectiveDisguise = effectiveDisguise,
-                        bossKeyActive = bossKeyActive,
+                        onOpenUrl = { url -> openSmartRoute(url) },
                     )
                 }
-            }
 
-            if (palette.isModernUi) {
-                val showDock = !isImeVisible && !wallScrollDockHidden && !(activeTab == "messages" && chatDockHidden)
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(palette.bg),
-                ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        renderActiveTab()
+                AppDisguiseMode.LINUX_DO -> {
+                    LinuxDoDisguiseScreen(
+                        api = api,
+                        chatController = chatController,
+                        me = me,
+                        themeMode = themeMode,
+                        privacyConfig = privacyConfig,
+                        privacyShieldEnabled = privacyShieldEnabled,
+                        activeIconAlias = activeIconAlias,
+                        onRequireLogin = { showLoginModal = true },
+                        onExitDisguise = { onChangeDisguise(AppDisguiseMode.NONE) },
+                        onChangeDisguise = onChangeDisguise,
+                        onChangeTheme = onChangeTheme,
+                        onUpdatePrivacyConfig = onUpdatePrivacyConfig,
+                        onTogglePrivacyShield = onTogglePrivacyShield,
+                        onChangeIconAlias = onChangeIconAlias,
+                        onLoggedOut = clearLoggedOutState,
+                        onOpenUrl = { url -> openSmartRoute(url) },
+                    )
+                }
+
+                AppDisguiseMode.NONE -> {
+                    var wallScrollDockHidden by remember { mutableStateOf(false) }
+                    var chatDockHidden by remember { mutableStateOf(false) }
+
+                    LaunchedEffect(activeTab) {
+                        if (activeTab != "messages") {
+                            chatController.isChatForegroundAtBottom = false
+                            chatDockHidden = false
+                        }
+                        if (activeTab != "wall") {
+                            wallScrollDockHidden = false
+                        }
                     }
 
-                    ModernShellNetworkStrip(
-                        api = api,
-                        startupGraceElapsed = startupGraceElapsed,
-                        showDock = showDock,
-                        palette = palette,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        onOpenNetworkSettings = {
-                            pendingSettingsSubpage = "network"
-                            activeTab = "me"
-                        },
-                    )
+                    val isImeVisible = WindowInsets.isImeVisible
+                    val hasNewDiscoverModule =
+                        remember(modules) {
+                            modules.any { it.isNewFromTopbar && !TopbarModuleScanner.isRetiredRoute(it.route) }
+                        }
+                    val hasUpdateDot =
+                        effectiveDisguise == AppDisguiseMode.NONE &&
+                            !bossKeyActive &&
+                            (
+                                updateState.status == UpdateStatus.AVAILABLE ||
+                                    updateState.status == UpdateStatus.READY_TO_INSTALL
+                            )
 
-                    SnackbarHost(
-                        hostState = snackbarHostState,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .navigationBarsPadding()
-                            .padding(bottom = if (showDock) 80.dp else 14.dp),
-                    )
+                    val showWallMoyuPill =
+                        moyuConfig.showInWallHeader &&
+                            effectiveDisguise == AppDisguiseMode.NONE &&
+                            !bossKeyActive &&
+                            moyuConfig.monthlySalary > 0.0
 
-                    AnimatedVisibility(
-                        visible = showDock,
-                        enter = slideInVertically { it * 2 } + fadeIn(),
-                        exit = slideOutVertically { it * 2 } + fadeOut(),
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    ) {
-                        Surface(
-                            color = palette.glassSurface,
-                            shape = CircleShape,
-                            shadowElevation = if (palette.isDark) 16.dp else 10.dp,
-                            modifier = Modifier
-                                .navigationBarsPadding()
-                                .padding(horizontal = 16.dp, vertical = 10.dp)
-                                .widthIn(max = 400.dp)
-                                .fillMaxWidth()
-                                .height(58.dp)
-                                .border(1.dp, palette.glassBorder, CircleShape),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 6.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                ModernCapsuleDockItem(
-                                    modifier = Modifier.weight(1f),
-                                    selected = activeTab == "wall",
-                                    icon = Icons.Rounded.Collections,
-                                    label = "图廊",
-                                    palette = palette,
-                                    onClick = {
-                                        if (activeTab == "wall") {
-                                            wallScrollToTopSignal++
+                    val onMessagesTabClick: () -> Unit = {
+                        if (activeTab == "messages") {
+                            val resolution =
+                                resolveMessagesTabClickRequest(
+                                    chatState = chatController.uiState.value,
+                                    unreadCycleCursor = unreadCycleCursor,
+                                )
+                            unreadCycleCursor = resolution.nextUnreadCycleCursor
+                            chatOpenRequest = resolution.request
+                        } else {
+                            activeTab = "messages"
+                        }
+                    }
+
+                    val renderActiveTab = @Composable {
+                        when (activeTab) {
+                            "wall" ->
+                                WallScreen(
+                                    api = api,
+                                    me = me,
+                                    initialTag = wallTagArg,
+                                    initialAuthor = wallAuthorArg,
+                                    initialSeries = wallSeriesArg,
+                                    initialDetailMemeId = wallMemeArg,
+                                    notifUnreadCount = notifUnreadCount,
+                                    openBrowseSettingsSignal = openBrowseSettingsSignal,
+                                    openSeriesIndexSignal = openSeriesIndexSignal,
+                                    scrollToTopSignal = wallScrollToTopSignal,
+                                    externalRefreshSignal = wallRefreshSignal,
+                                    onConsumeInitialArgs = {
+                                        wallTagArg = null
+                                        wallAuthorArg = null
+                                        wallSeriesArg = null
+                                        wallMemeArg = null
+                                    },
+                                    onOpenNotifications = { showNotifsSheet = true },
+                                    onOpenUrl = { url -> openSmartRoute(url) },
+                                    onOpenCompose = { req -> activeComposeRequest = req },
+                                    onRequireLogin = { showLoginModal = true },
+                                    onToggleBlurAll = { enabled ->
+                                        onUpdatePrivacyConfig(privacyConfig.copy(blurAllEnabled = enabled))
+                                    },
+                                    moyuConfig = moyuConfig,
+                                    showMoyuHeaderPill = showWallMoyuPill,
+                                    onClickMoyuPill = {
+                                        discoverInitialRoute = "/moyu"
+                                        activeTab = "discover"
+                                    },
+                                    forceUnseenSignal = forceWallUnseenSignal,
+                                    onDockScrollHideChanged = { hidden -> wallScrollDockHidden = hidden },
+                                )
+
+                            "messages" ->
+                                ChatScreen(
+                                    api = api,
+                                    controller = chatController,
+                                    me = me,
+                                    hasFloatingDock = palette.isModernUi,
+                                    onDockHideChanged = { hidden -> chatDockHidden = hidden },
+                                    onToggleBlurAll = { enabled ->
+                                        onUpdatePrivacyConfig(
+                                            privacyConfig.copy(
+                                                blurAllEnabled = enabled,
+                                                blurDefaultsMigratedV1 = true,
+                                            ),
+                                        )
+                                    },
+                                    initialJump = pendingChatJump,
+                                    onConsumeInitialJump = { pendingChatJump = null },
+                                    onNavigateToMeme = { id ->
+                                        wallMemeArg = id
+                                        activeTab = "wall"
+                                    },
+                                    onNavigateToTag = { tag ->
+                                        wallTagArg = tag
+                                        activeTab = "wall"
+                                    },
+                                    onOpenUrl = { url -> openSmartRoute(url) },
+                                    onRequireLogin = { showLoginModal = true },
+                                    notifUnreadCount = notifUnreadCount,
+                                    onOpenNotifications = { showNotifsSheet = true },
+                                    openSessionRequest = chatOpenRequest,
+                                    onConsumeOpenSessionRequest = { chatOpenRequest = null },
+                                    onNavigateToAuthor = { uname ->
+                                        wallTagArg = null
+                                        wallSeriesArg = null
+                                        wallAuthorArg = uname
+                                        activeTab = "wall"
+                                    },
+                                    onOpenDiscoverRoute = { route ->
+                                        openSmartRoute(route)
+                                    },
+                                    onConvertMessageToPost = { msg ->
+                                        if (me == null) {
+                                            showLoginModal = true
                                         } else {
-                                            activeTab = "wall"
+                                            scope.launch {
+                                                val files =
+                                                    withContext(Dispatchers.IO) {
+                                                        msg.allMedia.mapNotNull { media ->
+                                                            val u = media.resolvedUrl
+                                                            if (u.isNotBlank()) api.fetchCachedMediaFile(u)?.absolutePath else null
+                                                        }
+                                                    }
+                                                val srcBody = msg.body.trim()
+                                                val initContent =
+                                                    buildString {
+                                                        append("来源：群聊 @${msg.displayAuthor}")
+                                                        if (srcBody.isNotBlank()) append("\n$srcBody")
+                                                    }
+                                                activeComposeRequest =
+                                                    ComposeLaunchRequest(
+                                                        triggerSeq = System.currentTimeMillis(),
+                                                        initialGenre = ComposeGenre.IMAGE,
+                                                        preStagedPaths = files,
+                                                        initialContent = initContent,
+                                                    )
+                                            }
                                         }
                                     },
-                                    onLongClick = {
+                                )
+
+                            "discover" ->
+                                HubScreen(
+                                    api = api,
+                                    me = me,
+                                    modules = modules,
+                                    initialModuleRoute = discoverInitialRoute,
+                                    onConsumeInitialRoute = { discoverInitialRoute = null },
+                                    onRefreshModules = {
+                                        scope.launch { modules = api.scanDynamicTopbarModules() }
+                                    },
+                                    onRequireLogin = { showLoginModal = true },
+                                    notifUnreadCount = notifUnreadCount,
+                                    onOpenNotifications = { showNotifsSheet = true },
+                                    onJumpUnseenWall = {
+                                        forceWallUnseenSignal++
                                         activeTab = "wall"
-                                        openBrowseSettingsSignal++
+                                    },
+                                    chatController = chatController,
+                                    effectiveDisguise = effectiveDisguise,
+                                    bossKeyActive = bossKeyActive,
+                                    todayStats = todayStats,
+                                    moyuConfig = moyuConfig,
+                                    onMoyuConfigUpdated = { moyuConfig = it },
+                                    moyuForegroundSecFlow = moyuForegroundSecFlow,
+                                    onResetMoyuForeground = {
+                                        moyuForegroundSecFlow.value = 0L
+                                        scope.launch { api.putPref(KV_MOYU_FG_SEC, "0") }
+                                    },
+                                    onPinnedIdsChanged = { pinnedHubIds = it },
+                                    onJumpToGroupChat = { gid ->
+                                        chatOpenRequest = ChatOpenSessionRequest(mode = "group", groupId = gid)
+                                        activeTab = "messages"
+                                    },
+                                    onNavigateToAuthor = { uname ->
+                                        wallTagArg = null
+                                        wallSeriesArg = null
+                                        wallAuthorArg = uname
+                                        activeTab = "wall"
+                                    },
+                                    onNavigateToMeme = { id ->
+                                        wallMemeArg = id
+                                        activeTab = "wall"
+                                    },
+                                    onNavigateToTag = { tag ->
+                                        wallAuthorArg = null
+                                        wallSeriesArg = null
+                                        wallTagArg = tag
+                                        activeTab = "wall"
+                                    },
+                                    onOpenSeriesIndex = {
+                                        openSeriesIndexSignal++
+                                        activeTab = "wall"
                                     },
                                 )
-                                ModernMessagesDockItem(
-                                    modifier = Modifier.weight(1f),
-                                    selected = activeTab == "messages",
+
+                            "me" ->
+                                MeScreen(
+                                    api = api,
+                                    updateController = app.updateController,
+                                    me = me,
+                                    themeMode = themeMode,
+                                    uiStyle = uiStyle,
+                                    accentConfig = accentConfig,
+                                    privacyConfig = privacyConfig,
+                                    privacyShieldEnabled = privacyShieldEnabled,
+                                    pauseCosmeticAnimations = pauseCosmeticAnimations,
+                                    activeIconAlias = activeIconAlias,
+                                    notifUnreadCount = notifUnreadCount,
+                                    onOpenNotifications = { showNotifsSheet = true },
+                                    onChangeTheme = onChangeTheme,
+                                    onChangeUiStyle = onChangeUiStyle,
+                                    onChangeAccentConfig = onChangeAccentConfig,
+                                    onChangeDisguise = onChangeDisguise,
+                                    onUpdatePrivacyConfig = onUpdatePrivacyConfig,
+                                    onTogglePrivacyShield = onTogglePrivacyShield,
+                                    onTogglePauseCosmeticAnimations = onTogglePauseCosmeticAnimations,
+                                    onChangeIconAlias = onChangeIconAlias,
+                                    onRequireLogin = { showLoginModal = true },
+                                    onLoggedOut = clearLoggedOutState,
+                                    onOpenMeme = { id -> shellDetailMemeId = id },
+                                    onNavigateToAuthor = { uname ->
+                                        wallTagArg = null
+                                        wallSeriesArg = null
+                                        wallAuthorArg = uname
+                                        activeTab = "wall"
+                                    },
+                                    onOpenWebRoute = { route, title ->
+                                        openSmartRoute(route, title)
+                                    },
+                                    onOpenNotifSettings = {
+                                        openNotifPrefsDirectly = true
+                                        showNotifsSheet = true
+                                    },
+                                    initialSettingsSubpage = pendingSettingsSubpage,
+                                    onConsumeSettingsSubpage = { pendingSettingsSubpage = null },
+                                    onRefreshMe = { bootstrapSession(force = true) },
                                     chatController = chatController,
-                                    palette = palette,
-                                    onClick = onMessagesTabClick,
+                                    effectiveDisguise = effectiveDisguise,
+                                    bossKeyActive = bossKeyActive,
                                 )
-                                ModernCapsuleDockItem(
-                                    modifier = Modifier.weight(1f),
-                                    selected = activeTab == "discover",
-                                    icon = Icons.Rounded.Explore,
-                                    label = "发现",
-                                    showDot = hasNewDiscoverModule,
-                                    dotColor = palette.badge,
-                                    palette = palette,
-                                    onLongClick = { showDiscoverQuickRing = true },
-                                    onClick = { activeTab = "discover" },
-                                )
-                                ModernCapsuleDockItem(
-                                    modifier = Modifier.weight(1f),
-                                    selected = activeTab == "me",
-                                    icon = Icons.Rounded.Person,
-                                    label = "我的",
-                                    showDot = hasUpdateDot,
-                                    dotColor = palette.primary,
-                                    palette = palette,
-                                    onClick = { activeTab = "me" },
-                                )
-                            }
                         }
                     }
-                }
-            } else {
-                Scaffold(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(palette.bg),
-                    snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-                    topBar = {
-                        Surface(
-                            color = palette.surface,
-                            modifier = Modifier.statusBarsPadding(),
+
+                    if (palette.isModernUi) {
+                        val showDock = !isImeVisible && !wallScrollDockHidden && !(activeTab == "messages" && chatDockHidden)
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .background(palette.bg),
                         ) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                ClassicShellNetworkStrip(
-                                    api = api,
-                                    startupGraceElapsed = startupGraceElapsed,
-                                    palette = palette,
-                                    onOpenNetworkSettings = {
-                                        pendingSettingsSubpage = "network"
-                                        activeTab = "me"
-                                    },
-                                )
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                renderActiveTab()
                             }
-                        }
-                    },
-                    bottomBar = {
-                        if (!isImeVisible) {
-                            Surface(
-                                color = palette.surface,
-                                modifier = Modifier.fillMaxWidth(),
+
+                            ModernShellNetworkStrip(
+                                api = api,
+                                startupGraceElapsed = startupGraceElapsed,
+                                showDock = showDock,
+                                palette = palette,
+                                modifier = Modifier.align(Alignment.BottomCenter),
+                                onOpenNetworkSettings = {
+                                    pendingSettingsSubpage = "network"
+                                    activeTab = "me"
+                                },
+                            )
+
+                            SnackbarHost(
+                                hostState = snackbarHostState,
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .navigationBarsPadding()
+                                        .padding(bottom = if (showDock) 80.dp else 14.dp),
+                            )
+
+                            AnimatedVisibility(
+                                visible = showDock,
+                                enter = slideInVertically { it * 2 } + fadeIn(),
+                                exit = slideOutVertically { it * 2 } + fadeOut(),
+                                modifier = Modifier.align(Alignment.BottomCenter),
                             ) {
-                                Column(modifier = Modifier.navigationBarsPadding()) {
-                                    HorizontalDivider(color = palette.line)
-                                    Row(
-                                        modifier = Modifier
+                                Surface(
+                                    color = palette.glassSurface,
+                                    shape = CircleShape,
+                                    shadowElevation = if (palette.isDark) 16.dp else 10.dp,
+                                    modifier =
+                                        Modifier
+                                            .navigationBarsPadding()
+                                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                                            .widthIn(max = 400.dp)
                                             .fillMaxWidth()
-                                            .height(ForHappyDimens.bottomBarHeight),
+                                            .height(58.dp)
+                                            .border(1.dp, palette.glassBorder, CircleShape),
+                                ) {
+                                    Row(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxSize()
+                                                .padding(horizontal = 6.dp, vertical = 5.dp),
                                         verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
-                                        CompactBottomBarItem(
+                                        ModernCapsuleDockItem(
                                             modifier = Modifier.weight(1f),
                                             selected = activeTab == "wall",
                                             icon = Icons.Rounded.Collections,
@@ -1320,14 +1276,14 @@ fun ForHappyShell(
                                                 openBrowseSettingsSignal++
                                             },
                                         )
-                                        ClassicMessagesBottomBarItem(
+                                        ModernMessagesDockItem(
                                             modifier = Modifier.weight(1f),
                                             selected = activeTab == "messages",
                                             chatController = chatController,
                                             palette = palette,
                                             onClick = onMessagesTabClick,
                                         )
-                                        CompactBottomBarItem(
+                                        ModernCapsuleDockItem(
                                             modifier = Modifier.weight(1f),
                                             selected = activeTab == "discover",
                                             icon = Icons.Rounded.Explore,
@@ -1338,7 +1294,7 @@ fun ForHappyShell(
                                             onLongClick = { showDiscoverQuickRing = true },
                                             onClick = { activeTab = "discover" },
                                         )
-                                        CompactBottomBarItem(
+                                        ModernCapsuleDockItem(
                                             modifier = Modifier.weight(1f),
                                             selected = activeTab == "me",
                                             icon = Icons.Rounded.Person,
@@ -1352,427 +1308,531 @@ fun ForHappyShell(
                                 }
                             }
                         }
-                    },
-                ) { innerPadding ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding)
-                            .consumeWindowInsets(innerPadding),
-                    ) {
-                        renderActiveTab()
-                    }
-                }
-            }
-        }
-        }
-
-        // Non-destructive Z5 Boss Cloud Doc cover (preserves underlying scroll/input state)
-        if (bossKeyActive) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                        role = Role.Button,
-                    ),
-            ) {
-                BossDocScreen(
-                    longPressTitleEnabled = privacyConfig.bossExitLongPressTitle,
-                    tapCollabFiveEnabled = privacyConfig.bossExitTapCollabFive,
-                    doubleBackExitEnabled = privacyConfig.bossDoubleBack,
-                    hapticEnabled = privacyConfig.stealthHapticFeedback,
-                    api = api,
-                    onExit = { onSetBossKeyActive(false) },
-                )
-            }
-        }
-    }
-
-    if (!bossKeyActive && showPrivacySettingsSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { showPrivacySettingsSheet = false },
-            sheetState = sheetState,
-            containerColor = palette.bg,
-            dragHandle = null,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.86f)
-                    .navigationBarsPadding(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(palette.surface)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("伪装与隐私设置", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    IconButton(onClick = { showPrivacySettingsSheet = false }, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Rounded.Close, contentDescription = "关闭", tint = palette.muted)
-                    }
-                }
-                HorizontalDivider(color = palette.line)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                ) {
-                    PrivacyStealthSettingsContent(
-                        themeMode = themeMode,
-                        uiStyle = uiStyle,
-                        privacyConfig = privacyConfig,
-                        privacyShieldEnabled = privacyShieldEnabled,
-                        activeIconAlias = activeIconAlias,
-                        onChangeTheme = onChangeTheme,
-                        onChangeDisguise = { next ->
-                            onChangeDisguise(next)
-                            showPrivacySettingsSheet = false
-                        },
-                        onUpdatePrivacyConfig = onUpdatePrivacyConfig,
-                        onTogglePrivacyShield = onTogglePrivacyShield,
-                        onChangeIconAlias = onChangeIconAlias,
-                    )
-                }
-            }
-        }
-    }
-
-    if (!bossKeyActive && showNotifsSheet && me != null) {
-        NotificationsSheet(
-            api = api,
-            items = notifs,
-            unreadCount = notifUnreadCount,
-            loading = notifsLoading,
-            notifPrefs = me?.notifPrefs.orEmpty(),
-            onRefresh = { refreshNotifs() },
-            onMarkAllRead = { markAllNotificationsRead() },
-            onMarkItemRead = { item -> markSingleNotificationRead(item) },
-            onUpdatePref = { key, enabled ->
-                val prevPrefs = me?.notifPrefs.orEmpty()
-                me = me?.copy(notifPrefs = prevPrefs + (key to enabled))
-                scope.launch {
-                    val updated = api.updateNotifPref(key, enabled)
-                    if (updated != null) {
-                        me = me?.copy(notifPrefs = updated)
-                        refreshNotifs()
                     } else {
-                        me = me?.copy(notifPrefs = prevPrefs)
-                    }
-                }
-            },
-            onOpenMeme = { memeId -> shellDetailMemeId = memeId },
-            onOpenChat = { gid, msgId ->
-                pendingChatJump = ChatNotificationJump(
-                    groupId = gid,
-                    messageId = msgId,
-                    triggerSeq = ++chatJumpSeq,
-                )
-                activeTab = "messages"
-            },
-            onNavigateHub = { activeTab = "discover" },
-            onOpenUrl = { url -> openSmartRoute(url) },
-            onDismiss = {
-                showNotifsSheet = false
-                openNotifPrefsDirectly = false
-            },
-            siteNotices = siteNotices,
-            dismissedNoticeIds = dismissedNoticeIds,
-            onDismissNotice = { nid ->
-                val next = dismissedNoticeIds + nid
-                dismissedNoticeIds = next
-                scope.launch {
-                    api.putPref(
-                        "ui.dismissed_notice_ids",
-                        ForHappyJson.encodeToString(ListSerializer(Long.serializer()), next.toList().takeLast(50)),
-                    )
-                }
-            },
-            onToggleItemReadLocal = { target ->
-                if (target.isUnread) {
-                    markSingleNotificationRead(target)
-                } else {
-                    notifs = notifs.map { if (it.matchesSameItem(target)) it.copy(unread = true) else it }
-                    notifUnreadCount = (notifUnreadCount + 1).coerceAtLeast(1)
-                }
-            },
-            onOpenPetsRoute = {
-                discoverInitialRoute = "/pets"
-                activeTab = "discover"
-            },
-            initialShowSettings = openNotifPrefsDirectly,
-        )
-    }
-
-    if (!bossKeyActive) {
-        shellDetailMemeId?.let { memeId ->
-        MemeDetailModal(
-            memeId = memeId,
-            api = api,
-            me = me,
-            onRequireLogin = { showLoginModal = true },
-            onDismiss = { shellDetailMemeId = null },
-            onOpenImageFullscreen = { url -> shellFullscreenImgUrl = url },
-            onTagClick = { tag ->
-                shellDetailMemeId = null
-                wallAuthorArg = null
-                wallSeriesArg = null
-                wallTagArg = tag
-                activeTab = "wall"
-            },
-            onAuthorClick = { uname ->
-                shellDetailMemeId = null
-                wallTagArg = null
-                wallSeriesArg = null
-                wallAuthorArg = uname
-                activeTab = "wall"
-            },
-            onOpenUrl = { url -> openSmartRoute(url) },
-            onOpenEditWorkbench = { targetMeme ->
-                shellDetailMemeId = null
-                activeComposeRequest = ComposeLaunchRequest(
-                    triggerSeq = System.currentTimeMillis(),
-                    editingMeme = targetMeme,
-                )
-            },
-            onStateUpdated = {},
-        )
-    }
-
-    activeSharePayload?.let { sharePayload ->
-        val shareGroups by remember(chatController) {
-            chatController.uiState
-                .map { it.groups }
-                .distinctUntilChanged()
-        }.collectAsState(initial = chatController.uiState.value.groups)
-        SystemShareTargetSheet(
-            context = context,
-            api = api,
-            me = me,
-            payload = sharePayload,
-            disguiseMode = effectiveDisguise,
-            groups = shareGroups,
-            onRequireLogin = { showLoginModal = true },
-            onOpenComposeForShare = { req ->
-                activeComposeRequest = req
-            },
-            onSentToGroup = { gid ->
-                chatOpenRequest = ChatOpenSessionRequest(
-                    mode = "group",
-                    groupId = gid,
-                )
-                activeTab = "messages"
-            },
-            onSentToDm = { tid ->
-                chatOpenRequest = ChatOpenSessionRequest(
-                    mode = "dm",
-                    dmThreadId = tid,
-                )
-                activeTab = "messages"
-            },
-            onDismiss = { activeSharePayload = null },
-        )
-    }
-
-    activeComposeRequest?.let { req ->
-        ComposeWorkbench(
-            db = app.db,
-            api = api,
-            me = me,
-            launchRequest = req,
-            onPublished = { publishedIds ->
-                wallRefreshSignal++
-                val firstId = publishedIds.firstOrNull()
-                if (firstId != null && effectiveDisguise == AppDisguiseMode.NONE) {
-                    scope.launch {
-                        val msg = if (publishedIds.size > 1) {
-                            "已发布 ${publishedIds.size} 帖（No.$firstId 等）"
-                        } else {
-                            "已发布 No.$firstId"
-                        }
-                        val res = snackbarHostState.showSnackbar(
-                            message = msg,
-                            actionLabel = "查看",
-                            duration = SnackbarDuration.Short,
-                        )
-                        if (res == SnackbarResult.ActionPerformed) {
-                            shellDetailMemeId = firstId
-                        }
-                    }
-                }
-            },
-            onEdited = {
-                wallRefreshSignal++
-            },
-            onRequireLogin = { showLoginModal = true },
-            onDismiss = { activeComposeRequest = null },
-        )
-    }
-
-    shellFullscreenImgUrl?.let { url ->
-        FullscreenMediaOverlay(
-            imageUrl = url,
-            api = api,
-            onDismiss = { shellFullscreenImgUrl = null },
-        )
-    }
-
-    if (showLoginModal) {
-        Dialog(
-            onDismissRequest = { showLoginModal = false },
-            properties = FullscreenDialogProperties,
-        ) {
-            ConfigureFullscreenDialogWindow(darkStatusIcons = !palette.isDark)
-            DialogBackOwnerScope {
-                LoginWebSheet(
-                    api = api,
-                    onAuthenticated = {
-                        showLoginModal = false
-                        bootstrapSession(force = true)
-                    },
-                    onDismiss = { showLoginModal = false },
-                )
-            }
-        }
-    }
-
-    if (showDiscoverQuickRing) {
-        val catalog = remember(modules) { resolveHubCatalog(modules) }
-        val quickItems = remember(catalog, pinnedHubIds) {
-            val map = catalog.associateBy { it.id }
-            val resolved = pinnedHubIds.mapNotNull { map[it] }
-            (resolved.ifEmpty { catalog }).take(4)
-        }
-        AlertDialog(
-            onDismissRequest = { showDiscoverQuickRing = false },
-            containerColor = palette.surface,
-            titleContentColor = palette.text,
-            textContentColor = palette.text,
-            title = { Text("快捷入口 · 前4个常用", fontSize = 15.sp, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    quickItems.forEach { entry ->
-                        Surface(
-                            color = palette.surface2,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(role = Role.Button) {
-                                    showDiscoverQuickRing = false
-                                    discoverInitialRoute = entry.route
-                                    activeTab = "discover"
-                                },
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Text(entry.emoji, fontSize = 18.sp)
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(entry.label, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                    Text(entry.subtitle, color = palette.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Scaffold(
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .background(palette.bg),
+                            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                            topBar = {
+                                Surface(
+                                    color = palette.surface,
+                                    modifier = Modifier.statusBarsPadding(),
+                                ) {
+                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                        ClassicShellNetworkStrip(
+                                            api = api,
+                                            startupGraceElapsed = startupGraceElapsed,
+                                            palette = palette,
+                                            onOpenNetworkSettings = {
+                                                pendingSettingsSubpage = "network"
+                                                activeTab = "me"
+                                            },
+                                        )
+                                    }
                                 }
-                                Text("打开 ›", color = palette.primary, fontSize = 12.sp)
+                            },
+                            bottomBar = {
+                                if (!isImeVisible) {
+                                    Surface(
+                                        color = palette.surface,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Column(modifier = Modifier.navigationBarsPadding()) {
+                                            HorizontalDivider(color = palette.line)
+                                            Row(
+                                                modifier =
+                                                    Modifier
+                                                        .fillMaxWidth()
+                                                        .height(ForHappyDimens.bottomBarHeight),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                CompactBottomBarItem(
+                                                    modifier = Modifier.weight(1f),
+                                                    selected = activeTab == "wall",
+                                                    icon = Icons.Rounded.Collections,
+                                                    label = "图廊",
+                                                    palette = palette,
+                                                    onClick = {
+                                                        if (activeTab == "wall") {
+                                                            wallScrollToTopSignal++
+                                                        } else {
+                                                            activeTab = "wall"
+                                                        }
+                                                    },
+                                                    onLongClick = {
+                                                        activeTab = "wall"
+                                                        openBrowseSettingsSignal++
+                                                    },
+                                                )
+                                                ClassicMessagesBottomBarItem(
+                                                    modifier = Modifier.weight(1f),
+                                                    selected = activeTab == "messages",
+                                                    chatController = chatController,
+                                                    palette = palette,
+                                                    onClick = onMessagesTabClick,
+                                                )
+                                                CompactBottomBarItem(
+                                                    modifier = Modifier.weight(1f),
+                                                    selected = activeTab == "discover",
+                                                    icon = Icons.Rounded.Explore,
+                                                    label = "发现",
+                                                    showDot = hasNewDiscoverModule,
+                                                    dotColor = palette.badge,
+                                                    palette = palette,
+                                                    onLongClick = { showDiscoverQuickRing = true },
+                                                    onClick = { activeTab = "discover" },
+                                                )
+                                                CompactBottomBarItem(
+                                                    modifier = Modifier.weight(1f),
+                                                    selected = activeTab == "me",
+                                                    icon = Icons.Rounded.Person,
+                                                    label = "我的",
+                                                    showDot = hasUpdateDot,
+                                                    dotColor = palette.primary,
+                                                    palette = palette,
+                                                    onClick = { activeTab = "me" },
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                        ) { innerPadding ->
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .padding(innerPadding)
+                                        .consumeWindowInsets(innerPadding),
+                            ) {
+                                renderActiveTab()
                             }
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showDiscoverQuickRing = false }) { Text("关闭") }
-            },
-        )
-    }
+            }
 
-    webLinkModalUrl?.let { url ->
-        Dialog(
-            onDismissRequest = {
-                webLinkModalUrl = null
-                webLinkModalTitle = null
-            },
-            properties = FullscreenDialogProperties,
-        ) {
-            ConfigureFullscreenDialogWindow(darkStatusIcons = !palette.isDark)
-            DialogBackOwnerScope {
-                Box(modifier = Modifier.fillMaxSize().background(palette.bg)) {
-                    ShelllessWebScreen(
-                        route = url,
-                        title = webLinkModalTitle?.takeIf { it.isNotBlank() }
-                            ?: url.removePrefix("https://").removePrefix("http://"),
-                        cookieJar = api.cookieJar,
-                        assetCache = api.webAssetCache,
-                        showCompactBar = false,
-                        floatingCapsule = true,
-                        pausedOverlay = currentBossActive,
-                        onExit = {
-                            webLinkModalUrl = null
-                            webLinkModalTitle = null
-                        },
+            // Non-destructive Z5 Boss Cloud Doc cover (preserves underlying scroll/input state)
+            if (bossKeyActive) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {},
+                                role = Role.Button,
+                            ),
+                ) {
+                    BossDocScreen(
+                        longPressTitleEnabled = privacyConfig.bossExitLongPressTitle,
+                        tapCollabFiveEnabled = privacyConfig.bossExitTapCollabFive,
+                        doubleBackExitEnabled = privacyConfig.bossDoubleBack,
+                        hapticEnabled = privacyConfig.stealthHapticFeedback,
                         api = api,
-                        chatController = chatController,
-                        me = me,
-                        onRequireLogin = { showLoginModal = true },
-                        onJumpToGroupChat = { gid ->
-                            webLinkModalUrl = null
-                            webLinkModalTitle = null
-                            chatOpenRequest = ChatOpenSessionRequest(mode = "group", groupId = gid)
-                            activeTab = "messages"
-                        },
-                        onNavigateToAuthor = { uname ->
-                            webLinkModalUrl = null
-                            webLinkModalTitle = null
-                            wallTagArg = null
-                            wallSeriesArg = null
-                            wallAuthorArg = uname
-                            activeTab = "wall"
-                        },
-                        onNavigateToMeme = { memeId ->
-                            webLinkModalUrl = null
-                            webLinkModalTitle = null
-                            wallMemeArg = memeId
-                            activeTab = "wall"
-                        },
-                        onNavigateToTag = { tag ->
-                            webLinkModalUrl = null
-                            webLinkModalTitle = null
-                            wallAuthorArg = null
-                            wallSeriesArg = null
-                            wallTagArg = tag
-                            activeTab = "wall"
-                        },
-                        onOpenWealthRank = {
-                            webLinkModalUrl = null
-                            webLinkModalTitle = null
-                            if (me == null) showLoginModal = true else showShellWealthRank = true
-                        },
+                        onExit = { onSetBossKeyActive(false) },
                     )
                 }
             }
         }
-    }
 
-    if (showShellWealthRank && !currentBossActive) {
-        WealthRankDialog(
-            api = api,
-            onNavigateToAuthor = { uname ->
-                showShellWealthRank = false
-                wallTagArg = null
-                wallSeriesArg = null
-                wallAuthorArg = uname
-                activeTab = "wall"
-            },
-            onDismiss = { showShellWealthRank = false },
-        )
-    }
-    }
+        if (!bossKeyActive && showPrivacySettingsSheet) {
+            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            ModalBottomSheet(
+                onDismissRequest = { showPrivacySettingsSheet = false },
+                sheetState = sheetState,
+                containerColor = palette.bg,
+                dragHandle = null,
+            ) {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(0.86f)
+                            .navigationBarsPadding(),
+                ) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .background(palette.surface)
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("伪装与隐私设置", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        IconButton(onClick = { showPrivacySettingsSheet = false }, modifier = Modifier.size(28.dp)) {
+                            Icon(Icons.Rounded.Close, contentDescription = "关闭", tint = palette.muted)
+                        }
+                    }
+                    HorizontalDivider(color = palette.line)
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .padding(16.dp),
+                    ) {
+                        PrivacyStealthSettingsContent(
+                            themeMode = themeMode,
+                            uiStyle = uiStyle,
+                            privacyConfig = privacyConfig,
+                            privacyShieldEnabled = privacyShieldEnabled,
+                            activeIconAlias = activeIconAlias,
+                            onChangeTheme = onChangeTheme,
+                            onChangeDisguise = { next ->
+                                onChangeDisguise(next)
+                                showPrivacySettingsSheet = false
+                            },
+                            onUpdatePrivacyConfig = onUpdatePrivacyConfig,
+                            onTogglePrivacyShield = onTogglePrivacyShield,
+                            onChangeIconAlias = onChangeIconAlias,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (!bossKeyActive && showNotifsSheet && me != null) {
+            NotificationsSheet(
+                api = api,
+                items = notifs,
+                unreadCount = notifUnreadCount,
+                loading = notifsLoading,
+                notifPrefs = me?.notifPrefs.orEmpty(),
+                onRefresh = { refreshNotifs() },
+                onMarkAllRead = { markAllNotificationsRead() },
+                onMarkItemRead = { item -> markSingleNotificationRead(item) },
+                onUpdatePref = { key, enabled ->
+                    val prevPrefs = me?.notifPrefs.orEmpty()
+                    me = me?.copy(notifPrefs = prevPrefs + (key to enabled))
+                    scope.launch {
+                        val updated = api.updateNotifPref(key, enabled)
+                        if (updated != null) {
+                            me = me?.copy(notifPrefs = updated)
+                            refreshNotifs()
+                        } else {
+                            me = me?.copy(notifPrefs = prevPrefs)
+                        }
+                    }
+                },
+                onOpenMeme = { memeId -> shellDetailMemeId = memeId },
+                onOpenChat = { gid, msgId ->
+                    pendingChatJump =
+                        ChatNotificationJump(
+                            groupId = gid,
+                            messageId = msgId,
+                            triggerSeq = ++chatJumpSeq,
+                        )
+                    activeTab = "messages"
+                },
+                onNavigateHub = { activeTab = "discover" },
+                onOpenUrl = { url -> openSmartRoute(url) },
+                onDismiss = {
+                    showNotifsSheet = false
+                    openNotifPrefsDirectly = false
+                },
+                siteNotices = siteNotices,
+                dismissedNoticeIds = dismissedNoticeIds,
+                onDismissNotice = { nid ->
+                    val next = dismissedNoticeIds + nid
+                    dismissedNoticeIds = next
+                    scope.launch {
+                        api.putPref(
+                            "ui.dismissed_notice_ids",
+                            ForHappyJson.encodeToString(ListSerializer(Long.serializer()), next.toList().takeLast(50)),
+                        )
+                    }
+                },
+                onToggleItemReadLocal = { target ->
+                    if (target.isUnread) {
+                        markSingleNotificationRead(target)
+                    } else {
+                        notifs = notifs.map { if (it.matchesSameItem(target)) it.copy(unread = true) else it }
+                        notifUnreadCount = (notifUnreadCount + 1).coerceAtLeast(1)
+                    }
+                },
+                onOpenPetsRoute = {
+                    discoverInitialRoute = "/pets"
+                    activeTab = "discover"
+                },
+                initialShowSettings = openNotifPrefsDirectly,
+            )
+        }
+
+        if (!bossKeyActive) {
+            shellDetailMemeId?.let { memeId ->
+                MemeDetailModal(
+                    memeId = memeId,
+                    api = api,
+                    me = me,
+                    onRequireLogin = { showLoginModal = true },
+                    onDismiss = { shellDetailMemeId = null },
+                    onOpenImageFullscreen = { url -> shellFullscreenImgUrl = url },
+                    onTagClick = { tag ->
+                        shellDetailMemeId = null
+                        wallAuthorArg = null
+                        wallSeriesArg = null
+                        wallTagArg = tag
+                        activeTab = "wall"
+                    },
+                    onAuthorClick = { uname ->
+                        shellDetailMemeId = null
+                        wallTagArg = null
+                        wallSeriesArg = null
+                        wallAuthorArg = uname
+                        activeTab = "wall"
+                    },
+                    onOpenUrl = { url -> openSmartRoute(url) },
+                    onOpenEditWorkbench = { targetMeme ->
+                        shellDetailMemeId = null
+                        activeComposeRequest =
+                            ComposeLaunchRequest(
+                                triggerSeq = System.currentTimeMillis(),
+                                editingMeme = targetMeme,
+                            )
+                    },
+                    onStateUpdated = {},
+                )
+            }
+
+            activeSharePayload?.let { sharePayload ->
+                val shareGroups by remember(chatController) {
+                    chatController.uiState
+                        .map { it.groups }
+                        .distinctUntilChanged()
+                }.collectAsState(initial = chatController.uiState.value.groups)
+                SystemShareTargetSheet(
+                    context = context,
+                    api = api,
+                    me = me,
+                    payload = sharePayload,
+                    disguiseMode = effectiveDisguise,
+                    groups = shareGroups,
+                    onRequireLogin = { showLoginModal = true },
+                    onOpenComposeForShare = { req ->
+                        activeComposeRequest = req
+                    },
+                    onSentToGroup = { gid ->
+                        chatOpenRequest =
+                            ChatOpenSessionRequest(
+                                mode = "group",
+                                groupId = gid,
+                            )
+                        activeTab = "messages"
+                    },
+                    onSentToDm = { tid ->
+                        chatOpenRequest =
+                            ChatOpenSessionRequest(
+                                mode = "dm",
+                                dmThreadId = tid,
+                            )
+                        activeTab = "messages"
+                    },
+                    onDismiss = { activeSharePayload = null },
+                )
+            }
+
+            activeComposeRequest?.let { req ->
+                ComposeWorkbench(
+                    db = app.db,
+                    api = api,
+                    me = me,
+                    launchRequest = req,
+                    onPublished = { publishedIds ->
+                        wallRefreshSignal++
+                        val firstId = publishedIds.firstOrNull()
+                        if (firstId != null && effectiveDisguise == AppDisguiseMode.NONE) {
+                            scope.launch {
+                                val msg =
+                                    if (publishedIds.size > 1) {
+                                        "已发布 ${publishedIds.size} 帖（No.$firstId 等）"
+                                    } else {
+                                        "已发布 No.$firstId"
+                                    }
+                                val res =
+                                    snackbarHostState.showSnackbar(
+                                        message = msg,
+                                        actionLabel = "查看",
+                                        duration = SnackbarDuration.Short,
+                                    )
+                                if (res == SnackbarResult.ActionPerformed) {
+                                    shellDetailMemeId = firstId
+                                }
+                            }
+                        }
+                    },
+                    onEdited = {
+                        wallRefreshSignal++
+                    },
+                    onRequireLogin = { showLoginModal = true },
+                    onDismiss = { activeComposeRequest = null },
+                )
+            }
+
+            shellFullscreenImgUrl?.let { url ->
+                FullscreenMediaOverlay(
+                    imageUrl = url,
+                    api = api,
+                    onDismiss = { shellFullscreenImgUrl = null },
+                )
+            }
+
+            if (showLoginModal) {
+                Dialog(
+                    onDismissRequest = { showLoginModal = false },
+                    properties = FullscreenDialogProperties,
+                ) {
+                    ConfigureFullscreenDialogWindow(darkStatusIcons = !palette.isDark)
+                    DialogBackOwnerScope {
+                        LoginWebSheet(
+                            api = api,
+                            onAuthenticated = {
+                                showLoginModal = false
+                                bootstrapSession(force = true)
+                            },
+                            onDismiss = { showLoginModal = false },
+                        )
+                    }
+                }
+            }
+
+            if (showDiscoverQuickRing) {
+                val catalog = remember(modules) { resolveHubCatalog(modules) }
+                val quickItems =
+                    remember(catalog, pinnedHubIds) {
+                        val map = catalog.associateBy { it.id }
+                        val resolved = pinnedHubIds.mapNotNull { map[it] }
+                        (resolved.ifEmpty { catalog }).take(4)
+                    }
+                AlertDialog(
+                    onDismissRequest = { showDiscoverQuickRing = false },
+                    containerColor = palette.surface,
+                    titleContentColor = palette.text,
+                    textContentColor = palette.text,
+                    title = { Text("快捷入口 · 前4个常用", fontSize = 15.sp, fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            quickItems.forEach { entry ->
+                                Surface(
+                                    color = palette.surface2,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clickable(role = Role.Button) {
+                                                showDiscoverQuickRing = false
+                                                discoverInitialRoute = entry.route
+                                                activeTab = "discover"
+                                            },
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Text(entry.emoji, fontSize = 18.sp)
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(entry.label, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                            Text(entry.subtitle, color = palette.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        Text("打开 ›", color = palette.primary, fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showDiscoverQuickRing = false }) { Text("关闭") }
+                    },
+                )
+            }
+
+            webLinkModalUrl?.let { url ->
+                Dialog(
+                    onDismissRequest = {
+                        webLinkModalUrl = null
+                        webLinkModalTitle = null
+                    },
+                    properties = FullscreenDialogProperties,
+                ) {
+                    ConfigureFullscreenDialogWindow(darkStatusIcons = !palette.isDark)
+                    DialogBackOwnerScope {
+                        Box(modifier = Modifier.fillMaxSize().background(palette.bg)) {
+                            ShelllessWebScreen(
+                                route = url,
+                                title =
+                                    webLinkModalTitle?.takeIf { it.isNotBlank() }
+                                        ?: url.removePrefix("https://").removePrefix("http://"),
+                                cookieJar = api.cookieJar,
+                                assetCache = api.webAssetCache,
+                                showCompactBar = false,
+                                floatingCapsule = true,
+                                pausedOverlay = currentBossActive,
+                                onExit = {
+                                    webLinkModalUrl = null
+                                    webLinkModalTitle = null
+                                },
+                                api = api,
+                                chatController = chatController,
+                                me = me,
+                                onRequireLogin = { showLoginModal = true },
+                                onJumpToGroupChat = { gid ->
+                                    webLinkModalUrl = null
+                                    webLinkModalTitle = null
+                                    chatOpenRequest = ChatOpenSessionRequest(mode = "group", groupId = gid)
+                                    activeTab = "messages"
+                                },
+                                onNavigateToAuthor = { uname ->
+                                    webLinkModalUrl = null
+                                    webLinkModalTitle = null
+                                    wallTagArg = null
+                                    wallSeriesArg = null
+                                    wallAuthorArg = uname
+                                    activeTab = "wall"
+                                },
+                                onNavigateToMeme = { memeId ->
+                                    webLinkModalUrl = null
+                                    webLinkModalTitle = null
+                                    wallMemeArg = memeId
+                                    activeTab = "wall"
+                                },
+                                onNavigateToTag = { tag ->
+                                    webLinkModalUrl = null
+                                    webLinkModalTitle = null
+                                    wallAuthorArg = null
+                                    wallSeriesArg = null
+                                    wallTagArg = tag
+                                    activeTab = "wall"
+                                },
+                                onOpenWealthRank = {
+                                    webLinkModalUrl = null
+                                    webLinkModalTitle = null
+                                    if (me == null) showLoginModal = true else showShellWealthRank = true
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (showShellWealthRank && !currentBossActive) {
+                WealthRankDialog(
+                    api = api,
+                    onNavigateToAuthor = { uname ->
+                        showShellWealthRank = false
+                        wallTagArg = null
+                        wallSeriesArg = null
+                        wallAuthorArg = uname
+                        activeTab = "wall"
+                    },
+                    onDismiss = { showShellWealthRank = false },
+                )
+            }
+        }
     }
 }
 
@@ -1792,36 +1852,38 @@ private fun ModernCapsuleDockItem(
     onClick: () -> Unit,
 ) {
     val fg = if (selected) palette.primary else palette.muted
-    val pillBg = if (selected) {
-        palette.primary.copy(alpha = if (palette.isDark) 0.20f else 0.13f)
-    } else {
-        Color.Transparent
-    }
+    val pillBg =
+        if (selected) {
+            palette.primary.copy(alpha = if (palette.isDark) 0.20f else 0.13f)
+        } else {
+            Color.Transparent
+        }
     val interaction = remember { MutableInteractionSource() }
     Box(
-        modifier = modifier
-            .fillMaxHeight()
-            .forHappyTabSemantics(
-                label = label,
-                selected = selected,
-                badgeCount = badgeCount,
-                badgeIsMention = badgeIsMention,
-                showDot = showDot,
-            )
-            .combinedClickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Tab,
-                onClick = onClick,
-                onLongClick = onLongClick,
-            ),
+        modifier =
+            modifier
+                .fillMaxHeight()
+                .forHappyTabSemantics(
+                    label = label,
+                    selected = selected,
+                    badgeCount = badgeCount,
+                    badgeIsMention = badgeIsMention,
+                    showDot = showDot,
+                ).combinedClickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    role = Role.Tab,
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clip(CircleShape)
-                .background(pillBg),
+            modifier =
+                Modifier
+                    .matchParentSize()
+                    .clip(CircleShape)
+                    .background(pillBg),
         )
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1882,11 +1944,12 @@ private fun DockIconBadge(
             )
         } else if (showDot) {
             Box(
-                modifier = Modifier
-                    .offset(x = 3.dp, y = (-2).dp)
-                    .size(6.5.dp)
-                    .clip(CircleShape)
-                    .background(dotColor),
+                modifier =
+                    Modifier
+                        .offset(x = 3.dp, y = (-2).dp)
+                        .size(6.5.dp)
+                        .clip(CircleShape)
+                        .background(dotColor),
             )
         }
     }
@@ -1910,22 +1973,22 @@ private fun CompactBottomBarItem(
     val fg = if (selected) palette.primary else palette.muted
     val interaction = remember { MutableInteractionSource() }
     Column(
-        modifier = modifier
-            .fillMaxHeight()
-            .forHappyTabSemantics(
-                label = label,
-                selected = selected,
-                badgeCount = badgeCount,
-                badgeIsMention = badgeIsMention,
-                showDot = showDot,
-            )
-            .combinedClickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Tab,
-                onClick = onClick,
-                onLongClick = onLongClick,
-            ),
+        modifier =
+            modifier
+                .fillMaxHeight()
+                .forHappyTabSemantics(
+                    label = label,
+                    selected = selected,
+                    badgeCount = badgeCount,
+                    badgeIsMention = badgeIsMention,
+                    showDot = showDot,
+                ).combinedClickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    role = Role.Tab,
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -1963,7 +2026,11 @@ private fun ModernShellNetworkStrip(
 ) {
     val bannerState by remember(api.rustNetManager) {
         api.rustNetManager.status.toShellNetworkBannerState()
-    }.collectAsState(initial = api.rustNetManager.status.value.toShellNetworkBannerState())
+    }.collectAsState(
+        initial =
+            api.rustNetManager.status.value
+                .toShellNetworkBannerState(),
+    )
 
     if (!bannerState.shouldShow(startupGraceElapsed)) return
     val netFail = bannerState.isFailure
@@ -1971,15 +2038,15 @@ private fun ModernShellNetworkStrip(
         color = palette.surfaceRaised,
         shape = CircleShape,
         shadowElevation = 8.dp,
-        modifier = modifier
-            .navigationBarsPadding()
-            .padding(
-                start = 20.dp,
-                end = 20.dp,
-                bottom = if (showDock) 80.dp else 14.dp,
-            )
-            .border(1.dp, palette.glassBorder, CircleShape)
-            .clickable(role = Role.Tab) { onOpenNetworkSettings() },
+        modifier =
+            modifier
+                .navigationBarsPadding()
+                .padding(
+                    start = 20.dp,
+                    end = 20.dp,
+                    bottom = if (showDock) 80.dp else 14.dp,
+                ).border(1.dp, palette.glassBorder, CircleShape)
+                .clickable(role = Role.Tab) { onOpenNetworkSettings() },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
@@ -1987,10 +2054,11 @@ private fun ModernShellNetworkStrip(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(if (netFail) palette.danger else palette.gold),
+                modifier =
+                    Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(if (netFail) palette.danger else palette.gold),
             )
             Text(
                 text = if (netFail) "网络连接失败 · 点按查看" else "网络连接中…",
@@ -2002,15 +2070,16 @@ private fun ModernShellNetworkStrip(
             Surface(
                 color = palette.primaryContainer,
                 shape = CircleShape,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button) {
-                        if (api.rustNetManager.status.value.running) {
-                            api.rustNetManager.triggerReselect()
-                        } else {
-                            api.rustNetManager.start()
-                        }
-                    },
+                modifier =
+                    Modifier
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button) {
+                            if (api.rustNetManager.status.value.running) {
+                                api.rustNetManager.triggerReselect()
+                            } else {
+                                api.rustNetManager.start()
+                            }
+                        },
             ) {
                 Text(
                     text = "重试",
@@ -2033,17 +2102,22 @@ private fun ClassicShellNetworkStrip(
 ) {
     val bannerState by remember(api.rustNetManager) {
         api.rustNetManager.status.toShellNetworkBannerState()
-    }.collectAsState(initial = api.rustNetManager.status.value.toShellNetworkBannerState())
+    }.collectAsState(
+        initial =
+            api.rustNetManager.status.value
+                .toShellNetworkBannerState(),
+    )
 
     if (!bannerState.shouldShow(startupGraceElapsed)) return
     val netFail = bannerState.isFailure
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(ForHappyDimens.inlineBannerHeight)
-            .background(palette.surface2)
-            .clickable(role = Role.Tab) { onOpenNetworkSettings() }
-            .padding(horizontal = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(ForHappyDimens.inlineBannerHeight)
+                .background(palette.surface2)
+                .clickable(role = Role.Tab) { onOpenNetworkSettings() }
+                .padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -2061,16 +2135,16 @@ private fun ClassicShellNetworkStrip(
             color = palette.primary,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .clickable(role = Role.Button) {
-                    if (api.rustNetManager.status.value.running) {
-                        api.rustNetManager.triggerReselect()
-                    } else {
-                        api.rustNetManager.start()
-                    }
-                }
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier =
+                Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(role = Role.Button) {
+                        if (api.rustNetManager.status.value.running) {
+                            api.rustNetManager.triggerReselect()
+                        } else {
+                            api.rustNetManager.start()
+                        }
+                    }.padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }
     HorizontalDivider(color = palette.line)

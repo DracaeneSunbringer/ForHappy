@@ -41,8 +41,7 @@ object StealthExemptionGate {
         tracker.markInternalJump(SystemClock.uptimeMillis())
     }
 
-    fun consumeShouldSuppress(): Boolean =
-        tracker.consumeShouldSuppress(SystemClock.uptimeMillis())
+    fun consumeShouldSuppress(): Boolean = tracker.consumeShouldSuppress(SystemClock.uptimeMillis())
 
     fun clear() {
         tracker.clear()

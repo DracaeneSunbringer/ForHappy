@@ -19,12 +19,10 @@ import java.io.File
 import javax.crypto.KeyGenerator
 
 class CookieSecurityTest {
-
     private class InMemoryCookieStore : CookiePersistenceStore {
         val rows = linkedMapOf<String, ForHappyDatabase.PersistedCookie>()
 
-        private fun keyOf(c: ForHappyDatabase.PersistedCookie): String =
-            "${c.host}|${c.domain}|${c.path}|${c.name}"
+        private fun keyOf(c: ForHappyDatabase.PersistedCookie): String = "${c.host}|${c.domain}|${c.path}|${c.name}"
 
         override fun loadAllCookiesBlocking(): List<ForHappyDatabase.PersistedCookie> {
             val now = System.currentTimeMillis()
@@ -59,7 +57,10 @@ class CookieSecurityTest {
 
         override fun getCookie(url: String): String? = cookiesByOrigin[url]
 
-        override fun setCookie(url: String, value: String) {
+        override fun setCookie(
+            url: String,
+            value: String,
+        ) {
             setCookieCalls += url to value
         }
 
@@ -204,10 +205,11 @@ class CookieSecurityTest {
 
     @Test
     fun androidManifestAndBackupXml_excludeCookieStorageFromBackups() {
-        val manifestFile = listOf(
-            File("src/main/AndroidManifest.xml"),
-            File("app/src/main/AndroidManifest.xml"),
-        ).first { it.isFile }
+        val manifestFile =
+            listOf(
+                File("src/main/AndroidManifest.xml"),
+                File("app/src/main/AndroidManifest.xml"),
+            ).first { it.isFile }
         val manifestText = manifestFile.readText()
         assertTrue(manifestText.contains("""android:allowBackup="false""""))
         assertTrue(manifestText.contains("""android:dataExtractionRules="@xml/data_extraction_rules""""))

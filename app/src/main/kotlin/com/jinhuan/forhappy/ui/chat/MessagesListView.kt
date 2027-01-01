@@ -1,7 +1,5 @@
 package com.jinhuan.forhappy.ui.chat
 
-import androidx.compose.ui.semantics.Role
-
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -88,7 +86,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
-import com.jinhuan.forhappy.ui.components.messagePreviewThumbnailContentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -99,6 +97,7 @@ import androidx.compose.ui.window.Dialog
 import coil3.compose.AsyncImage
 import com.jinhuan.forhappy.core.chat.ChatRichTextParser
 import com.jinhuan.forhappy.core.chat.ChatSessionController
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.cosmetics.BadgeAndCosmeticRegistry
 import com.jinhuan.forhappy.core.cosmetics.SelectableCosmeticEntry
@@ -112,7 +111,6 @@ import com.jinhuan.forhappy.core.model.DecoConfig
 import com.jinhuan.forhappy.core.model.DmThread
 import com.jinhuan.forhappy.core.model.GroupMemberItem
 import com.jinhuan.forhappy.core.model.MeUser
-import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.model.UnifiedSessionItem
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
@@ -125,6 +123,7 @@ import com.jinhuan.forhappy.ui.components.ForHappySearchField
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
 import com.jinhuan.forhappy.ui.components.TitleChipView
 import com.jinhuan.forhappy.ui.components.formatUnreadBadgeCount
+import com.jinhuan.forhappy.ui.components.messagePreviewThumbnailContentDescription
 import com.jinhuan.forhappy.ui.components.parseSafeHex
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
@@ -173,17 +172,18 @@ fun MessagesListView(
     var statusBanner by remember { mutableStateOf<String?>(null) }
     var joiningGroupId by remember { mutableStateOf<Long?>(null) }
 
-    val items = remember(
-        state.groups,
-        state.dmThreads,
-        state.dmEnabled,
-        state.pinnedSessionKeys,
-        state.mutedDmIds,
-        state.activeGuessRoundByGroup,
-        selectedFilter,
-    ) {
-        controller.buildUnifiedConversationItems(filter = selectedFilter)
-    }
+    val items =
+        remember(
+            state.groups,
+            state.dmThreads,
+            state.dmEnabled,
+            state.pinnedSessionKeys,
+            state.mutedDmIds,
+            state.activeGuessRoundByGroup,
+            selectedFilter,
+        ) {
+            controller.buildUnifiedConversationItems(filter = selectedFilter)
+        }
 
     LaunchedEffect(state.dmEnabled) {
         if (!state.dmEnabled && selectedFilter == "dm") {
@@ -201,9 +201,10 @@ fun MessagesListView(
     val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(palette.bg),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(palette.bg),
     ) {
         // Top Bar
         Surface(color = if (palette.isModernUi) palette.glassSurface else palette.surface) {
@@ -211,10 +212,11 @@ fun MessagesListView(
                 modifier = if (palette.isModernUi) Modifier.fillMaxWidth().statusBarsPadding() else Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (palette.isModernUi) 52.dp else ForHappyDimens.topBarHeight)
-                        .padding(horizontal = if (palette.isModernUi) 16.dp else 14.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(if (palette.isModernUi) 52.dp else ForHappyDimens.topBarHeight)
+                            .padding(horizontal = if (palette.isModernUi) 16.dp else 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(if (palette.isModernUi) 6.dp else 4.dp),
                 ) {
@@ -228,11 +230,12 @@ fun MessagesListView(
                     )
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .let { if (palette.isModernUi) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
-                            .clickable(role = Role.Button) { showGlobalSearch = true },
+                        modifier =
+                            Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .let { if (palette.isModernUi) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
+                                .clickable(role = Role.Button) { showGlobalSearch = true },
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Search,
@@ -244,13 +247,14 @@ fun MessagesListView(
                     if (state.dmEnabled) {
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .let { if (palette.isModernUi) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
-                                .clickable(role = Role.Button) {
-                                    if (me == null) onRequireLogin() else showNewDmSheet = true
-                                },
+                            modifier =
+                                Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .let { if (palette.isModernUi) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
+                                    .clickable(role = Role.Button) {
+                                        if (me == null) onRequireLogin() else showNewDmSheet = true
+                                    },
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Create,
@@ -273,20 +277,22 @@ fun MessagesListView(
 
                 // Filter Capsules Row
                 val atMeTotal = state.totalAtMeCount
-                val filterChips = remember(state.dmEnabled, atMeTotal, state.totalUnreadCount) {
-                    buildList {
-                        add("all" to "全部")
-                        add("groups" to "群聊")
-                        if (state.dmEnabled) add("dm" to "私信")
-                        add("at" to if (atMeTotal > 0) "@我 $atMeTotal" else "@我")
-                        add("unread" to if (state.totalUnreadCount > 0) "未读 ${state.totalUnreadCount}" else "未读")
+                val filterChips =
+                    remember(state.dmEnabled, atMeTotal, state.totalUnreadCount) {
+                        buildList {
+                            add("all" to "全部")
+                            add("groups" to "群聊")
+                            if (state.dmEnabled) add("dm" to "私信")
+                            add("at" to if (atMeTotal > 0) "@我 $atMeTotal" else "@我")
+                            add("unread" to if (state.totalUnreadCount > 0) "未读 ${state.totalUnreadCount}" else "未读")
+                        }
                     }
-                }
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = if (palette.isModernUi) 14.dp else 12.dp, vertical = if (palette.isModernUi) 7.dp else 6.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = if (palette.isModernUi) 14.dp else 12.dp, vertical = if (palette.isModernUi) 7.dp else 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(if (palette.isModernUi) 8.dp else 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -295,28 +301,29 @@ fun MessagesListView(
                         Surface(
                             color = if (selected) palette.primary else palette.surface2,
                             shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier
-                                .then(
-                                    if (palette.isModernUi) {
-                                        Modifier
-                                    } else {
-                                        Modifier.border(
-                                            1.dp,
-                                            if (selected) palette.primary else palette.line,
-                                            RoundedCornerShape(999.dp),
-                                        )
-                                    },
-                                )
-                                .clip(RoundedCornerShape(999.dp))
-                                .clickable(role = Role.Button) { onSelectFilter(key) },
+                            modifier =
+                                Modifier
+                                    .then(
+                                        if (palette.isModernUi) {
+                                            Modifier
+                                        } else {
+                                            Modifier.border(
+                                                1.dp,
+                                                if (selected) palette.primary else palette.line,
+                                                RoundedCornerShape(999.dp),
+                                            )
+                                        },
+                                    ).clip(RoundedCornerShape(999.dp))
+                                    .clickable(role = Role.Button) { onSelectFilter(key) },
                         ) {
                             Text(
                                 text = label,
-                                color = when {
-                                    selected -> palette.onPrimary
-                                    key == "at" && atMeTotal > 0 -> palette.danger
-                                    else -> palette.text
-                                },
+                                color =
+                                    when {
+                                        selected -> palette.onPrimary
+                                        key == "at" && atMeTotal > 0 -> palette.danger
+                                        else -> palette.text
+                                    },
                                 fontSize = 12.sp,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                 modifier = Modifier.padding(horizontal = if (palette.isModernUi) 13.dp else 11.dp, vertical = if (palette.isModernUi) 6.dp else 5.dp),
@@ -337,9 +344,10 @@ fun MessagesListView(
                     text = banner,
                     color = palette.primary,
                     fontSize = 12.sp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
                 )
             }
         }
@@ -357,32 +365,36 @@ fun MessagesListView(
             }
         } else {
             LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(
-                    start = if (palette.isModernUi) 12.dp else 0.dp,
-                    end = if (palette.isModernUi) 12.dp else 0.dp,
-                    top = if (palette.isModernUi) 10.dp else 6.dp,
-                    bottom = if (palette.isModernUi) navBottomPad + 90.dp else 6.dp,
-                ),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                contentPadding =
+                    PaddingValues(
+                        start = if (palette.isModernUi) 12.dp else 0.dp,
+                        end = if (palette.isModernUi) 12.dp else 0.dp,
+                        top = if (palette.isModernUi) 10.dp else 6.dp,
+                        bottom = if (palette.isModernUi) navBottomPad + 90.dp else 6.dp,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(if (palette.isModernUi) 8.dp else 0.dp),
             ) {
                 if (items.isEmpty()) {
                     item(key = "empty_list") {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 36.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 36.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = when (selectedFilter) {
-                                    "at" -> "暂无未读 @我的群聊"
-                                    "unread" -> "所有消息都已读啦"
-                                    "dm" -> "暂无私信会话，点右上角 ✎ 发起私信"
-                                    else -> "暂无会话记录"
-                                },
+                                text =
+                                    when (selectedFilter) {
+                                        "at" -> "暂无未读 @我的群聊"
+                                        "unread" -> "所有消息都已读啦"
+                                        "dm" -> "暂无私信会话，点右上角 ✎ 发起私信"
+                                        else -> "暂无会话记录"
+                                    },
                                 color = palette.muted,
                                 fontSize = 13.sp,
                             )
@@ -413,10 +425,11 @@ fun MessagesListView(
                     item(key = "gone_header") {
                         Surface(
                             color = palette.surface.copy(alpha = 0.6f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 10.dp)
-                                .clickable(role = Role.Button) { goneExpanded = !goneExpanded },
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 10.dp)
+                                    .clickable(role = Role.Button) { goneExpanded = !goneExpanded },
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -453,12 +466,13 @@ fun MessagesListView(
                                     scope.launch {
                                         val res = api.applyJoinGroup(gone.id, adultContentAck = true)
                                         joiningGroupId = null
-                                        res.onSuccess { msg ->
-                                            statusBanner = "${gone.name}：$msg"
-                                            controller.refreshGroups()
-                                        }.onFailure { err ->
-                                            statusBanner = err.message ?: "操作失败"
-                                        }
+                                        res
+                                            .onSuccess { msg ->
+                                                statusBanner = "${gone.name}：$msg"
+                                                controller.refreshGroups()
+                                            }.onFailure { err ->
+                                                statusBanner = err.message ?: "操作失败"
+                                            }
                                     }
                                 },
                             )
@@ -472,10 +486,11 @@ fun MessagesListView(
     // Long-press session options bottom sheet
     longPressItem?.let { item ->
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        val title = when (item) {
-            is UnifiedSessionItem.Group -> item.group.name
-            is UnifiedSessionItem.Dm -> item.thread.peerName ?: item.thread.peerUsername ?: "私信"
-        }
+        val title =
+            when (item) {
+                is UnifiedSessionItem.Group -> item.group.name
+                is UnifiedSessionItem.Dm -> item.thread.peerName ?: item.thread.peerUsername ?: "私信"
+            }
         val canMarkRead = item.unreadCount > 0 || (item is UnifiedSessionItem.Group && item.group.unread > 0)
         ModalBottomSheet(
             onDismissRequest = { longPressItem = null },
@@ -485,10 +500,11 @@ fun MessagesListView(
             dragHandle = null,
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(title, color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -597,9 +613,10 @@ private fun SessionRowCard(
     onLongClick: () -> Unit,
 ) {
     val palette = LocalForHappyPalette.current
-    val timeText = remember(session.sortTimestamp) {
-        formatSessionTime(session.sortTimestamp)
-    }
+    val timeText =
+        remember(session.sortTimestamp) {
+            formatSessionTime(session.sortTimestamp)
+        }
 
     val title: String
     val avatarName: String
@@ -618,15 +635,23 @@ private fun SessionRowCard(
             hasActiveGuess = session.hasActiveGuess
             atMeCount = session.group.atMe
             mutedRawUnread = session.group.unread
-            val latestText = session.group.latest?.text.orEmpty().let { ChatRichTextParser.previewSummary(it) }
-            val by = session.group.latest?.by?.takeIf { it.isNotBlank() }
-            preview = when {
-                hasActiveGuess && session.group.activeGuessSummary.isNotBlank() ->
-                    "🎯 猜词进行中：${session.group.activeGuessSummary}"
-                by != null && latestText.isNotBlank() -> "$by：$latestText"
-                latestText.isNotBlank() -> latestText
-                else -> session.group.desc?.takeIf { it.isNotBlank() } ?: "${session.group.memberCount} 位成员"
-            }
+            val latestText =
+                session.group.latest
+                    ?.text
+                    .orEmpty()
+                    .let { ChatRichTextParser.previewSummary(it) }
+            val by =
+                session.group.latest
+                    ?.by
+                    ?.takeIf { it.isNotBlank() }
+            preview =
+                when {
+                    hasActiveGuess && session.group.activeGuessSummary.isNotBlank() ->
+                        "🎯 猜词进行中：${session.group.activeGuessSummary}"
+                    by != null && latestText.isNotBlank() -> "$by：$latestText"
+                    latestText.isNotBlank() -> latestText
+                    else -> session.group.desc?.takeIf { it.isNotBlank() } ?: "${session.group.memberCount} 位成员"
+                }
         }
         is UnifiedSessionItem.Dm -> {
             val t = session.thread
@@ -634,12 +659,13 @@ private fun SessionRowCard(
             avatarName = title
             avatarUrl = t.peerAvatar
             val cleanBody = ChatRichTextParser.previewSummary(t.lastBody.orEmpty())
-            val senderPrefix = when {
-                cleanBody.isBlank() -> ""
-                meId > 0L && t.lastSender == meId -> "我："
-                t.lastSender != null && t.lastSender > 0L -> "对方："
-                else -> ""
-            }
+            val senderPrefix =
+                when {
+                    cleanBody.isBlank() -> ""
+                    meId > 0L && t.lastSender == meId -> "我："
+                    t.lastSender != null && t.lastSender > 0L -> "对方："
+                    else -> ""
+                }
             preview = (senderPrefix + cleanBody).ifBlank { "点击发送私信" }
         }
     }
@@ -652,26 +678,27 @@ private fun SessionRowCard(
         color = if (palette.isModernUi) modernRowBg else classicRowBg,
         shape = if (palette.isModernUi) cardShape else RoundedCornerShape(0.dp),
         shadowElevation = if (palette.isModernUi && !palette.isDark) 1.dp else 0.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (palette.isModernUi && palette.cardBorder != Color.Transparent) {
-                    Modifier.border(1.dp, palette.cardBorder, cardShape)
-                } else {
-                    Modifier
-                },
-            )
-            .let { if (palette.isModernUi) it.clip(cardShape) else it }
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
-                role = Role.Button,
-            ),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (palette.isModernUi && palette.cardBorder != Color.Transparent) {
+                        Modifier.border(1.dp, palette.cardBorder, cardShape)
+                    } else {
+                        Modifier
+                    },
+                ).let { if (palette.isModernUi) it.clip(cardShape) else it }
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                    role = Role.Button,
+                ),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = if (palette.isModernUi) 12.dp else 10.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = if (palette.isModernUi) 12.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -687,11 +714,12 @@ private fun SessionRowCard(
                     Surface(
                         color = if (palette.isModernUi) palette.primaryContainer else palette.primary.copy(alpha = 0.14f),
                         shape = if (palette.isModernUi) RoundedCornerShape(15.dp) else CircleShape,
-                        modifier = Modifier
-                            .size(ForHappyDimens.avatarConversation)
-                            .then(
-                                if (palette.isModernUi) Modifier else Modifier.border(1.dp, palette.primary.copy(alpha = 0.28f), CircleShape),
-                            ),
+                        modifier =
+                            Modifier
+                                .size(ForHappyDimens.avatarConversation)
+                                .then(
+                                    if (palette.isModernUi) Modifier else Modifier.border(1.dp, palette.primary.copy(alpha = 0.28f), CircleShape),
+                                ),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -707,14 +735,15 @@ private fun SessionRowCard(
                     Surface(
                         color = palette.surface,
                         shape = CircleShape,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(16.dp)
-                            .border(
-                                if (palette.isModernUi) 0.5.dp else 1.dp,
-                                if (palette.isModernUi) palette.glassBorder else palette.line,
-                                CircleShape,
-                            ),
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(16.dp)
+                                .border(
+                                    if (palette.isModernUi) 0.5.dp else 1.dp,
+                                    if (palette.isModernUi) palette.glassBorder else palette.line,
+                                    CircleShape,
+                                ),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -808,10 +837,11 @@ private fun SessionRowCard(
                         }
                         session.isMuted && mutedRawUnread > 0 -> {
                             Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.muted.copy(alpha = 0.65f)),
+                                modifier =
+                                    Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(palette.muted.copy(alpha = 0.65f)),
                             )
                         }
                     }
@@ -828,14 +858,16 @@ private fun GoneGroupRow(
     onJoin: () -> Unit,
 ) {
     val palette = LocalForHappyPalette.current
-    val actionLabel = when (gone.kind) {
-        "left", "kick" -> "重新申请"
-        else -> if (gone.reqCount > 0) "审核中" else "加入"
-    }
+    val actionLabel =
+        when (gone.kind) {
+            "left", "kick" -> "重新申请"
+            else -> if (gone.reqCount > 0) "审核中" else "加入"
+        }
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -878,10 +910,11 @@ private fun SessionSheetActionRow(
     Surface(
         color = palette.surface,
         shape = RoundedCornerShape(12.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button) { onClick() },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                .clickable(role = Role.Button) { onClick() },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -924,11 +957,12 @@ private fun NewDmUserSearchSheet(
         dragHandle = null,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 320.dp, max = 560.dp)
-                .navigationBarsPadding()
-                .padding(14.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 320.dp, max = 560.dp)
+                    .navigationBarsPadding()
+                    .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -957,12 +991,13 @@ private fun NewDmUserSearchSheet(
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(users, key = { it.id }) { u ->
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(palette.surface)
-                                .clickable(role = Role.Button) { onSelectUser(u) }
-                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(palette.surface)
+                                    .clickable(role = Role.Button) { onSelectUser(u) }
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
@@ -1001,21 +1036,25 @@ private fun GlobalMessagesSearchDialog(
     var searchingRemote by remember { mutableStateOf(false) }
     var msgHits by remember { mutableStateOf<List<Pair<ChatGroup, ChatMessage>>>(emptyList()) }
 
-    val matchingSessions = remember(query, state.groups, state.dmThreads, state.dmEnabled) {
-        val q = query.trim().lowercase()
-        if (q.isEmpty()) emptyList()
-        else {
-            val gHits = state.groups.filter { it.name.lowercase().contains(q) }.map { it to null }
-            val dHits = if (state.dmEnabled) {
-                state.dmThreads.filter {
-                    (it.peerName.orEmpty() + it.peerUsername.orEmpty()).lowercase().contains(q)
-                }.map { null to it }
-            } else {
+    val matchingSessions =
+        remember(query, state.groups, state.dmThreads, state.dmEnabled) {
+            val q = query.trim().lowercase()
+            if (q.isEmpty()) {
                 emptyList()
+            } else {
+                val gHits = state.groups.filter { it.name.lowercase().contains(q) }.map { it to null }
+                val dHits =
+                    if (state.dmEnabled) {
+                        state.dmThreads
+                            .filter {
+                                (it.peerName.orEmpty() + it.peerUsername.orEmpty()).lowercase().contains(q)
+                            }.map { null to it }
+                    } else {
+                        emptyList()
+                    }
+                gHits + dHits
             }
-            gHits + dHits
         }
-    }
 
     LaunchedEffect(query, state.groups) {
         val kw = query.trim()
@@ -1026,13 +1065,20 @@ private fun GlobalMessagesSearchDialog(
         delay(320L)
         searchingRemote = true
         val targetGroups = state.groups.take(4)
-        val combined = coroutineScope {
-            targetGroups.map { grp ->
-                async {
-                    api.searchChatMessages(grp.id, kw).items.take(8).map { grp to it }
-                }
-            }.awaitAll().flatten()
-        }.sortedByDescending { it.second.createdAt }
+        val combined =
+            coroutineScope {
+                targetGroups
+                    .map { grp ->
+                        async {
+                            api
+                                .searchChatMessages(grp.id, kw)
+                                .items
+                                .take(8)
+                                .map { grp to it }
+                        }
+                    }.awaitAll()
+                    .flatten()
+            }.sortedByDescending { it.second.createdAt }
         msgHits = combined
         searchingRemote = false
     }
@@ -1044,119 +1090,128 @@ private fun GlobalMessagesSearchDialog(
         ConfigureFullscreenDialogWindow(darkStatusIcons = !palette.isDark)
         DialogBackOwnerScope {
             BackHandler(onBack = onDismiss)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.bg)
-                .navigationBarsPadding(),
-        ) {
-            Surface(color = palette.surface) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .height(52.dp)
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
-                    }
-                    ForHappySearchField(
-                        value = query,
-                        onValueChange = { query = it },
-                        placeholder = "搜群聊、好友或聊天记录…",
-                        height = 38.dp,
-                        autoFocus = true,
-                        containerColor = palette.bg,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(end = 6.dp),
-                    )
-                }
-            }
-            HorizontalDivider(color = palette.line)
-
-            LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg)
+                        .navigationBarsPadding(),
             ) {
-                if (matchingSessions.isNotEmpty()) {
-                    item {
-                        Text("会话联系人", color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    items(matchingSessions.size) { idx ->
-                        val (grp, dm) = matchingSessions[idx]
-                        Surface(
-                            color = palette.surface,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
+                Surface(color = palette.surface) {
+                    Row(
+                        modifier =
+                            Modifier
                                 .fillMaxWidth()
-                                .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-                                .clickable(role = Role.Button) {
-                                    if (grp != null) onOpenGroup(grp.id) else if (dm != null) onOpenDm(dm)
-                                },
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                .statusBarsPadding()
+                                .height(52.dp)
+                                .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
+                        }
+                        ForHappySearchField(
+                            value = query,
+                            onValueChange = { query = it },
+                            placeholder = "搜群聊、好友或聊天记录…",
+                            height = 38.dp,
+                            autoFocus = true,
+                            containerColor = palette.bg,
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .padding(end = 6.dp),
+                        )
+                    }
+                }
+                HorizontalDivider(color = palette.line)
+
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (matchingSessions.isNotEmpty()) {
+                        item {
+                            Text("会话联系人", color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        items(matchingSessions.size) { idx ->
+                            val (grp, dm) = matchingSessions[idx]
+                            Surface(
+                                color = palette.surface,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                                        .clickable(role = Role.Button) {
+                                            if (grp != null) {
+                                                onOpenGroup(grp.id)
+                                            } else if (dm != null) {
+                                                onOpenDm(dm)
+                                            }
+                                        },
                             ) {
-                                Text(
-                                    text = if (grp != null) "[群] ${grp.name}" else "[私信] ${dm?.peerName ?: dm?.peerUsername ?: "私信"}",
-                                    color = palette.text,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                )
+                                Row(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Text(
+                                        text = if (grp != null) "[群] ${grp.name}" else "[私信] ${dm?.peerName ?: dm?.peerUsername ?: "私信"}",
+                                        color = palette.text,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                }
                             }
                         }
                     }
-                }
 
-                if (searchingRemote) {
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = palette.primary)
-                            Spacer(Modifier.width(8.dp))
-                            Text("正在搜索群聊记录…", color = palette.muted, fontSize = 12.sp)
+                    if (searchingRemote) {
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = palette.primary)
+                                Spacer(Modifier.width(8.dp))
+                                Text("正在搜索群聊记录…", color = palette.muted, fontSize = 12.sp)
+                            }
                         }
                     }
-                }
 
-                if (msgHits.isNotEmpty()) {
-                    item {
-                        Text("聊天记录", color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    items(msgHits, key = { (g, m) -> "g_${g.id}_m_${m.id}" }) { (grp, msg) ->
-                        Surface(
-                            color = palette.surface,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-                                .clickable(role = Role.Button) { onJumpGroupMessage(grp.id, msg.id) },
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text("${grp.name} · ${msg.displayAuthor}", color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                                Text(
-                                    text = ChatRichTextParser.previewSummary(msg.body).ifBlank { "[图片/媒体]" },
-                                    color = palette.text,
-                                    fontSize = 13.sp,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                    if (msgHits.isNotEmpty()) {
+                        item {
+                            Text("聊天记录", color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        items(msgHits, key = { (g, m) -> "g_${g.id}_m_${m.id}" }) { (grp, msg) ->
+                            Surface(
+                                color = palette.surface,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                                        .clickable(role = Role.Button) { onJumpGroupMessage(grp.id, msg.id) },
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text("${grp.name} · ${msg.displayAuthor}", color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = ChatRichTextParser.previewSummary(msg.body).ifBlank { "[图片/媒体]" },
+                                        color = palette.text,
+                                        fontSize = 13.sp,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-        }
         }
     }
 }
@@ -1204,11 +1259,15 @@ fun GroupInfoDialog(
         }
     }
 
-    val visibleMembers = remember(members, memberQuery) {
-        val q = memberQuery.trim().lowercase()
-        if (q.isEmpty()) members
-        else members.filter { it.displayName.lowercase().contains(q) || it.username.lowercase().contains(q) }
-    }
+    val visibleMembers =
+        remember(members, memberQuery) {
+            val q = memberQuery.trim().lowercase()
+            if (q.isEmpty()) {
+                members
+            } else {
+                members.filter { it.displayName.lowercase().contains(q) || it.username.lowercase().contains(q) }
+            }
+        }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -1217,397 +1276,407 @@ fun GroupInfoDialog(
         ConfigureFullscreenDialogWindow(darkStatusIcons = !palette.isDark)
         DialogBackOwnerScope {
             BackHandler(onBack = onDismiss)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.bg)
-                .navigationBarsPadding(),
-        ) {
-            Surface(color = palette.surface) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .height(ForHappyDimens.topBarHeight)
-                        .padding(horizontal = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
-                    }
-                    Text("群聊资料与设置", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                }
-            }
-            HorizontalDivider(color = palette.line)
-
-            LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg)
+                        .navigationBarsPadding(),
             ) {
-                item {
-                    Surface(
-                        color = palette.surface,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(14.dp)),
+                Surface(color = palette.surface) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .height(ForHappyDimens.topBarHeight)
+                                .padding(horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(group.name, color = palette.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Text("共 ${maxOf(group.memberCount, members.size)} 位群成员", color = palette.muted, fontSize = 12.sp)
-                            group.desc?.takeIf { it.isNotBlank() }?.let {
-                                Text(it, color = palette.muted, fontSize = 13.sp)
-                            }
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
                         }
+                        Text("群聊资料与设置", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     }
                 }
+                HorizontalDivider(color = palette.line)
 
-                // Group notice
-                item {
-                    Surface(
-                        color = palette.surface,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(14.dp)),
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text("群公告", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                if (canManage && !editingNotice) {
-                                    TextButton(onClick = { editingNotice = true }) {
-                                        Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("编辑", fontSize = 12.sp)
-                                    }
-                                }
-                            }
-                            if (editingNotice) {
-                                ForHappyTextField(
-                                    value = noticeDraft,
-                                    onValueChange = { noticeDraft = it },
-                                    placeholder = "输入群公告内容…",
-                                    singleLine = false,
-                                    minLines = 2,
-                                    maxLines = 5,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(onClick = { editingNotice = false }) { Text("取消") }
-                                    Button(
-                                        enabled = !busy,
-                                        onClick = {
-                                            busy = true
-                                            scope.launch {
-                                                val res = api.updateGroupNotice(group.id, noticeDraft)
-                                                busy = false
-                                                res.onSuccess {
-                                                    editingNotice = false
-                                                    noticeFeedback = "群公告已更新"
-                                                    controller.refreshGroups()
-                                                }.onFailure {
-                                                    noticeFeedback = it.message ?: "更新失败"
-                                                }
-                                            }
-                                        },
-                                    ) { Text("保存公告") }
-                                }
-                            } else {
-                                Text(
-                                    text = noticeDraft.ifBlank { "暂无群公告" },
-                                    color = if (noticeDraft.isBlank()) palette.muted else palette.text,
-                                    fontSize = 13.sp,
-                                )
-                            }
-                            noticeFeedback?.let {
-                                Text(it, color = palette.primary, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-
-                // Controls: Pin / Mute / Clean Mode / Scroll Policy / Redpack Archive
-                item {
-                    Surface(
-                        color = palette.surface,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(14.dp)),
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("置顶群聊", color = palette.text, fontSize = 14.sp)
-                                Switch(checked = isPinned, onCheckedChange = { controller.toggleSessionPinned("g:${group.id}") })
-                            }
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("消息免打扰", color = palette.text, fontSize = 14.sp)
-                                Switch(
-                                    checked = group.muted,
-                                    onCheckedChange = { nextMute ->
-                                        controller.setGroupMutedLocal(group.id, nextMute)
-                                        scope.launch {
-                                            if (!api.setGroupMute(group.id, nextMute)) {
-                                                controller.setGroupMutedLocal(group.id, !nextMute)
-                                            }
-                                        }
-                                    },
-                                )
-                            }
-                            if (onToggleBlurAll != null) {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text("全图防窥模糊", color = palette.text, fontSize = 14.sp)
-                                        Text("群聊与图廊图片默认高斯模糊，点按单张看清", color = palette.muted, fontSize = 11.sp)
-                                    }
-                                    Switch(
-                                        checked = blurAllEnabled,
-                                        onCheckedChange = { onToggleBlurAll(it) },
-                                    )
-                                }
-                            }
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("清爽模式", color = palette.text, fontSize = 14.sp)
-                                    Text("一键隐藏全部装扮与气泡特效，阅读更纯粹", color = palette.muted, fontSize = 11.sp)
-                                }
-                                Switch(
-                                    checked = state.cleanDecoMode,
-                                    onCheckedChange = { controller.setCleanDecoMode(it) },
-                                )
-                            }
-                            if (!state.cleanDecoMode && onUpdateCleanConfig != null) {
-                                HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
-                                Text("按部位选择性关闭他人装扮", color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    listOf(
-                                        Triple("隐藏炫彩昵称", cleanDecoConfig.cleanHideOthersNick) { v: Boolean -> cleanDecoConfig.copy(cleanHideOthersNick = v) },
-                                        Triple("隐藏称号铭牌", cleanDecoConfig.cleanHideOthersStyles) { v: Boolean -> cleanDecoConfig.copy(cleanHideOthersStyles = v) },
-                                        Triple("隐藏徽章图标", cleanDecoConfig.cleanHideOthersBadges) { v: Boolean -> cleanDecoConfig.copy(cleanHideOthersBadges = v) },
-                                        Triple("隐藏气泡皮肤", cleanDecoConfig.cleanHideBubbles) { v: Boolean -> cleanDecoConfig.copy(cleanHideBubbles = v) },
-                                        Triple("隐藏 +1 回应框", cleanDecoConfig.cleanHideReplyFrames) { v: Boolean -> cleanDecoConfig.copy(cleanHideReplyFrames = v) },
-                                        Triple("隐藏气泡挂件", cleanDecoConfig.cleanPauseOrnaments) { v: Boolean -> cleanDecoConfig.copy(cleanPauseOrnaments = v) },
-                                    ).forEach { (label, checked, updater) ->
-                                        FilterChip(
-                                            selected = checked,
-                                            onClick = { onUpdateCleanConfig(updater(!checked)) },
-                                            label = { Text(label, fontSize = 11.5.sp) },
-                                        )
-                                    }
-                                }
-                                if (onOpenSelectiveCosmetics != null) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .clickable(role = Role.Button) { onOpenSelectiveCosmetics() }
-                                            .padding(vertical = 4.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Icon(Icons.Rounded.FilterList, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
-                                            Column {
-                                                Text("选择性关闭指定装扮", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                                Text("可精准屏蔽单个社区皮肤、角色套装或特效，保留其余装扮", color = palette.muted, fontSize = 11.sp)
-                                            }
-                                        }
-                                        Text(
-                                            text = if (cleanDecoConfig.blockedCosmeticKeys.isEmpty()) "去选择 ›" else "已屏蔽 ${cleanDecoConfig.blockedCosmeticKeys.size} 款 ›",
-                                            color = palette.primary,
-                                            fontSize = 12.sp,
-                                        )
-                                    }
-                                }
-                                if (cleanDecoConfig.blockedCosmeticKeys.isNotEmpty()) {
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        cleanDecoConfig.blockedCosmeticKeys.forEach { key ->
-                                            val entry = remember(key) { BadgeAndCosmeticRegistry.describeCosmeticKey(key) }
-                                            FilterChip(
-                                                selected = true,
-                                                onClick = {
-                                                    onUpdateCleanConfig(
-                                                        cleanDecoConfig.copy(
-                                                            blockedCosmeticKeys = cleanDecoConfig.blockedCosmeticKeys - key,
-                                                        ),
-                                                    )
-                                                },
-                                                label = { Text("${entry.name} ✕", fontSize = 11.sp) },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
-                            Text("新消息滚屏策略", color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                                ChatScrollPolicy.entries.forEach { pol ->
-                                    val sel = state.scrollPolicy == pol
-                                    Surface(
-                                        color = if (sel) palette.primary else palette.surface2,
-                                        shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.clickable(role = Role.Button) { controller.setScrollPolicy(pol) },
-                                    ) {
-                                        Text(
-                                            text = pol.label,
-                                            color = if (sel) palette.onPrimary else palette.text,
-                                            fontSize = 11.sp,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                        )
-                                    }
-                                }
-                            }
-                            HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable(role = Role.Button) { onOpenRedpackArchive() }
-                                    .padding(vertical = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Icon(Icons.Rounded.CardGiftcard, contentDescription = null, tint = palette.redpacket, modifier = Modifier.size(18.dp))
-                                    Text("本群红包记录与土豪榜", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                }
-                                Text("查看 ›", color = palette.primary, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-
-                // Join requests (for admins/owners)
-                if (canManage && joinRequests.isNotEmpty()) {
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentPadding = PaddingValues(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     item {
                         Surface(
                             color = palette.surface,
                             shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth().border(1.dp, palette.gold.copy(alpha = 0.5f), RoundedCornerShape(14.dp)),
+                            modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(14.dp)),
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(group.name, color = palette.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Text("共 ${maxOf(group.memberCount, members.size)} 位群成员", color = palette.muted, fontSize = 12.sp)
+                                group.desc?.takeIf { it.isNotBlank() }?.let {
+                                    Text(it, color = palette.muted, fontSize = 13.sp)
+                                }
+                            }
+                        }
+                    }
+
+                    // Group notice
+                    item {
+                        Surface(
+                            color = palette.surface,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(14.dp)),
                         ) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("入群审核 (${joinRequests.size})", color = palette.gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                joinRequests.forEach { req ->
-                                    Row(
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text("群公告", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                    if (canManage && !editingNotice) {
+                                        TextButton(onClick = { editingNotice = true }) {
+                                            Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("编辑", fontSize = 12.sp)
+                                        }
+                                    }
+                                }
+                                if (editingNotice) {
+                                    ForHappyTextField(
+                                        value = noticeDraft,
+                                        onValueChange = { noticeDraft = it },
+                                        placeholder = "输入群公告内容…",
+                                        singleLine = false,
+                                        minLines = 2,
+                                        maxLines = 5,
                                         modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        ForHappyAvatar(username = req.displayName, avatarUrl = req.avatar, imageLoader = api.imageLoader, size = 30.dp)
-                                        Text(req.displayName, color = palette.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                                        TextButton(onClick = {
-                                            scope.launch {
-                                                api.handleGroupJoinRequest(group.id, req.id, false)
-                                                joinRequests = joinRequests.filterNot { it.id == req.id }
-                                            }
-                                        }) { Text("拒绝", color = palette.danger, fontSize = 12.sp) }
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(onClick = { editingNotice = false }) { Text("取消") }
                                         Button(
+                                            enabled = !busy,
                                             onClick = {
+                                                busy = true
                                                 scope.launch {
-                                                    api.handleGroupJoinRequest(group.id, req.id, true)
-                                                    joinRequests = joinRequests.filterNot { it.id == req.id }
-                                                    members = api.fetchGroupMembers(group.id)
+                                                    val res = api.updateGroupNotice(group.id, noticeDraft)
+                                                    busy = false
+                                                    res
+                                                        .onSuccess {
+                                                            editingNotice = false
+                                                            noticeFeedback = "群公告已更新"
+                                                            controller.refreshGroups()
+                                                        }.onFailure {
+                                                            noticeFeedback = it.message ?: "更新失败"
+                                                        }
                                                 }
                                             },
-                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                        ) { Text("通过", fontSize = 12.sp) }
+                                        ) { Text("保存公告") }
+                                    }
+                                } else {
+                                    Text(
+                                        text = noticeDraft.ifBlank { "暂无群公告" },
+                                        color = if (noticeDraft.isBlank()) palette.muted else palette.text,
+                                        fontSize = 13.sp,
+                                    )
+                                }
+                                noticeFeedback?.let {
+                                    Text(it, color = palette.primary, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+
+                    // Controls: Pin / Mute / Clean Mode / Scroll Policy / Redpack Archive
+                    item {
+                        Surface(
+                            color = palette.surface,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(14.dp)),
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("置顶群聊", color = palette.text, fontSize = 14.sp)
+                                    Switch(checked = isPinned, onCheckedChange = { controller.toggleSessionPinned("g:${group.id}") })
+                                }
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("消息免打扰", color = palette.text, fontSize = 14.sp)
+                                    Switch(
+                                        checked = group.muted,
+                                        onCheckedChange = { nextMute ->
+                                            controller.setGroupMutedLocal(group.id, nextMute)
+                                            scope.launch {
+                                                if (!api.setGroupMute(group.id, nextMute)) {
+                                                    controller.setGroupMutedLocal(group.id, !nextMute)
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                                if (onToggleBlurAll != null) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("全图防窥模糊", color = palette.text, fontSize = 14.sp)
+                                            Text("群聊与图廊图片默认高斯模糊，点按单张看清", color = palette.muted, fontSize = 11.sp)
+                                        }
+                                        Switch(
+                                            checked = blurAllEnabled,
+                                            onCheckedChange = { onToggleBlurAll(it) },
+                                        )
+                                    }
+                                }
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("清爽模式", color = palette.text, fontSize = 14.sp)
+                                        Text("一键隐藏全部装扮与气泡特效，阅读更纯粹", color = palette.muted, fontSize = 11.sp)
+                                    }
+                                    Switch(
+                                        checked = state.cleanDecoMode,
+                                        onCheckedChange = { controller.setCleanDecoMode(it) },
+                                    )
+                                }
+                                if (!state.cleanDecoMode && onUpdateCleanConfig != null) {
+                                    HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
+                                    Text("按部位选择性关闭他人装扮", color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        listOf(
+                                            Triple("隐藏炫彩昵称", cleanDecoConfig.cleanHideOthersNick) { v: Boolean -> cleanDecoConfig.copy(cleanHideOthersNick = v) },
+                                            Triple("隐藏称号铭牌", cleanDecoConfig.cleanHideOthersStyles) { v: Boolean -> cleanDecoConfig.copy(cleanHideOthersStyles = v) },
+                                            Triple("隐藏徽章图标", cleanDecoConfig.cleanHideOthersBadges) { v: Boolean -> cleanDecoConfig.copy(cleanHideOthersBadges = v) },
+                                            Triple("隐藏气泡皮肤", cleanDecoConfig.cleanHideBubbles) { v: Boolean -> cleanDecoConfig.copy(cleanHideBubbles = v) },
+                                            Triple("隐藏 +1 回应框", cleanDecoConfig.cleanHideReplyFrames) { v: Boolean -> cleanDecoConfig.copy(cleanHideReplyFrames = v) },
+                                            Triple("隐藏气泡挂件", cleanDecoConfig.cleanPauseOrnaments) { v: Boolean -> cleanDecoConfig.copy(cleanPauseOrnaments = v) },
+                                        ).forEach { (label, checked, updater) ->
+                                            FilterChip(
+                                                selected = checked,
+                                                onClick = { onUpdateCleanConfig(updater(!checked)) },
+                                                label = { Text(label, fontSize = 11.5.sp) },
+                                            )
+                                        }
+                                    }
+                                    if (onOpenSelectiveCosmetics != null) {
+                                        Row(
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .clickable(role = Role.Button) { onOpenSelectiveCosmetics() }
+                                                    .padding(vertical = 4.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Icon(Icons.Rounded.FilterList, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
+                                                Column {
+                                                    Text("选择性关闭指定装扮", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                                    Text("可精准屏蔽单个社区皮肤、角色套装或特效，保留其余装扮", color = palette.muted, fontSize = 11.sp)
+                                                }
+                                            }
+                                            Text(
+                                                text = if (cleanDecoConfig.blockedCosmeticKeys.isEmpty()) "去选择 ›" else "已屏蔽 ${cleanDecoConfig.blockedCosmeticKeys.size} 款 ›",
+                                                color = palette.primary,
+                                                fontSize = 12.sp,
+                                            )
+                                        }
+                                    }
+                                    if (cleanDecoConfig.blockedCosmeticKeys.isNotEmpty()) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            cleanDecoConfig.blockedCosmeticKeys.forEach { key ->
+                                                val entry = remember(key) { BadgeAndCosmeticRegistry.describeCosmeticKey(key) }
+                                                FilterChip(
+                                                    selected = true,
+                                                    onClick = {
+                                                        onUpdateCleanConfig(
+                                                            cleanDecoConfig.copy(
+                                                                blockedCosmeticKeys = cleanDecoConfig.blockedCosmeticKeys - key,
+                                                            ),
+                                                        )
+                                                    },
+                                                    label = { Text("${entry.name} ✕", fontSize = 11.sp) },
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                                HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
+                                Text("新消息滚屏策略", color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                    ChatScrollPolicy.entries.forEach { pol ->
+                                        val sel = state.scrollPolicy == pol
+                                        Surface(
+                                            color = if (sel) palette.primary else palette.surface2,
+                                            shape = RoundedCornerShape(999.dp),
+                                            modifier = Modifier.clickable(role = Role.Button) { controller.setScrollPolicy(pol) },
+                                        ) {
+                                            Text(
+                                                text = pol.label,
+                                                color = if (sel) palette.onPrimary else palette.text,
+                                                fontSize = 11.sp,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                                HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
+                                Row(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable(role = Role.Button) { onOpenRedpackArchive() }
+                                            .padding(vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Icon(Icons.Rounded.CardGiftcard, contentDescription = null, tint = palette.redpacket, modifier = Modifier.size(18.dp))
+                                        Text("本群红包记录与土豪榜", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                    }
+                                    Text("查看 ›", color = palette.primary, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+
+                    // Join requests (for admins/owners)
+                    if (canManage && joinRequests.isNotEmpty()) {
+                        item {
+                            Surface(
+                                color = palette.surface,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().border(1.dp, palette.gold.copy(alpha = 0.5f), RoundedCornerShape(14.dp)),
+                            ) {
+                                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("入群审核 (${joinRequests.size})", color = palette.gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                    joinRequests.forEach { req ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            ForHappyAvatar(username = req.displayName, avatarUrl = req.avatar, imageLoader = api.imageLoader, size = 30.dp)
+                                            Text(req.displayName, color = palette.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                            TextButton(onClick = {
+                                                scope.launch {
+                                                    api.handleGroupJoinRequest(group.id, req.id, false)
+                                                    joinRequests = joinRequests.filterNot { it.id == req.id }
+                                                }
+                                            }) { Text("拒绝", color = palette.danger, fontSize = 12.sp) }
+                                            Button(
+                                                onClick = {
+                                                    scope.launch {
+                                                        api.handleGroupJoinRequest(group.id, req.id, true)
+                                                        joinRequests = joinRequests.filterNot { it.id == req.id }
+                                                        members = api.fetchGroupMembers(group.id)
+                                                    }
+                                                },
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                            ) { Text("通过", fontSize = 12.sp) }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
 
-                // Members search & list
-                item {
-                    ForHappySearchField(
-                        value = memberQuery,
-                        onValueChange = { memberQuery = it },
-                        placeholder = "搜索群成员 (${members.size})…",
-                        height = 38.dp,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                items(visibleMembers.take(80), key = { "mem_${it.id}" }) { m ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(palette.surface)
-                            .clickable(role = Role.Button) { onSelectMember(m) }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        ForHappyAvatar(username = m.displayName, avatarUrl = m.avatar, imageLoader = api.imageLoader, size = 34.dp)
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(m.displayName, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                if (m.owner) BadgePill("群主", containerColor = palette.gold.copy(alpha = 0.2f), contentColor = palette.gold)
-                                else if (m.admin) BadgePill("管理", containerColor = palette.primaryContainer, contentColor = palette.primary)
-                                m.title?.takeIf { it.isNotBlank() }?.let { BadgePill(it) }
-                            }
-                            if (m.username.isNotBlank()) {
-                                Text("@${m.username}", color = palette.muted, fontSize = 11.sp)
-                            }
-                        }
-                    }
-                }
-
-                if (state.goneGroups.isNotEmpty()) {
-                    item(key = "gone_groups_card") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "可加入的其他群聊 (${state.goneGroups.size})",
-                                color = palette.muted,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            state.goneGroups.forEach { gone ->
-                                GoneGroupRow(
-                                    gone = gone,
-                                    busy = joiningGoneGroupId == gone.id,
-                                    onJoin = {
-                                        if (me == null) return@GoneGroupRow
-                                        joiningGoneGroupId = gone.id
-                                        scope.launch {
-                                            val res = api.applyJoinGroup(gone.id, adultContentAck = true)
-                                            joiningGoneGroupId = null
-                                            res.onSuccess { msg ->
-                                                noticeFeedback = "${gone.name}：$msg"
-                                                controller.refreshGroups()
-                                            }.onFailure { err ->
-                                                noticeFeedback = err.message ?: "操作失败"
-                                            }
-                                        }
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-
-                if (group.id != 1L && me != null) {
+                    // Members search & list
                     item {
-                        Spacer(Modifier.height(6.dp))
-                        OutlinedButton(
-                            onClick = { showLeaveConfirm = true },
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.danger),
+                        ForHappySearchField(
+                            value = memberQuery,
+                            onValueChange = { memberQuery = it },
+                            placeholder = "搜索群成员 (${members.size})…",
+                            height = 38.dp,
                             modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+
+                    items(visibleMembers.take(80), key = { "mem_${it.id}" }) { m ->
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(palette.surface)
+                                    .clickable(role = Role.Button) { onSelectMember(m) }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text("退出该群聊")
+                            ForHappyAvatar(username = m.displayName, avatarUrl = m.avatar, imageLoader = api.imageLoader, size = 34.dp)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text(m.displayName, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                    if (m.owner) {
+                                        BadgePill("群主", containerColor = palette.gold.copy(alpha = 0.2f), contentColor = palette.gold)
+                                    } else if (m.admin) {
+                                        BadgePill("管理", containerColor = palette.primaryContainer, contentColor = palette.primary)
+                                    }
+                                    m.title?.takeIf { it.isNotBlank() }?.let { BadgePill(it) }
+                                }
+                                if (m.username.isNotBlank()) {
+                                    Text("@${m.username}", color = palette.muted, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    }
+
+                    if (state.goneGroups.isNotEmpty()) {
+                        item(key = "gone_groups_card") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "可加入的其他群聊 (${state.goneGroups.size})",
+                                    color = palette.muted,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                state.goneGroups.forEach { gone ->
+                                    GoneGroupRow(
+                                        gone = gone,
+                                        busy = joiningGoneGroupId == gone.id,
+                                        onJoin = {
+                                            if (me == null) return@GoneGroupRow
+                                            joiningGoneGroupId = gone.id
+                                            scope.launch {
+                                                val res = api.applyJoinGroup(gone.id, adultContentAck = true)
+                                                joiningGoneGroupId = null
+                                                res
+                                                    .onSuccess { msg ->
+                                                        noticeFeedback = "${gone.name}：$msg"
+                                                        controller.refreshGroups()
+                                                    }.onFailure { err ->
+                                                        noticeFeedback = err.message ?: "操作失败"
+                                                    }
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (group.id != 1L && me != null) {
+                        item {
+                            Spacer(Modifier.height(6.dp))
+                            OutlinedButton(
+                                onClick = { showLeaveConfirm = true },
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.danger),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("退出该群聊")
+                            }
                         }
                     }
                 }
             }
-        }
         }
     }
 
@@ -1663,10 +1732,11 @@ fun MemberProfileSheet(
         dragHandle = null,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(16.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
@@ -1682,20 +1752,22 @@ fun MemberProfileSheet(
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     val disguiseMode = LocalPrivacyStealthConfig.current.disguiseMode
                     val cosmeticCatalogRev by BadgeAndCosmeticRegistry.catalogRevision.collectAsState()
-                    val memberIdentity = remember(member.deco, disguiseMode, palette.isDark, cosmeticCatalogRev) {
-                        if (disguiseMode == AppDisguiseMode.NONE) {
-                            BadgeAndCosmeticRegistry.resolveEquippedIdentity(
-                                decoJson = member.deco,
-                                where = "card",
-                                isDarkTheme = palette.isDark,
-                            )
-                        } else {
-                            null
+                    val memberIdentity =
+                        remember(member.deco, disguiseMode, palette.isDark, cosmeticCatalogRev) {
+                            if (disguiseMode == AppDisguiseMode.NONE) {
+                                BadgeAndCosmeticRegistry.resolveEquippedIdentity(
+                                    decoJson = member.deco,
+                                    where = "card",
+                                    isDarkTheme = palette.isDark,
+                                )
+                            } else {
+                                null
+                            }
                         }
-                    }
-                    val gradColors = remember(memberIdentity?.nickGradientHexes, palette.text) {
-                        memberIdentity?.nickGradientHexes?.map { parseSafeHex(it, palette.text) }?.takeIf { it.size >= 2 }
-                    }
+                    val gradColors =
+                        remember(memberIdentity?.nickGradientHexes, palette.text) {
+                            memberIdentity?.nickGradientHexes?.map { parseSafeHex(it, palette.text) }?.takeIf { it.size >= 2 }
+                        }
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
@@ -1703,23 +1775,24 @@ fun MemberProfileSheet(
                         val memberNickPlatform = PlatformTextStyle(includeFontPadding = false)
                         Text(
                             text = member.displayName,
-                            style = if (gradColors != null) {
-                                TextStyle(
-                                    brush = Brush.horizontalGradient(gradColors),
-                                    fontSize = 17.sp,
-                                    lineHeight = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    platformStyle = memberNickPlatform,
-                                )
-                            } else {
-                                TextStyle(
-                                    color = palette.text,
-                                    fontSize = 17.sp,
-                                    lineHeight = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    platformStyle = memberNickPlatform,
-                                )
-                            },
+                            style =
+                                if (gradColors != null) {
+                                    TextStyle(
+                                        brush = Brush.horizontalGradient(gradColors),
+                                        fontSize = 17.sp,
+                                        lineHeight = 20.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        platformStyle = memberNickPlatform,
+                                    )
+                                } else {
+                                    TextStyle(
+                                        color = palette.text,
+                                        fontSize = 17.sp,
+                                        lineHeight = 20.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        platformStyle = memberNickPlatform,
+                                    )
+                                },
                             modifier = Modifier.align(Alignment.CenterVertically),
                         )
                         if (disguiseMode == AppDisguiseMode.NONE) {
@@ -1859,29 +1932,35 @@ fun ChatHistorySearchDialog(
         scope.launch {
             loading = true
             if (speakerSet.size <= 1) {
-                val res = api.searchChatMessages(
-                    groupId = groupId,
-                    q = kw,
-                    user = speakerSet.firstOrNull().orEmpty(),
-                    onlyImages = onlyImages,
-                    beforeId = beforeId,
-                )
+                val res =
+                    api.searchChatMessages(
+                        groupId = groupId,
+                        q = kw,
+                        user = speakerSet.firstOrNull().orEmpty(),
+                        onlyImages = onlyImages,
+                        beforeId = beforeId,
+                    )
                 results = if (beforeId == null) res.items else results + res.items
                 hasMore = res.more
             } else {
-                val merged = coroutineScope {
-                    speakerSet.take(5).map { sp ->
-                        async {
-                            api.searchChatMessages(
-                                groupId = groupId,
-                                q = kw,
-                                user = sp,
-                                onlyImages = onlyImages,
-                                beforeId = beforeId,
-                            ).items
-                        }
-                    }.awaitAll().flatten()
-                }.distinctBy { it.id }.sortedByDescending { it.id }
+                val merged =
+                    coroutineScope {
+                        speakerSet
+                            .take(5)
+                            .map { sp ->
+                                async {
+                                    api
+                                        .searchChatMessages(
+                                            groupId = groupId,
+                                            q = kw,
+                                            user = sp,
+                                            onlyImages = onlyImages,
+                                            beforeId = beforeId,
+                                        ).items
+                                }
+                            }.awaitAll()
+                            .flatten()
+                    }.distinctBy { it.id }.sortedByDescending { it.id }
                 results = if (beforeId == null) merged else (results + merged).distinctBy { it.id }
                 hasMore = false
             }
@@ -1901,203 +1980,209 @@ fun ChatHistorySearchDialog(
         ConfigureFullscreenDialogWindow(darkStatusIcons = !palette.isDark)
         DialogBackOwnerScope {
             BackHandler(onBack = onDismiss)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.bg)
-                .navigationBarsPadding(),
-        ) {
-            Surface(color = palette.surface) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .height(ForHappyDimens.topBarHeight)
-                        .padding(horizontal = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
-                    }
-                    Text("搜索「$groupName」聊天记录", color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                }
-            }
-            HorizontalDivider(color = palette.line)
-
             Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg)
+                        .navigationBarsPadding(),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ForHappySearchField(
-                        value = queryText,
-                        onValueChange = { queryText = it },
-                        placeholder = "搜索聊天记录或 @发言人…",
-                        height = 38.dp,
-                        autoFocus = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Surface(
-                        color = if (onlyImages) palette.primary else palette.surface2,
-                        shape = CircleShape,
-                        modifier = Modifier
-                            .height(38.dp)
-                            .border(
-                                1.dp,
-                                if (onlyImages) palette.primary else palette.line.copy(alpha = 0.7f),
-                                CircleShape,
-                            )
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button) { onlyImages = !onlyImages },
+                Surface(color = palette.surface) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .height(ForHappyDimens.topBarHeight)
+                                .padding(horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                        ) {
-                            Text(
-                                text = "只看图",
-                                color = if (onlyImages) palette.onPrimary else palette.text,
-                                fontSize = 12.sp,
-                                fontWeight = if (onlyImages) FontWeight.SemiBold else FontWeight.Medium,
-                            )
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
                         }
+                        Text("搜索「$groupName」聊天记录", color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     }
                 }
+                HorizontalDivider(color = palette.line)
 
-                if (members.isNotEmpty()) {
-                    Text("发言人筛选（可多选）", color = palette.muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(members, key = { "spk_${it.id}_${it.username}" }) { m ->
-                            val key = m.username.ifBlank { m.displayName }
-                            val selected = key in selectedSpeakers
-                            Surface(
-                                color = if (selected) palette.primary else palette.surface2,
-                                shape = RoundedCornerShape(999.dp),
-                                modifier = Modifier
-                                    .border(1.dp, if (selected) palette.primary else palette.line, RoundedCornerShape(999.dp))
-                                    .clickable(role = Role.Button) {
-                                        selectedSpeakers = if (selected) selectedSpeakers - key else selectedSpeakers + key
-                                    },
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    if (selected) {
-                                        Icon(Icons.Rounded.Check, contentDescription = null, tint = palette.onPrimary, modifier = Modifier.size(12.dp))
-                                    }
-                                    Text(
-                                        text = m.displayName,
-                                        color = if (selected) palette.onPrimary else palette.text,
-                                        fontSize = 11.sp,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            HorizontalDivider(color = palette.line)
-
-            if (loading && results.isEmpty()) {
-                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = palette.primary)
-                }
-            } else if (results.isEmpty()) {
-                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = if (queryText.isBlank() && selectedSpeakers.isEmpty() && !onlyImages) {
-                            "输入关键词、选择发言人或勾选只看图"
-                        } else {
-                            "没有找到相关消息"
-                        },
-                        color = palette.muted,
-                        fontSize = 13.sp,
-                    )
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(12.dp),
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(results, key = { "hist_srch_${it.id}" }) { m ->
-                        val ts = remember(m.createdAt) {
-                            runCatching {
-                                ForHappyTimeFormatters.formatEpochSec(
-                                    epochSec = m.createdAt,
-                                    formatter = ForHappyTimeFormatters.MM_DD_HH_MM_CN,
-                                    zone = ForHappyTimeFormatters.systemZone(),
-                                )
-                            }.getOrDefault("")
-                        }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        ForHappySearchField(
+                            value = queryText,
+                            onValueChange = { queryText = it },
+                            placeholder = "搜索聊天记录或 @发言人…",
+                            height = 38.dp,
+                            autoFocus = true,
+                            modifier = Modifier.weight(1f),
+                        )
                         Surface(
-                            color = palette.surface,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-                                .clickable(role = Role.Button) { onSelectMessage(m.id) },
+                            color = if (onlyImages) palette.primary else palette.surface2,
+                            shape = CircleShape,
+                            modifier =
+                                Modifier
+                                    .height(38.dp)
+                                    .border(
+                                        1.dp,
+                                        if (onlyImages) palette.primary else palette.line.copy(alpha = 0.7f),
+                                        CircleShape,
+                                    ).clip(CircleShape)
+                                    .clickable(role = Role.Button) { onlyImages = !onlyImages },
                         ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp),
                             ) {
-                                ForHappyAvatar(
-                                    username = m.displayAuthor,
-                                    avatarUrl = m.resolvedAvatar,
-                                    imageLoader = api.imageLoader,
-                                    size = 32.dp,
+                                Text(
+                                    text = "只看图",
+                                    color = if (onlyImages) palette.onPrimary else palette.text,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (onlyImages) FontWeight.SemiBold else FontWeight.Medium,
                                 )
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                    ) {
-                                        Text(m.displayAuthor, color = palette.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                        Text(ts, color = palette.muted, fontSize = 10.sp)
-                                    }
-                                    Text(
-                                        text = ChatRichTextParser.previewSummary(m.body).ifBlank { if (m.allMedia.isNotEmpty()) "[图片]" else "[消息]" },
-                                        color = palette.muted,
-                                        fontSize = 12.sp,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                m.allMedia.firstOrNull()?.resolvedUrl?.let { thumb ->
-                                    AsyncImage(
-                                        model = MediaUrlRewriter.rewriteWithExtProxy(thumb),
-                                        imageLoader = api.imageLoader,
-                                        contentDescription = messagePreviewThumbnailContentDescription(m.displayAuthor),
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(8.dp)),
-                                    )
-                                }
                             }
                         }
                     }
 
-                    if (hasMore) {
-                        item {
-                            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                OutlinedButton(onClick = { runSearch(results.lastOrNull()?.id) }) {
-                                    Text("加载更多结果")
+                    if (members.isNotEmpty()) {
+                        Text("发言人筛选（可多选）", color = palette.muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(members, key = { "spk_${it.id}_${it.username}" }) { m ->
+                                val key = m.username.ifBlank { m.displayName }
+                                val selected = key in selectedSpeakers
+                                Surface(
+                                    color = if (selected) palette.primary else palette.surface2,
+                                    shape = RoundedCornerShape(999.dp),
+                                    modifier =
+                                        Modifier
+                                            .border(1.dp, if (selected) palette.primary else palette.line, RoundedCornerShape(999.dp))
+                                            .clickable(role = Role.Button) {
+                                                selectedSpeakers = if (selected) selectedSpeakers - key else selectedSpeakers + key
+                                            },
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        if (selected) {
+                                            Icon(Icons.Rounded.Check, contentDescription = null, tint = palette.onPrimary, modifier = Modifier.size(12.dp))
+                                        }
+                                        Text(
+                                            text = m.displayName,
+                                            color = if (selected) palette.onPrimary else palette.text,
+                                            fontSize = 11.sp,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = palette.line)
+
+                if (loading && results.isEmpty()) {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = palette.primary)
+                    }
+                } else if (results.isEmpty()) {
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text =
+                                if (queryText.isBlank() && selectedSpeakers.isEmpty() && !onlyImages) {
+                                    "输入关键词、选择发言人或勾选只看图"
+                                } else {
+                                    "没有找到相关消息"
+                                },
+                            color = palette.muted,
+                            fontSize = 13.sp,
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(results, key = { "hist_srch_${it.id}" }) { m ->
+                            val ts =
+                                remember(m.createdAt) {
+                                    runCatching {
+                                        ForHappyTimeFormatters.formatEpochSec(
+                                            epochSec = m.createdAt,
+                                            formatter = ForHappyTimeFormatters.MM_DD_HH_MM_CN,
+                                            zone = ForHappyTimeFormatters.systemZone(),
+                                        )
+                                    }.getOrDefault("")
+                                }
+                            Surface(
+                                color = palette.surface,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                                        .clickable(role = Role.Button) { onSelectMessage(m.id) },
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    ForHappyAvatar(
+                                        username = m.displayAuthor,
+                                        avatarUrl = m.resolvedAvatar,
+                                        imageLoader = api.imageLoader,
+                                        size = 32.dp,
+                                    )
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            Text(m.displayAuthor, color = palette.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                            Text(ts, color = palette.muted, fontSize = 10.sp)
+                                        }
+                                        Text(
+                                            text = ChatRichTextParser.previewSummary(m.body).ifBlank { if (m.allMedia.isNotEmpty()) "[图片]" else "[消息]" },
+                                            color = palette.muted,
+                                            fontSize = 12.sp,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    m.allMedia.firstOrNull()?.resolvedUrl?.let { thumb ->
+                                        AsyncImage(
+                                            model = MediaUrlRewriter.rewriteWithExtProxy(thumb),
+                                            imageLoader = api.imageLoader,
+                                            contentDescription = messagePreviewThumbnailContentDescription(m.displayAuthor),
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.size(38.dp).clip(RoundedCornerShape(8.dp)),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (hasMore) {
+                            item {
+                                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    OutlinedButton(onClick = { runSearch(results.lastOrNull()?.id) }) {
+                                        Text("加载更多结果")
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        }
         }
     }
 }
@@ -2107,11 +2192,12 @@ private fun formatSessionTime(epochSec: Long): String {
     val nowSec = ServerClock.serverNowSec()
     val todayDay = (nowSec + 28_800L).floorDiv(86_400L)
     val itemDay = (epochSec + 28_800L).floorDiv(86_400L)
-    val formatter = when {
-        itemDay == todayDay -> ForHappyTimeFormatters.HH_MM_CN
-        todayDay - itemDay == 1L -> ForHappyTimeFormatters.YESTERDAY_HH_MM_CN
-        else -> ForHappyTimeFormatters.MM_DD_CN
-    }
+    val formatter =
+        when {
+            itemDay == todayDay -> ForHappyTimeFormatters.HH_MM_CN
+            todayDay - itemDay == 1L -> ForHappyTimeFormatters.YESTERDAY_HH_MM_CN
+            else -> ForHappyTimeFormatters.MM_DD_CN
+        }
     return runCatching {
         ForHappyTimeFormatters.formatEpochSec(
             epochSec = epochSec,
@@ -2132,27 +2218,38 @@ fun SelectiveCosmeticBlockDialog(
     val palette = LocalForHappyPalette.current
     val cosmeticCatalogRev by BadgeAndCosmeticRegistry.catalogRevision.collectAsState()
     var query by remember { mutableStateOf("") }
-    val allEntries = remember(cosmeticCatalogRev) {
-        BadgeAndCosmeticRegistry.buildSelectableCosmeticCatalog()
-    }
+    val allEntries =
+        remember(cosmeticCatalogRev) {
+            BadgeAndCosmeticRegistry.buildSelectableCosmeticCatalog()
+        }
     val q = query.trim().lowercase()
-    val filteredRecent = remember(recentChatEntries, q) {
-        if (q.isEmpty()) recentChatEntries
-        else recentChatEntries.filter {
-            it.name.lowercase().contains(q) ||
-                it.subtitle.lowercase().contains(q) ||
-                it.key.lowercase().contains(q)
+    val filteredRecent =
+        remember(recentChatEntries, q) {
+            if (q.isEmpty()) {
+                recentChatEntries
+            } else {
+                recentChatEntries.filter {
+                    it.name.lowercase().contains(q) ||
+                        it.subtitle.lowercase().contains(q) ||
+                        it.key.lowercase().contains(q)
+                }
+            }
         }
-    }
-    val groupedCatalog = remember(allEntries, q) {
-        val filtered = if (q.isEmpty()) allEntries else allEntries.filter {
-            it.name.lowercase().contains(q) ||
-                it.subtitle.lowercase().contains(q) ||
-                it.category.lowercase().contains(q) ||
-                it.key.lowercase().contains(q)
+    val groupedCatalog =
+        remember(allEntries, q) {
+            val filtered =
+                if (q.isEmpty()) {
+                    allEntries
+                } else {
+                    allEntries.filter {
+                        it.name.lowercase().contains(q) ||
+                            it.subtitle.lowercase().contains(q) ||
+                            it.category.lowercase().contains(q) ||
+                            it.key.lowercase().contains(q)
+                    }
+                }
+            filtered.groupBy { it.category }
         }
-        filtered.groupBy { it.category }
-    }
     val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Dialog(
@@ -2163,17 +2260,19 @@ fun SelectiveCosmeticBlockDialog(
         DialogBackOwnerScope {
             BackHandler(onBack = onDismiss)
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(palette.bg),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg),
             ) {
                 Surface(color = if (palette.isModernUi) palette.glassSurface else palette.surface) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .height(if (palette.isModernUi) 52.dp else ForHappyDimens.topBarHeight)
-                            .padding(horizontal = 6.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .height(if (palette.isModernUi) 52.dp else ForHappyDimens.topBarHeight)
+                                .padding(horizontal = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconButton(onClick = onDismiss) {
@@ -2204,12 +2303,13 @@ fun SelectiveCosmeticBlockDialog(
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 14.dp,
-                        end = 14.dp,
-                        top = 12.dp,
-                        bottom = 18.dp + navBottomPad,
-                    ),
+                    contentPadding =
+                        PaddingValues(
+                            start = 14.dp,
+                            end = 14.dp,
+                            top = 12.dp,
+                            bottom = 18.dp + navBottomPad,
+                        ),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item {
@@ -2246,9 +2346,10 @@ fun SelectiveCosmeticBlockDialog(
                             Surface(
                                 color = palette.surface,
                                 shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .border(1.dp, palette.primary.copy(alpha = 0.35f), RoundedCornerShape(14.dp)),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, palette.primary.copy(alpha = 0.35f), RoundedCornerShape(14.dp)),
                             ) {
                                 Column(
                                     modifier = Modifier.padding(12.dp),
@@ -2275,11 +2376,12 @@ fun SelectiveCosmeticBlockDialog(
                                             FilterChip(
                                                 selected = blocked,
                                                 onClick = {
-                                                    val next = if (blocked) {
-                                                        config.blockedCosmeticKeys - entry.key
-                                                    } else {
-                                                        config.blockedCosmeticKeys + entry.key
-                                                    }
+                                                    val next =
+                                                        if (blocked) {
+                                                            config.blockedCosmeticKeys - entry.key
+                                                        } else {
+                                                            config.blockedCosmeticKeys + entry.key
+                                                        }
                                                     onUpdateConfig(config.copy(blockedCosmeticKeys = next))
                                                 },
                                                 label = {
@@ -2299,9 +2401,10 @@ fun SelectiveCosmeticBlockDialog(
                             Surface(
                                 color = palette.surface,
                                 shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .border(1.dp, palette.line, RoundedCornerShape(14.dp)),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, palette.line, RoundedCornerShape(14.dp)),
                             ) {
                                 Column(
                                     modifier = Modifier.padding(12.dp),
@@ -2317,11 +2420,12 @@ fun SelectiveCosmeticBlockDialog(
                                             FilterChip(
                                                 selected = blocked,
                                                 onClick = {
-                                                    val next = if (blocked) {
-                                                        config.blockedCosmeticKeys - entry.key
-                                                    } else {
-                                                        config.blockedCosmeticKeys + entry.key
-                                                    }
+                                                    val next =
+                                                        if (blocked) {
+                                                            config.blockedCosmeticKeys - entry.key
+                                                        } else {
+                                                            config.blockedCosmeticKeys + entry.key
+                                                        }
                                                     onUpdateConfig(config.copy(blockedCosmeticKeys = next))
                                                 },
                                                 label = {

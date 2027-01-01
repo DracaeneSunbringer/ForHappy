@@ -25,19 +25,19 @@ fun formatTabUnreadStateDescription(
     badgeCount: Int = 0,
     badgeIsMention: Boolean = false,
     showDot: Boolean = false,
-): String = when {
-    badgeIsMention && badgeCount > 0 -> "有 @提及，${formatUnreadBadgeCount(badgeCount)} 条未读"
-    badgeIsMention -> "有 @提及"
-    badgeCount > 0 -> "${formatUnreadBadgeCount(badgeCount)} 条未读"
-    showDot -> "有新动态"
-    else -> ""
-}
+): String =
+    when {
+        badgeIsMention && badgeCount > 0 -> "有 @提及，${formatUnreadBadgeCount(badgeCount)} 条未读"
+        badgeIsMention -> "有 @提及"
+        badgeCount > 0 -> "${formatUnreadBadgeCount(badgeCount)} 条未读"
+        showDot -> "有新动态"
+        else -> ""
+    }
 
 /**
  * Formats an accessible state description for notification bell buttons.
  */
-fun formatBellUnreadStateDescription(unreadCount: Int): String =
-    if (unreadCount > 0) "${formatUnreadBadgeCount(unreadCount)} 条未读通知" else "暂无未读通知"
+fun formatBellUnreadStateDescription(unreadCount: Int): String = if (unreadCount > 0) "${formatUnreadBadgeCount(unreadCount)} 条未读通知" else "暂无未读通知"
 
 /**
  * Maps a raw emoji key (Unicode emoji, "+1", or colon-delimited sticker key like "pack:name")
@@ -72,8 +72,7 @@ fun formatReactionChipAccessibility(
 /**
  * Resolves the programmatic error announcement string for [ForHappyTextField].
  */
-fun resolveTextFieldErrorMessage(errorText: String?): String =
-    errorText?.trim().takeUnless { it.isNullOrEmpty() } ?: DEFAULT_TEXT_FIELD_ERROR_MESSAGE
+fun resolveTextFieldErrorMessage(errorText: String?): String = errorText?.trim().takeUnless { it.isNullOrEmpty() } ?: DEFAULT_TEXT_FIELD_ERROR_MESSAGE
 
 /**
  * Resolves the effective touch-target minimum size for [ForHappyIconAction], enforcing
@@ -98,19 +97,21 @@ fun Modifier.forHappyTabSemantics(
     badgeCount: Int = 0,
     badgeIsMention: Boolean = false,
     showDot: Boolean = false,
-): Modifier = this.semantics(mergeDescendants = true) {
-    this.role = Role.Tab
-    this.selected = selected
-    this.contentDescription = label
-    val unreadDesc = formatTabUnreadStateDescription(
-        badgeCount = badgeCount,
-        badgeIsMention = badgeIsMention,
-        showDot = showDot,
-    )
-    if (unreadDesc.isNotEmpty()) {
-        this.stateDescription = unreadDesc
+): Modifier =
+    this.semantics(mergeDescendants = true) {
+        this.role = Role.Tab
+        this.selected = selected
+        this.contentDescription = label
+        val unreadDesc =
+            formatTabUnreadStateDescription(
+                badgeCount = badgeCount,
+                badgeIsMention = badgeIsMention,
+                showDot = showDot,
+            )
+        if (unreadDesc.isNotEmpty()) {
+            this.stateDescription = unreadDesc
+        }
     }
-}
 
 /**
  * Applies merged button semantics with optional state description (e.g., unread count).
@@ -118,13 +119,14 @@ fun Modifier.forHappyTabSemantics(
 fun Modifier.forHappyMergedButtonSemantics(
     contentDescription: String,
     stateDescription: String? = null,
-): Modifier = this.semantics(mergeDescendants = true) {
-    this.role = Role.Button
-    this.contentDescription = contentDescription
-    if (!stateDescription.isNullOrBlank()) {
-        this.stateDescription = stateDescription
+): Modifier =
+    this.semantics(mergeDescendants = true) {
+        this.role = Role.Button
+        this.contentDescription = contentDescription
+        if (!stateDescription.isNullOrBlank()) {
+            this.stateDescription = stateDescription
+        }
     }
-}
 
 /**
  * Applies toggle chip semantics for reaction / filter chips.
@@ -132,26 +134,29 @@ fun Modifier.forHappyMergedButtonSemantics(
 fun Modifier.forHappyToggleChipSemantics(
     contentDescription: String,
     stateDescription: String,
-): Modifier = this.semantics(mergeDescendants = true) {
-    this.contentDescription = contentDescription
-    this.stateDescription = stateDescription
-}
+): Modifier =
+    this.semantics(mergeDescendants = true) {
+        this.contentDescription = contentDescription
+        this.stateDescription = stateDescription
+    }
 
 /**
  * Marks a screen or section title as a heading for TalkBack heading navigation (WCAG 2.2 SC 1.3.1).
  */
-fun Modifier.forHappyHeading(): Modifier = this.semantics {
-    heading()
-}
+fun Modifier.forHappyHeading(): Modifier =
+    this.semantics {
+        heading()
+    }
 
 /**
  * Marks a transient status banner or toast as an accessible live region (WCAG 2.2 SC 4.1.3).
  */
 fun Modifier.forHappyLiveRegion(
     mode: LiveRegionMode = LiveRegionMode.Polite,
-): Modifier = this.semantics {
-    liveRegion = mode
-}
+): Modifier =
+    this.semantics {
+        liveRegion = mode
+    }
 
 /**
  * Associates a form label and programmatic error state with a BasicTextField (WCAG 2.2 SC 1.3.1 & SC 3.3.1).
@@ -160,11 +165,12 @@ fun Modifier.forHappyTextFieldSemantics(
     label: String?,
     isError: Boolean,
     errorText: String? = null,
-): Modifier = this.semantics {
-    if (!label.isNullOrBlank()) {
-        contentDescription = label
+): Modifier =
+    this.semantics {
+        if (!label.isNullOrBlank()) {
+            contentDescription = label
+        }
+        if (isError) {
+            error(resolveTextFieldErrorMessage(errorText))
+        }
     }
-    if (isError) {
-        error(resolveTextFieldErrorMessage(errorText))
-    }
-}

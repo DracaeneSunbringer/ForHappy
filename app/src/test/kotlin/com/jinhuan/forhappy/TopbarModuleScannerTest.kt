@@ -7,10 +7,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TopbarModuleScannerTest {
-
     @Test
     fun parsesDynamicTopbarHtmlMarksNewModulesAndFiltersRetiredRoutes() {
-        val sampleHtml = """
+        val sampleHtml =
+            """
             <html><body>
               <header class="topbar">
                 <nav class="mainnav">
@@ -33,7 +33,7 @@ class TopbarModuleScannerTest {
                 </nav>
               </header>
             </body></html>
-        """.trimIndent()
+            """.trimIndent()
 
         val parsed = TopbarModuleScanner.parseTopbarHtml(sampleHtml)
         assertEquals(7, parsed.size)

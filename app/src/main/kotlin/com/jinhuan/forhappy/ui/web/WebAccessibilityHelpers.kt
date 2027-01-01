@@ -34,23 +34,26 @@ import androidx.compose.ui.unit.sp
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
 
 internal object WebAccessibilityHelpers {
-
     const val DEFAULT_STATUS_NOTICE_DELAY_MS: Long = 2_500L
     const val ACCESSIBILITY_STATUS_NOTICE_DELAY_MS: Long = 8_000L
 
     // Chromium net::ERR_ABORTED (-3)
     private const val CHROMIUM_ERR_ABORTED: Int = -3
 
-    private val RAW_URL_TITLE_REGEX = Regex(
-        "^((https?://|file://|about:|data:|javascript:)\\S*|([a-z0-9-]+\\.)+[a-z]{2,}(/\\S*)?)$",
-        RegexOption.IGNORE_CASE,
-    )
+    private val RAW_URL_TITLE_REGEX =
+        Regex(
+            "^((https?://|file://|about:|data:|javascript:)\\S*|([a-z0-9-]+\\.)+[a-z]{2,}(/\\S*)?)$",
+            RegexOption.IGNORE_CASE,
+        )
 
     /**
      * Sanitizes a `WebChromeClient.onReceivedTitle` string for WCAG 2.2 SC 2.4.2 (Page Titled).
      * Ignores null/blank strings, `about:blank`, and raw URL strings, falling back to [fallbackTitle].
      */
-    fun sanitizeWebPageTitle(receivedTitle: String?, fallbackTitle: String): String {
+    fun sanitizeWebPageTitle(
+        receivedTitle: String?,
+        fallbackTitle: String,
+    ): String {
         val candidate = receivedTitle?.trim().orEmpty()
         if (candidate.isEmpty()) return fallbackTitle
         if (candidate.equals("about:blank", ignoreCase = true)) return fallbackTitle
@@ -81,13 +84,12 @@ internal object WebAccessibilityHelpers {
      * Returns an extended dismiss delay for `statusNotice` banners when accessibility services
      * are active so screen readers have time to announce the message (WCAG 2.2 SC 4.1.3).
      */
-    fun statusNoticeDismissDelayMs(isAccessibilityActive: Boolean): Long {
-        return if (isAccessibilityActive) {
+    fun statusNoticeDismissDelayMs(isAccessibilityActive: Boolean): Long =
+        if (isAccessibilityActive) {
             ACCESSIBILITY_STATUS_NOTICE_DELAY_MS
         } else {
             DEFAULT_STATUS_NOTICE_DELAY_MS
         }
-    }
 
     /**
      * Filters `WebViewClient.onReceivedError` callbacks so subresource failures and aborted
@@ -134,11 +136,12 @@ internal object WebAccessibilityHelpers {
             -> "无法连接到服务器，请检查网络后重试。"
             WebViewClient.ERROR_TIMEOUT -> "页面加载超时，请点击重试。"
             WebViewClient.ERROR_FAILED_SSL_HANDSHAKE -> "安全连接建立失败，请检查网络环境后重试。"
-            else -> if (cleanDesc.isNotEmpty()) {
-                "页面加载失败（$cleanDesc），请点击重试。"
-            } else {
-                "页面加载失败，请点击重试。"
-            }
+            else ->
+                if (cleanDesc.isNotEmpty()) {
+                    "页面加载失败（$cleanDesc），请点击重试。"
+                } else {
+                    "页面加载失败，请点击重试。"
+                }
         }
     }
 
@@ -209,7 +212,7 @@ internal object WebAccessibilityHelpers {
                 window.__fhSyncModalInert($enabledLiteral);
               }
             })();
-        """.trimIndent()
+            """.trimIndent()
     }
 }
 
@@ -224,10 +227,11 @@ internal fun WebLoadErrorPanel(
 ) {
     val palette = LocalForHappyPalette.current
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(palette.bg)
-            .padding(24.dp),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(palette.bg)
+                .padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -270,10 +274,11 @@ internal fun WebLoadErrorPanel(
                     if (onRetry != null) {
                         Button(
                             onClick = onRetry,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = palette.primary,
-                                contentColor = palette.onPrimary,
-                            ),
+                            colors =
+                                ButtonDefaults.buttonColors(
+                                    containerColor = palette.primary,
+                                    contentColor = palette.onPrimary,
+                                ),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,

@@ -64,64 +64,72 @@ object MoyuCalculator {
             offDt = offDt.plusDays(1)
         }
 
-        val (phase, countdownText, progress) = when {
-            isWeekend -> Triple(WorkPhase.WEEKEND, "周末愉快，好好休息", 1f)
-            nowDt.isBefore(startDt) -> {
-                val sec = ChronoUnit.SECONDS.between(nowDt, startDt).coerceAtLeast(0L)
-                Triple(WorkPhase.BEFORE_WORK, "距开工 ${formatHms(sec)}", 0f)
+        val (phase, countdownText, progress) =
+            when {
+                isWeekend -> Triple(WorkPhase.WEEKEND, "周末愉快，好好休息", 1f)
+                nowDt.isBefore(startDt) -> {
+                    val sec = ChronoUnit.SECONDS.between(nowDt, startDt).coerceAtLeast(0L)
+                    Triple(WorkPhase.BEFORE_WORK, "距开工 ${formatHms(sec)}", 0f)
+                }
+                !nowDt.isBefore(offDt) -> {
+                    Triple(WorkPhase.OFF_WORK, "已下班 · 今日圆满结束", 1f)
+                }
+                else -> {
+                    val left = ChronoUnit.SECONDS.between(nowDt, offDt).coerceAtLeast(0L)
+                    val total = ChronoUnit.SECONDS.between(startDt, offDt).coerceAtLeast(1L)
+                    val ratio = (1f - left.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                    Triple(WorkPhase.WORKING, "距下班 ${formatHms(left)}", ratio)
+                }
             }
-            !nowDt.isBefore(offDt) -> {
-                Triple(WorkPhase.OFF_WORK, "已下班 · 今日圆满结束", 1f)
-            }
-            else -> {
-                val left = ChronoUnit.SECONDS.between(nowDt, offDt).coerceAtLeast(0L)
-                val total = ChronoUnit.SECONDS.between(startDt, offDt).coerceAtLeast(1L)
-                val ratio = (1f - left.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-                Triple(WorkPhase.WORKING, "距下班 ${formatHms(left)}", ratio)
-            }
-        }
 
         val daysPerMonth = config.workDaysPerMonth.coerceIn(1.0, 31.0)
         val dailyPay = if (config.monthlySalary > 0.0) config.monthlySalary / daysPerMonth else 0.0
-        val earnedToday = when (phase) {
-            WorkPhase.WEEKEND -> 0.0
-            WorkPhase.BEFORE_WORK -> 0.0
-            WorkPhase.WORKING -> dailyPay * progress.toDouble()
-            WorkPhase.OFF_WORK -> dailyPay
-        }
+        val earnedToday =
+            when (phase) {
+                WorkPhase.WEEKEND -> 0.0
+                WorkPhase.BEFORE_WORK -> 0.0
+                WorkPhase.WORKING -> dailyPay * progress.toDouble()
+                WorkPhase.OFF_WORK -> dailyPay
+            }
 
-        val daysToWeekend = when (nowDt.dayOfWeek) {
-            DayOfWeek.SATURDAY, DayOfWeek.SUNDAY -> 0L
-            else -> ChronoUnit.DAYS.between(
-                today,
-                today.plusDays((DayOfWeek.FRIDAY.value - nowDt.dayOfWeek.value).toLong()),
-            ).coerceAtLeast(0L)
-        }
+        val daysToWeekend =
+            when (nowDt.dayOfWeek) {
+                DayOfWeek.SATURDAY, DayOfWeek.SUNDAY -> 0L
+                else ->
+                    ChronoUnit.DAYS
+                        .between(
+                            today,
+                            today.plusDays((DayOfWeek.FRIDAY.value - nowDt.dayOfWeek.value).toLong()),
+                        ).coerceAtLeast(0L)
+            }
 
         val targetPayDay = config.payDay.coerceIn(1, 31)
-        val thisMonthPay = LocalDate.of(
-            today.year,
-            today.month,
-            targetPayDay.coerceAtMost(today.lengthOfMonth()),
-        )
-        val nextPayDate = if (!thisMonthPay.isBefore(today)) {
-            thisMonthPay
-        } else {
-            val nm = today.plusMonths(1)
-            LocalDate.of(nm.year, nm.month, targetPayDay.coerceAtMost(nm.lengthOfMonth()))
-        }
+        val thisMonthPay =
+            LocalDate.of(
+                today.year,
+                today.month,
+                targetPayDay.coerceAtMost(today.lengthOfMonth()),
+            )
+        val nextPayDate =
+            if (!thisMonthPay.isBefore(today)) {
+                thisMonthPay
+            } else {
+                val nm = today.plusMonths(1)
+                LocalDate.of(nm.year, nm.month, targetPayDay.coerceAtMost(nm.lengthOfMonth()))
+            }
         val daysToPayday = ChronoUnit.DAYS.between(today, nextPayDate).coerceAtLeast(0L)
 
         val nextNewYear = LocalDate.of(today.year + 1, 1, 1)
         val daysToNewYear = ChronoUnit.DAYS.between(today, nextNewYear).coerceAtLeast(0L)
 
-        val customCountdowns = config.holidays.take(20).mapNotNull { h ->
-            val parsed = runCatching { LocalDate.parse(h.dateIso.trim()) }.getOrNull() ?: return@mapNotNull null
-            if (h.name.isBlank()) return@mapNotNull null
-            val targetDate = if (!parsed.isBefore(today)) parsed else parsed.withYear(today.year + 1)
-            val d = ChronoUnit.DAYS.between(today, targetDate).coerceAtLeast(0L)
-            h.name.trim() to d
-        }
+        val customCountdowns =
+            config.holidays.take(20).mapNotNull { h ->
+                val parsed = runCatching { LocalDate.parse(h.dateIso.trim()) }.getOrNull() ?: return@mapNotNull null
+                if (h.name.isBlank()) return@mapNotNull null
+                val targetDate = if (!parsed.isBefore(today)) parsed else parsed.withYear(today.year + 1)
+                val d = ChronoUnit.DAYS.between(today, targetDate).coerceAtLeast(0L)
+                h.name.trim() to d
+            }
 
         return MoyuSnapshot(
             phase = phase,
@@ -152,24 +160,27 @@ object MoyuCalculator {
         val postLeft = (5 - posts).coerceAtLeast(0)
 
         return when (style) {
-            "B" -> listOf(
-                "极简战报 · ${snapshot.dayLabel}",
-                "今日看帖 $seen · 发图 $posts · 群聊 $msgs",
-                "前台摸鱼 $moyuDur · 收益 ${snapshot.formattedEarnedExact}",
-                "距发薪 ${snapshot.daysToPayday} 天 · 距周末 ${snapshot.daysToWeekend} 天",
-            )
-            "C" -> listOf(
-                "尽欢摸鱼认证证书",
-                "特授予 @$username · ${snapshot.dayLabel}",
-                "带薪专注时长 $moyuDur · 折合 ${snapshot.formattedEarnedExact}",
-                "站内活跃：浏览 $seen · 发言 $msgs · 发布 $posts",
-            )
-            else -> listOf(
-                "今日尽欢摸鱼日报 · ${snapshot.dayLabel}",
-                "今天看了 $seen 帖 · 发图 $posts · 水群 $msgs",
-                if (badgeLeft > 0) "🏅 再看 $badgeLeft 个未看帖 → 摸鱼高手" else "🏅 今日「摸鱼高手」已达标！",
-                if (postLeft > 0) "🏅 再发 $postLeft 图 → 发图达人" else "🏅 今日「发图达人」已达标！",
-            )
+            "B" ->
+                listOf(
+                    "极简战报 · ${snapshot.dayLabel}",
+                    "今日看帖 $seen · 发图 $posts · 群聊 $msgs",
+                    "前台摸鱼 $moyuDur · 收益 ${snapshot.formattedEarnedExact}",
+                    "距发薪 ${snapshot.daysToPayday} 天 · 距周末 ${snapshot.daysToWeekend} 天",
+                )
+            "C" ->
+                listOf(
+                    "尽欢摸鱼认证证书",
+                    "特授予 @$username · ${snapshot.dayLabel}",
+                    "带薪专注时长 $moyuDur · 折合 ${snapshot.formattedEarnedExact}",
+                    "站内活跃：浏览 $seen · 发言 $msgs · 发布 $posts",
+                )
+            else ->
+                listOf(
+                    "今日尽欢摸鱼日报 · ${snapshot.dayLabel}",
+                    "今天看了 $seen 帖 · 发图 $posts · 水群 $msgs",
+                    if (badgeLeft > 0) "🏅 再看 $badgeLeft 个未看帖 → 摸鱼高手" else "🏅 今日「摸鱼高手」已达标！",
+                    if (postLeft > 0) "🏅 再发 $postLeft 图 → 发图达人" else "🏅 今日「发图达人」已达标！",
+                )
         }
     }
 
@@ -185,20 +196,22 @@ object MoyuCalculator {
         val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
 
-        val (bgHex, cardHex, accentHex, titleHex, bodyHex) = when (style) {
-            "B" -> listOf(0xFF132219.toInt(), 0xFF1B3024.toInt(), 0xFF34A853.toInt(), 0xFFFFFFFF.toInt(), 0xFFB8D1C2.toInt())
-            "C" -> listOf(0xFFFDF5E6.toInt(), 0xFFFFFFFF.toInt(), 0xFFC58C24.toInt(), 0xFF3D290A.toInt(), 0xFF6B532C.toInt())
-            else -> listOf(0xFFF6F4EE.toInt(), 0xFFFFFFFF.toInt(), 0xFF1B7F4B.toInt(), 0xFF1B241E.toInt(), 0xFF5A655E.toInt())
-        }
+        val (bgHex, cardHex, accentHex, titleHex, bodyHex) =
+            when (style) {
+                "B" -> listOf(0xFF132219.toInt(), 0xFF1B3024.toInt(), 0xFF34A853.toInt(), 0xFFFFFFFF.toInt(), 0xFFB8D1C2.toInt())
+                "C" -> listOf(0xFFFDF5E6.toInt(), 0xFFFFFFFF.toInt(), 0xFFC58C24.toInt(), 0xFF3D290A.toInt(), 0xFF6B532C.toInt())
+                else -> listOf(0xFFF6F4EE.toInt(), 0xFFFFFFFF.toInt(), 0xFF1B7F4B.toInt(), 0xFF1B241E.toInt(), 0xFF5A655E.toInt())
+            }
 
         canvas.drawColor(bgHex)
         val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = cardHex }
-        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = accentHex
-            alpha = 70
-            this.style = Paint.Style.STROKE
-            strokeWidth = 3f
-        }
+        val borderPaint =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = accentHex
+                alpha = 70
+                this.style = Paint.Style.STROKE
+                strokeWidth = 3f
+            }
         val rect = RectF(44f, 44f, width - 44f, height - 44f)
         canvas.drawRoundRect(rect, 32f, 32f, cardPaint)
         canvas.drawRoundRect(rect, 32f, 32f, borderPaint)
@@ -207,25 +220,28 @@ object MoyuCalculator {
         canvas.drawRoundRect(RectF(80f, 84f, 92f, 134f), 6f, 6f, accentBar)
 
         val lines = formatReportText(style, snapshot, today, foregroundSec, username)
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = titleHex
-            textSize = 40f
-            typeface = Typeface.DEFAULT_BOLD
-        }
+        val titlePaint =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = titleHex
+                textSize = 40f
+                typeface = Typeface.DEFAULT_BOLD
+            }
         canvas.drawText(lines.firstOrNull().orEmpty(), 112f, 124f, titlePaint)
 
-        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = bodyHex
-            textSize = 30f
-        }
+        val bodyPaint =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = bodyHex
+                textSize = 30f
+            }
         lines.drop(1).forEachIndexed { idx, text ->
             canvas.drawText(text, 84f, 220f + idx * 78f, bodyPaint)
         }
 
-        val footPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = accentHex
-            textSize = 24f
-        }
+        val footPaint =
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = accentHex
+                textSize = 24f
+            }
         canvas.drawText("52dmeme · @${username.ifBlank { "欢友" }} · ${snapshot.countdownText}", 84f, 482f, footPaint)
 
         return ByteArrayOutputStream().use { baos ->
@@ -235,7 +251,11 @@ object MoyuCalculator {
         }
     }
 
-    fun parseHm(raw: String, defHour: Int, defMin: Int): LocalTime {
+    fun parseHm(
+        raw: String,
+        defHour: Int,
+        defMin: Int,
+    ): LocalTime {
         val parts = raw.trim().split(':')
         val h = parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 23) ?: defHour
         val m = parts.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 59) ?: defMin
