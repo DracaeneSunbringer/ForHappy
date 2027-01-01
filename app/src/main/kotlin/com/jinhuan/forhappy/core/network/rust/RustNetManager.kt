@@ -233,10 +233,16 @@ class RustNetManager(
         if (!RustNetBridge.libraryLoaded) return
         val raw = runCatching { RustNetBridge.nativeGetStatusJson() }.getOrNull() ?: return
         val parsed = runCatching { ForHappyJson.decodeFromString<RustNetStatus>(raw) }.getOrNull() ?: return
+        applyParsedStatus(parsed)
+    }
+
+    internal suspend fun applyParsedStatus(parsed: RustNetStatus) {
         if (parsed.port > 0) {
             gatewayPort = parsed.port
         }
-        _status.value = parsed
+        if (_status.value != parsed) {
+            _status.value = parsed
+        }
         val ss = parsed.selectStateJson
         if (ss.isNotBlank() && ss != lastPersistedStateJson) {
             lastPersistedStateJson = ss

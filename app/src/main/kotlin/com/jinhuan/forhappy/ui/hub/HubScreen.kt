@@ -49,6 +49,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -92,6 +93,7 @@ import com.jinhuan.forhappy.ui.wall.DialogBackOwnerScope
 import com.jinhuan.forhappy.ui.wall.FullscreenDialogProperties
 import com.jinhuan.forhappy.ui.web.ShelllessWebScreen
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -194,6 +196,7 @@ fun HubScreen(
     moyuConfig: MoyuConfig = MoyuConfig(),
     onMoyuConfigUpdated: (MoyuConfig) -> Unit = {},
     moyuForegroundSec: Long = 0L,
+    moyuForegroundSecFlow: StateFlow<Long>? = null,
     onResetMoyuForeground: () -> Unit = {},
     onPinnedIdsChanged: (List<String>) -> Unit = {},
     onJumpToGroupChat: ((Long) -> Unit)? = null,
@@ -226,14 +229,6 @@ fun HubScreen(
     var showCards52bDialog by remember { mutableStateOf(false) }
     var cardPacks52b by remember { mutableStateOf<List<Owner52bPack>>(emptyList()) }
     var activeWebEntry by remember { mutableStateOf<HubModuleEntry?>(null) }
-
-    var nowEpochSec by remember { mutableLongStateOf(ServerClock.serverNowMs() / 1000L) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            nowEpochSec = ServerClock.serverNowMs() / 1000L
-            delay(1000L)
-        }
-    }
 
     LaunchedEffect(catalog) {
         val loaded = loadPinnedHubIds(api, catalog)
@@ -357,9 +352,6 @@ fun HubScreen(
         catalog.filter { it.id !in pinnedIds }
     }
 
-    val moyuSnapshot = remember(nowEpochSec, moyuConfig) {
-        MoyuCalculator.compute(nowEpochSec, moyuConfig)
-    }
     val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Column(
@@ -435,158 +427,15 @@ fun HubScreen(
         ) {
             // 1. Moyu Hero Card
             item(key = "moyu_hero") {
-                val showSalary = moyuConfig.monthlySalary > 0.0 &&
-                    effectiveDisguise == AppDisguiseMode.NONE &&
-                    !bossKeyActive
-                val heroShape = RoundedCornerShape(if (palette.isModernUi) 24.dp else 16.dp)
-                val heroGlow = Brush.linearGradient(
-                    listOf(
-                        palette.primary.copy(alpha = if (palette.isDark) 0.16f else 0.08f),
-                        Color.Transparent,
-                    ),
+                HubMoyuHeroCard(
+                    moyuConfig = moyuConfig,
+                    effectiveDisguise = effectiveDisguise,
+                    bossKeyActive = bossKeyActive,
+                    todayStats = todayStats,
+                    onOpenMoyuDialog = { showMoyuDialog = true },
+                    onJumpUnseenWall = onJumpUnseenWall,
+                    onOpenPets = { launchRoute("/pets", "鱼鱼谷") },
                 )
-                Surface(
-                    color = palette.surface,
-                    shape = heroShape,
-                    shadowElevation = if (palette.isModernUi && !palette.isDark) 3.dp else 0.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(
-                            if (palette.isModernUi) {
-                                if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, heroShape) else Modifier
-                            } else {
-                                Modifier.border(1.dp, palette.line, heroShape)
-                            },
-                        )
-                        .clip(heroShape)
-                        .clickable(role = Role.Button) { showMoyuDialog = true },
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .let { if (palette.isModernUi) it.background(heroGlow) else it },
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(if (palette.isModernUi) 18.dp else 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(if (palette.isModernUi) 12.dp else 10.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        text = "摸鱼看板",
-                                        color = if (palette.isModernUi) palette.primary else palette.muted,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.forHappyHeading(),
-                                    )
-                                    Text(
-                                        text = moyuSnapshot.countdownText,
-                                        color = palette.text,
-                                        fontSize = if (palette.isModernUi) 21.sp else 18.sp,
-                                        style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
-                                if (showSalary) {
-                                    Surface(
-                                        color = palette.gold.copy(alpha = 0.14f),
-                                        shape = RoundedCornerShape(999.dp),
-                                        modifier = if (moyuConfig.showPetOnCard) Modifier.padding(end = 54.dp) else Modifier,
-                                    ) {
-                                        Text(
-                                            text = "今日 ${moyuSnapshot.formattedEarnedToday}",
-                                            color = palette.gold,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                        )
-                                    }
-                                }
-                            }
-
-                            LinearProgressIndicator(
-                                progress = { moyuSnapshot.progress },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(if (palette.isModernUi) 8.dp else 7.dp)
-                                    .clip(RoundedCornerShape(999.dp)),
-                                color = palette.primary,
-                                trackColor = palette.surface2,
-                            )
-
-                            Row(
-                                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                HeroMiniPill("周末 ${moyuSnapshot.daysToWeekend}天")
-                                HeroMiniPill("发薪 ${moyuSnapshot.daysToPayday}天")
-                                moyuSnapshot.holidayCountdowns.take(2).forEach { (hName, hDays) ->
-                                    HeroMiniPill("$hName ${hDays}天")
-                                }
-                            }
-
-                            val newSeen = todayStats?.let { if (it.newSeen > 0) it.newSeen else it.seen } ?: 0
-                            val remaining = (200 - newSeen).coerceAtLeast(0)
-                            Surface(
-                                color = if (palette.isModernUi) palette.primaryContainer else palette.primary.copy(alpha = 0.10f),
-                                shape = RoundedCornerShape(if (palette.isModernUi) 14.dp else 10.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(if (palette.isModernUi) 14.dp else 10.dp))
-                                    .clickable(role = Role.Button) {
-                                        if (remaining > 0) onJumpUnseenWall() else showMoyuDialog = true
-                                    },
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = if (palette.isModernUi) 10.dp else 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = if (remaining > 0) {
-                                            "🎯 今日未看还差 $remaining 帖 · 冲刺「摸鱼高手」"
-                                        } else {
-                                            "🏅 今日已看 $newSeen 帖 · 点击生成摸鱼日报"
-                                        },
-                                        color = palette.primary,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Text(
-                                        text = if (remaining > 0) "去刷图 →" else "日报 →",
-                                        color = palette.primary,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
-                            }
-                        }
-
-                        if (moyuConfig.showPetOnCard) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(10.dp)
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.surface2)
-                                    .then(if (palette.isModernUi) Modifier else Modifier.border(1.dp, palette.line, CircleShape))
-                                    .clickable(role = Role.Button) { launchRoute("/pets", "鱼鱼谷") },
-                            ) {
-                                Text("🐾", fontSize = 22.sp)
-                            }
-                        }
-                    }
-                }
             }
 
             // 2. Editable `常用` Bento / 8-grid
@@ -765,12 +614,17 @@ fun HubScreen(
     }
 
     if (showMoyuDialog) {
+        val currentForegroundSec = if (moyuForegroundSecFlow != null) {
+            moyuForegroundSecFlow.collectAsState().value
+        } else {
+            moyuForegroundSec
+        }
         MoyuCalendarDialog(
             api = api,
             me = me,
             initialConfig = moyuConfig,
             todayStats = todayStats,
-            foregroundSec = moyuForegroundSec,
+            foregroundSec = currentForegroundSec,
             chatController = chatController,
             hideMoneyAmount = effectiveDisguise != AppDisguiseMode.NONE || bossKeyActive,
             onResetForeground = onResetMoyuForeground,
@@ -1152,6 +1006,181 @@ private fun PinnedGridTile(
                     .align(Alignment.TopEnd)
                     .padding(4.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun HubMoyuHeroCard(
+    moyuConfig: MoyuConfig,
+    effectiveDisguise: AppDisguiseMode,
+    bossKeyActive: Boolean,
+    todayStats: TodayStats?,
+    onOpenMoyuDialog: () -> Unit,
+    onJumpUnseenWall: () -> Unit,
+    onOpenPets: () -> Unit,
+) {
+    val palette = LocalForHappyPalette.current
+    var nowEpochSec by remember { mutableLongStateOf(ServerClock.serverNowMs() / 1000L) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1000L)
+            nowEpochSec = ServerClock.serverNowMs() / 1000L
+        }
+    }
+    val moyuSnapshot = remember(nowEpochSec, moyuConfig) {
+        MoyuCalculator.compute(nowEpochSec, moyuConfig)
+    }
+    val showSalary = moyuConfig.monthlySalary > 0.0 &&
+        effectiveDisguise == AppDisguiseMode.NONE &&
+        !bossKeyActive
+    val heroShape = RoundedCornerShape(if (palette.isModernUi) 24.dp else 16.dp)
+    val heroGlow = Brush.linearGradient(
+        listOf(
+            palette.primary.copy(alpha = if (palette.isDark) 0.16f else 0.08f),
+            Color.Transparent,
+        ),
+    )
+    Surface(
+        color = palette.surface,
+        shape = heroShape,
+        shadowElevation = if (palette.isModernUi && !palette.isDark) 3.dp else 0.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (palette.isModernUi) {
+                    if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, heroShape) else Modifier
+                } else {
+                    Modifier.border(1.dp, palette.line, heroShape)
+                },
+            )
+            .clip(heroShape)
+            .clickable(role = Role.Button) { onOpenMoyuDialog() },
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .let { if (palette.isModernUi) it.background(heroGlow) else it },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(if (palette.isModernUi) 18.dp else 16.dp),
+                verticalArrangement = Arrangement.spacedBy(if (palette.isModernUi) 12.dp else 10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "摸鱼看板",
+                            color = if (palette.isModernUi) palette.primary else palette.muted,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.forHappyHeading(),
+                        )
+                        Text(
+                            text = moyuSnapshot.countdownText,
+                            color = palette.text,
+                            fontSize = if (palette.isModernUi) 21.sp else 18.sp,
+                            style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    if (showSalary) {
+                        Surface(
+                            color = palette.gold.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(999.dp),
+                            modifier = if (moyuConfig.showPetOnCard) Modifier.padding(end = 54.dp) else Modifier,
+                        ) {
+                            Text(
+                                text = "今日 ${moyuSnapshot.formattedEarnedToday}",
+                                color = palette.gold,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+
+                LinearProgressIndicator(
+                    progress = { moyuSnapshot.progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (palette.isModernUi) 8.dp else 7.dp)
+                        .clip(RoundedCornerShape(999.dp)),
+                    color = palette.primary,
+                    trackColor = palette.surface2,
+                )
+
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    HeroMiniPill("周末 ${moyuSnapshot.daysToWeekend}天")
+                    HeroMiniPill("发薪 ${moyuSnapshot.daysToPayday}天")
+                    moyuSnapshot.holidayCountdowns.take(2).forEach { (hName, hDays) ->
+                        HeroMiniPill("$hName ${hDays}天")
+                    }
+                }
+
+                val newSeen = todayStats?.let { if (it.newSeen > 0) it.newSeen else it.seen } ?: 0
+                val remaining = (200 - newSeen).coerceAtLeast(0)
+                Surface(
+                    color = if (palette.isModernUi) palette.primaryContainer else palette.primary.copy(alpha = 0.10f),
+                    shape = RoundedCornerShape(if (palette.isModernUi) 14.dp else 10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(if (palette.isModernUi) 14.dp else 10.dp))
+                        .clickable(role = Role.Button) {
+                            if (remaining > 0) onJumpUnseenWall() else onOpenMoyuDialog()
+                        },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = if (palette.isModernUi) 10.dp else 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (remaining > 0) {
+                                "🎯 今日未看还差 $remaining 帖 · 冲刺「摸鱼高手」"
+                            } else {
+                                "🏅 今日已看 $newSeen 帖 · 点击生成摸鱼日报"
+                            },
+                            color = palette.primary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = if (remaining > 0) "去刷图 →" else "日报 →",
+                            color = palette.primary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+
+            if (moyuConfig.showPetOnCard) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(10.dp)
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(palette.surface2)
+                        .then(if (palette.isModernUi) Modifier else Modifier.border(1.dp, palette.line, CircleShape))
+                        .clickable(role = Role.Button) { onOpenPets() },
+                ) {
+                    Text("🐾", fontSize = 22.sp)
+                }
+            }
         }
     }
 }

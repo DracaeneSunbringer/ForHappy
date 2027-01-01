@@ -135,9 +135,11 @@ import com.jinhuan.forhappy.core.model.DayEntry
 import com.jinhuan.forhappy.core.model.ForHappyJson
 import com.jinhuan.forhappy.core.model.MeUser
 import com.jinhuan.forhappy.core.model.MemeItem
+import com.jinhuan.forhappy.core.model.MoyuConfig
 import com.jinhuan.forhappy.core.model.SiteNotice
 import com.jinhuan.forhappy.core.model.TagStatItem
 import com.jinhuan.forhappy.core.model.WallFilterState
+import com.jinhuan.forhappy.core.moyu.MoyuCalculator
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
 import com.jinhuan.forhappy.core.seen.LocalSeenTracker
@@ -233,6 +235,8 @@ fun WallScreen(
     onOpenCompose: ((ComposeLaunchRequest) -> Unit)? = null,
     onRequireLogin: () -> Unit = {},
     onToggleBlurAll: (Boolean) -> Unit = {},
+    moyuConfig: MoyuConfig = MoyuConfig(),
+    showMoyuHeaderPill: Boolean = false,
     moyuHeaderPillText: String? = null,
     onClickMoyuPill: (() -> Unit)? = null,
     forceUnseenSignal: Int = 0,
@@ -758,26 +762,13 @@ fun WallScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(if (isModern) 6.dp else 0.dp),
                         ) {
-                            moyuHeaderPillText?.takeIf { it.isNotBlank() }?.let { pill ->
-                                Surface(
-                                    color = palette.gold.copy(alpha = 0.14f),
-                                    shape = RoundedCornerShape(999.dp),
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .clickable(enabled = onClickMoyuPill != null, role = Role.Button) { onClickMoyuPill?.invoke() },
-                                ) {
-                                    Text(
-                                        text = pill,
-                                        color = palette.gold,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    )
-                                }
-                                if (!isModern) Spacer(Modifier.width(4.dp))
-                            }
+                            WallMoyuHeaderPill(
+                                moyuConfig = moyuConfig,
+                                visible = showMoyuHeaderPill,
+                                fallbackText = moyuHeaderPillText,
+                                isModern = isModern,
+                                onClickMoyuPill = onClickMoyuPill,
+                            )
 
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -2451,5 +2442,50 @@ private fun formatDaySectionLabel(dayIso: String): String {
             val dow = parsed.dayOfWeek.getDisplayName(JavaTextStyle.SHORT, Locale.CHINA)
             "${parsed.monthValue}月${parsed.dayOfMonth}日 $dow"
         }
+    }
+}
+
+@Composable
+private fun WallMoyuHeaderPill(
+    moyuConfig: MoyuConfig,
+    visible: Boolean,
+    fallbackText: String?,
+    isModern: Boolean,
+    onClickMoyuPill: (() -> Unit)?,
+) {
+    val palette = LocalForHappyPalette.current
+    val pillText = if (visible) {
+        var nowTickSec by remember { mutableLongStateOf(ServerClock.serverNowMs() / 1000L) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(1000L)
+                nowTickSec = ServerClock.serverNowMs() / 1000L
+            }
+        }
+        remember(nowTickSec, moyuConfig) {
+            MoyuCalculator.compute(nowTickSec, moyuConfig).formattedEarnedToday
+        }
+    } else {
+        fallbackText
+    }
+    pillText?.takeIf { it.isNotBlank() }?.let { pill ->
+        Surface(
+            color = palette.gold.copy(alpha = 0.14f),
+            shape = RoundedCornerShape(999.dp),
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .clickable(enabled = onClickMoyuPill != null, role = Role.Button) { onClickMoyuPill?.invoke() },
+        ) {
+            Text(
+                text = pill,
+                color = palette.gold,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+        if (!isModern) Spacer(Modifier.width(4.dp))
     }
 }

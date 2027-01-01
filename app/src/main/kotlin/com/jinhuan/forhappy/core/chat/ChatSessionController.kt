@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.ListSerializer
@@ -629,7 +630,6 @@ class ChatSessionController(
         lastIdByGroup.clear()
         sinceSecByGroup.clear()
         sentReadByGroup.clear()
-        pollCycleByGroup.clear()
         loadingOlderGroupIds.clear()
         _uiState.update { cur ->
             ChatUiState(
@@ -644,54 +644,79 @@ class ChatSessionController(
     }
 
     suspend fun refreshGroups() {
-        val envelope = fetchGroupsEnvelopeFn?.let { runCatching { it() }.getOrNull() }
-        val fetched = envelope?.groups ?: runCatching { fetchGroupsFn() }.getOrNull()
+        val shouldRefreshDm = _uiState.value.dmEnabled
         var switchedToGroupId: Long? = null
-        if (fetched != null) {
-            stateMutex.withLock {
-                val currentId = _uiState.value.activeGroupId
-                val resolvedId = if (fetched.any { it.id == currentId && it.joined }) {
-                    currentId
-                } else {
-                    fetched.firstOrNull { it.joined }?.id ?: fetched.firstOrNull()?.id ?: currentId
-                }
-                val reconciled = fetched.map { g ->
-                    val sent = sentReadByGroup[g.id] ?: 0L
-                    val headId = maxOf(g.effectiveLatestId, g.effectiveLastRead)
-                    if (sent > 0L && sent >= headId) {
-                        g.copy(unread = 0, atMe = 0, lastReadId = maxOf(g.lastReadId, sent), lastRead = maxOf(g.lastRead, sent))
+        supervisorScope {
+            val dmJob = if (shouldRefreshDm) {
+                launch { refreshDmThreads() }
+            } else {
+                null
+            }
+            val envelope = fetchGroupsEnvelopeFn?.let { runCatching { it() }.getOrNull() }
+            val fetched = envelope?.groups ?: runCatching { fetchGroupsFn() }.getOrNull()
+            if (fetched != null) {
+                stateMutex.withLock {
+                    val currentId = _uiState.value.activeGroupId
+                    val resolvedId = if (fetched.any { it.id == currentId && it.joined }) {
+                        currentId
                     } else {
-                        g
+                        fetched.firstOrNull { it.joined }?.id ?: fetched.firstOrNull()?.id ?: currentId
                     }
-                }
-                if (resolvedId != currentId) {
-                    switchedToGroupId = resolvedId
-                    _uiState.update { cur ->
-                        cur.copy(
-                            groups = reconciled,
-                            goneGroups = envelope?.gone ?: cur.goneGroups,
-                            serverDmUnread = envelope?.dmUnread ?: cur.serverDmUnread,
-                        )
+                    val reconciled = fetched.map { g ->
+                        val sent = sentReadByGroup[g.id] ?: 0L
+                        val headId = maxOf(g.effectiveLatestId, g.effectiveLastRead)
+                        if (sent > 0L && sent >= headId) {
+                            g.copy(unread = 0, atMe = 0, lastReadId = maxOf(g.lastReadId, sent), lastRead = maxOf(g.lastRead, sent))
+                        } else {
+                            g
+                        }
                     }
-                } else {
-                    _uiState.update { cur ->
-                        cur.copy(
-                            groups = reconciled,
-                            activeGroupId = resolvedId,
-                            goneGroups = envelope?.gone ?: cur.goneGroups,
-                            serverDmUnread = envelope?.dmUnread ?: cur.serverDmUnread,
-                        )
+                    if (resolvedId != currentId) {
+                        switchedToGroupId = resolvedId
+                        _uiState.update { cur ->
+                            val nextGone = envelope?.gone ?: cur.goneGroups
+                            val nextDmUnread = envelope?.dmUnread ?: cur.serverDmUnread
+                            if (cur.groups == reconciled &&
+                                cur.goneGroups == nextGone &&
+                                cur.serverDmUnread == nextDmUnread
+                            ) {
+                                cur
+                            } else {
+                                cur.copy(
+                                    groups = reconciled,
+                                    goneGroups = nextGone,
+                                    serverDmUnread = nextDmUnread,
+                                )
+                            }
+                        }
+                    } else {
+                        _uiState.update { cur ->
+                            val nextGone = envelope?.gone ?: cur.goneGroups
+                            val nextDmUnread = envelope?.dmUnread ?: cur.serverDmUnread
+                            if (cur.groups == reconciled &&
+                                cur.activeGroupId == resolvedId &&
+                                cur.goneGroups == nextGone &&
+                                cur.serverDmUnread == nextDmUnread
+                            ) {
+                                cur
+                            } else {
+                                cur.copy(
+                                    groups = reconciled,
+                                    activeGroupId = resolvedId,
+                                    goneGroups = nextGone,
+                                    serverDmUnread = nextDmUnread,
+                                )
+                            }
+                        }
                     }
                 }
             }
-        }
-        switchedToGroupId?.let { targetId ->
-            val token = groupSwitchToken.incrementAndGet()
-            groupSwitchJob?.cancel()
-            switchToGroupInternal(targetId, token)
-        }
-        if (_uiState.value.dmEnabled) {
-            refreshDmThreads()
+            switchedToGroupId?.let { targetId ->
+                val token = groupSwitchToken.incrementAndGet()
+                groupSwitchJob?.cancel()
+                switchToGroupInternal(targetId, token)
+            }
+            dmJob?.join()
         }
     }
 
@@ -699,7 +724,13 @@ class ChatSessionController(
         val fetcher = fetchDmThreadsFn ?: return
         val fetched = runCatching { fetcher() }.getOrNull() ?: return
         stateMutex.withLock {
-            _uiState.update { it.copy(dmThreads = fetched, hasLoadedDmThreads = true) }
+            _uiState.update { cur ->
+                if (cur.dmThreads == fetched && cur.hasLoadedDmThreads) {
+                    cur
+                } else {
+                    cur.copy(dmThreads = fetched, hasLoadedDmThreads = true)
+                }
+            }
         }
     }
 
@@ -855,8 +886,10 @@ class ChatSessionController(
                                 }
                             }
                         } else {
+                            val curState = _uiState.value
                             val current = messagesByGroup[groupId]
-                                ?: if (_uiState.value.activeGroupId == groupId) _uiState.value.messages else emptyList()
+                                ?: if (curState.activeGroupId == groupId) curState.messages else emptyList()
+                            val hasDelta = resp.items.isNotEmpty() || resp.changed.isNotEmpty()
                             val delta = mergeServerDeltaWithDirty(
                                 current = current,
                                 newItems = resp.items,
@@ -868,14 +901,17 @@ class ChatSessionController(
                                 if (dirty.id > 0L) dirtyById[dirty.id] = dirty
                             }
                             var hasMore = hasMoreOlderByGroup[groupId]
-                                ?: if (_uiState.value.activeGroupId == groupId) _uiState.value.hasMoreOlder else false
+                                ?: if (curState.activeGroupId == groupId) curState.hasMoreOlder else false
 
-                            if (isChatForegroundAtBottom && _uiState.value.activeGroupId == groupId && merged.size > 400) {
+                            val trimmed = isChatForegroundAtBottom && curState.activeGroupId == groupId && merged.size > 400
+                            if (trimmed) {
                                 merged = merged.drop(merged.size - 320)
                                 hasMore = true
                             }
 
-                            messagesByGroup[groupId] = merged
+                            if (messagesByGroup[groupId] == null || hasDelta || trimmed) {
+                                messagesByGroup[groupId] = merged
+                            }
                             hasMoreOlderByGroup[groupId] = hasMore
                             if (nextAfter != null) {
                                 lastIdByGroup[groupId] = nextAfter
@@ -883,25 +919,34 @@ class ChatSessionController(
 
                             val newlyArrivedUnread = resp.items.count { it.id > after && !it.mine && !it.deleted }
                             val shouldIncrementUnread = newlyArrivedUnread > 0 &&
-                                !(isChatForegroundAtBottom && _uiState.value.activeGroupId == groupId)
+                                !(isChatForegroundAtBottom && curState.activeGroupId == groupId)
                             val updatedGroups = if (shouldIncrementUnread) {
-                                _uiState.value.groups.map { g ->
+                                curState.groups.map { g ->
                                     if (g.id == groupId) g.copy(unread = (g.unread + newlyArrivedUnread).coerceAtMost(99)) else g
                                 }
                             } else {
-                                _uiState.value.groups
+                                curState.groups
                             }
 
-                            if (_uiState.value.activeGroupId == groupId) {
-                                _uiState.value = _uiState.value.copy(
-                                    groups = updatedGroups,
-                                    messages = merged,
-                                    hasMoreOlder = hasMore,
-                                    isPollingActive = true,
-                                    lastError = null,
-                                )
+                            if (curState.activeGroupId == groupId) {
+                                val messagesChanged = merged !== curState.messages && merged != curState.messages
+                                val needsUiUpdate =
+                                    shouldIncrementUnread ||
+                                        messagesChanged ||
+                                        curState.hasMoreOlder != hasMore ||
+                                        !curState.isPollingActive ||
+                                        curState.lastError != null
+                                if (needsUiUpdate) {
+                                    _uiState.value = curState.copy(
+                                        groups = updatedGroups,
+                                        messages = if (messagesChanged) merged else curState.messages,
+                                        hasMoreOlder = hasMore,
+                                        isPollingActive = true,
+                                        lastError = null,
+                                    )
+                                }
                             } else if (shouldIncrementUnread) {
-                                _uiState.value = _uiState.value.copy(groups = updatedGroups)
+                                _uiState.value = curState.copy(groups = updatedGroups)
                             }
                         }
                     }
