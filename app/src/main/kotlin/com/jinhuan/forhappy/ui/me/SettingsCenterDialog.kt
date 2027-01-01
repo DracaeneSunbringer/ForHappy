@@ -104,7 +104,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinhuan.forhappy.BuildConfig
 import com.jinhuan.forhappy.ForHappyApp
 import com.jinhuan.forhappy.core.chat.ChatSessionController

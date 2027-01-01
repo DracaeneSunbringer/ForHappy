@@ -90,7 +90,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.ViewCompat
 import com.jinhuan.forhappy.core.compose.MaskBrushStyle
 import com.jinhuan.forhappy.core.compose.MaskOperation

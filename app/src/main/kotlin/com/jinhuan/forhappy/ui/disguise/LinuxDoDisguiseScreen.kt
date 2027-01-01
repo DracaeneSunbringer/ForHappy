@@ -117,7 +117,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinhuan.forhappy.BuildConfig
 import com.jinhuan.forhappy.core.chat.ChatSessionController
 import com.jinhuan.forhappy.core.clock.ServerClock
@@ -424,9 +423,6 @@ fun LinuxDoDisguiseScreen(
     privacyShieldEnabled: Boolean = false,
     activeIconAlias: AppIconAlias = AppIconAlias.JINHUAN,
     onRequireLogin: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") onToggleBlurAll: (Boolean) -> Unit,
-    @Suppress("UNUSED_PARAMETER") onTriggerBossKey: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") onOpenPrivacySettings: () -> Unit = {},
     onExitDisguise: () -> Unit,
     onChangeDisguise: (AppDisguiseMode) -> Unit = {},
     onChangeTheme: (AppThemeMode) -> Unit = {},
@@ -2330,7 +2326,7 @@ private fun LinuxDoChatDrawerOverlay(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     groups.forEach { g ->
-                        val label = "# ${DisguiseSanitizer.resolveLinuxDoChannelAlias(g.id, g.name)}"
+                        val label = "# ${DisguiseSanitizer.resolveLinuxDoChannelAlias(g.id)}"
                         val selected = activeIsGroup && activeGroupId == g.id
                         FilterChip(
                             selected = selected,

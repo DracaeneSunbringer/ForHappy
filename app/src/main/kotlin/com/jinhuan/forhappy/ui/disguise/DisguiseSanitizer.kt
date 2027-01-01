@@ -71,7 +71,6 @@ object DisguiseSanitizer {
 
     fun resolveFeishuGroupAlias(
         groupId: Long,
-        @Suppress("UNUSED_PARAMETER") rawName: String,
         customAliases: Map<Long, String> = emptyMap(),
     ): String {
         customAliases[groupId]?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
@@ -79,7 +78,7 @@ object DisguiseSanitizer {
         return FEISHU_WORK_GROUP_ALIASES[idx]
     }
 
-    fun resolveLinuxDoChannelAlias(groupId: Long, @Suppress("UNUSED_PARAMETER") rawName: String): String {
+    fun resolveLinuxDoChannelAlias(groupId: Long): String {
         val idx = abs((groupId xor 0x1D).toInt()) % LINUX_DO_CHANNEL_ALIASES.size
         return LINUX_DO_CHANNEL_ALIASES[idx]
     }

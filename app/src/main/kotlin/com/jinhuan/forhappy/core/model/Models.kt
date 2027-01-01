@@ -187,13 +187,6 @@ data class MeResponse(
 )
 
 @Serializable
-data class AuthConfigResponse(
-    val github: Boolean = false,
-    val google: Boolean = false,
-    @SerialName("turnstile_site_key") val turnstileSiteKey: String? = null,
-)
-
-@Serializable
 data class AnchorTag(
     val id: Long = 0L,
     val day: String = "",
@@ -979,13 +972,6 @@ data class WallFilterState(
 }
 
 @Serializable
-data class ChatPollCursor(
-    val groupId: Long,
-    val lastId: Long = 0L,
-    val sinceServerSec: Long = 0L,
-)
-
-@Serializable
 data class StickerPack(
     val key: String = "",
     val label: String = "",
@@ -1264,16 +1250,6 @@ data class FolderItem(
 }
 
 @Serializable
-data class PuzzleItem(
-    val id: Long = 0L,
-    val title: String = "",
-    val body: String? = null,
-    val hint: String? = null,
-    val solved: Boolean = false,
-    val reward: Int? = null,
-)
-
-@Serializable
 data class RoadItem(
     val id: Long = 0L,
     val kind: String = "idea",
@@ -1342,15 +1318,6 @@ data class PetStateResponse(
     val coins: Long = 0L,
     val now: Double? = null,
     val error: String? = null,
-)
-
-@Serializable
-data class PetWorldPlot(
-    val k: String? = null,
-    val p: Long? = null,
-    val w: Long? = null,
-    val stages: Int? = null,
-    val st: Int? = null,
 )
 
 @Serializable

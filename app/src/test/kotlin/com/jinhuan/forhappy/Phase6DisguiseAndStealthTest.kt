@@ -49,14 +49,13 @@ class Phase6DisguiseAndStealthTest {
             "Q4 交付专班",
             DisguiseSanitizer.resolveFeishuGroupAlias(
                 groupId = 1L,
-                rawName = "尽欢主群",
                 customAliases = mapOf(1L to "Q4 交付专班"),
             ),
         )
         for (gid in 1L..20L) {
-            val feishuAlias = DisguiseSanitizer.resolveFeishuGroupAlias(gid, "鱼鱼谷-$gid")
+            val feishuAlias = DisguiseSanitizer.resolveFeishuGroupAlias(gid)
             assertEquals(emptyList<String>(), DisguiseSanitizer.findForbiddenTerms(feishuAlias))
-            val ldAlias = DisguiseSanitizer.resolveLinuxDoChannelAlias(gid, "摸鱼群-$gid")
+            val ldAlias = DisguiseSanitizer.resolveLinuxDoChannelAlias(gid)
             assertEquals(emptyList<String>(), DisguiseSanitizer.findForbiddenTerms(ldAlias))
         }
     }

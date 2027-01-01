@@ -265,7 +265,8 @@ class SeenTracker(
     suspend fun flushNow(): Boolean {
         flushJob?.cancel()
         return flushMutex.withLock {
-            while (true) {
+            var done = false
+            while (!done) {
                 val (uid, batch) = stateMutex.withLock {
                     if (ownerUid <= 0L || pendingQueue.isEmpty()) {
                         return@withLock (ownerUid to emptyList())
@@ -280,7 +281,7 @@ class SeenTracker(
                     scheduleRetryFlush()
                     return@withLock false
                 }
-                val done = stateMutex.withLock {
+                done = stateMutex.withLock {
                     if (ownerUid != uid) return@withLock true
                     for ((key, visit) in batch) {
                         if (pendingQueue[key] == visit) {
@@ -291,9 +292,7 @@ class SeenTracker(
                     pendingQueue.isEmpty()
                 }
                 _flushRevision.value += 1
-                if (done) return@withLock true
             }
-            @Suppress("UNREACHABLE_CODE")
             true
         }
     }

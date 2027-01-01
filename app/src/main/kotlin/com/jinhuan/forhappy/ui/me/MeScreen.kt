@@ -79,7 +79,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.jinhuan.forhappy.R
 import com.jinhuan.forhappy.core.chat.ChatSessionController
 import com.jinhuan.forhappy.core.model.AccentColorConfig
 import com.jinhuan.forhappy.core.model.AppDisguiseMode
@@ -146,7 +145,6 @@ fun MeScreen(
     privacyShieldEnabled: Boolean,
     activeIconAlias: AppIconAlias,
     notifUnreadCount: Int = 0,
-    @Suppress("UNUSED_PARAMETER") notifTotalCount: Int = 0,
     onOpenNotifications: () -> Unit = {},
     onChangeTheme: (AppThemeMode) -> Unit,
     onChangeUiStyle: (AppUiStyle) -> Unit = {},
@@ -159,7 +157,6 @@ fun MeScreen(
     onLoggedOut: () -> Unit,
     onOpenMeme: (Long) -> Unit = {},
     onNavigateToAuthor: ((String) -> Unit)? = null,
-    @Suppress("UNUSED_PARAMETER") onOpenComposeEdit: ((MemeItem) -> Unit)? = null,
     onOpenWebRoute: (route: String, title: String) -> Unit = { _, _ -> },
     onOpenNotifSettings: () -> Unit = {},
     initialSettingsSubpage: String? = null,

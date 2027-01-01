@@ -667,52 +667,6 @@ fun BoostPillText(
     )
 }
 
-/**
- * Pull-down-to-dismiss wrapper for modal image viewer & sheets (matches modern thumb ergonomics).
- */
-@Composable
-fun PullToDismissBox(
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val haptic = LocalHapticFeedback.current
-    var dragOffset by remember { mutableFloatStateOf(0f) }
-    var triggeredHaptic by remember { mutableFloatStateOf(0f) }
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .offset { IntOffset(0, dragOffset.roundToInt().coerceAtLeast(0)) }
-            .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDragEnd = {
-                        if (dragOffset > 190f) {
-                            onDismiss()
-                        } else {
-                            dragOffset = 0f
-                            triggeredHaptic = 0f
-                        }
-                    },
-                    onDragCancel = {
-                        dragOffset = 0f
-                        triggeredHaptic = 0f
-                    },
-                    onVerticalDrag = { _, dragAmount ->
-                        val next = (dragOffset + dragAmount).coerceAtLeast(0f)
-                        dragOffset = next
-                        if (next > 190f && triggeredHaptic == 0f) {
-                            triggeredHaptic = 1f
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                    },
-                )
-            },
-    ) {
-        content()
-    }
-}
-
 private fun estimateInlineTokensLines(tokens: List<ChatRichTextParser.Token>): Int {
     val sb = StringBuilder()
     tokens.forEach { t ->
