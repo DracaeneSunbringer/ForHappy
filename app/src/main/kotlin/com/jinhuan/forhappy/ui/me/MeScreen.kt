@@ -41,7 +41,6 @@ import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -98,6 +97,7 @@ import com.jinhuan.forhappy.core.update.UpdateStatus
 import com.jinhuan.forhappy.ui.components.BadgeArtIcon
 import com.jinhuan.forhappy.ui.components.BadgeChipView
 import com.jinhuan.forhappy.ui.components.BadgePill
+import com.jinhuan.forhappy.ui.components.DualGridSkeleton
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
 import com.jinhuan.forhappy.ui.components.ForHappyBellIconButton
 import com.jinhuan.forhappy.ui.components.ForHappySearchField
@@ -868,25 +868,32 @@ fun MeScreen(
 
             // Stream Body
             if (me == null) {
-                item(key = "guest_stream") {
+                item(key = "guest_stream", contentType = "stream_guest") {
                     Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                         Text("登录后可在此查看收藏、喜欢、评论与浏览足迹", color = palette.muted, fontSize = 13.sp)
                     }
                 }
             } else if (streamLoading) {
-                item(key = "stream_loading") {
-                    Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = palette.primary)
-                    }
+                item(key = "stream_loading", contentType = "stream_loading") {
+                    DualGridSkeleton(
+                        rowCount = 3,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             } else if (streamItems.isEmpty()) {
-                item(key = "stream_empty") {
+                item(key = "stream_empty", contentType = "stream_empty") {
                     Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                         Text("该分类下暂时没有内容", color = palette.muted, fontSize = 13.sp)
                     }
                 }
             } else {
-                items(streamItems.chunked(2)) { pair ->
+                val streamRows = streamItems.distinctBy { it.id }.chunked(2)
+                items(
+                    items = streamRows,
+                    key = { pair -> pair.joinToString(prefix = "me_row_", separator = "_") { it.id.toString() } },
+                    contentType = { "me_stream_pair" },
+                ) { pair ->
                     Row(
                         modifier =
                             Modifier

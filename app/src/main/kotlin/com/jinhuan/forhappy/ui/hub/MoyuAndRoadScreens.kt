@@ -106,6 +106,7 @@ import com.jinhuan.forhappy.core.navigation.StealthExemptionGate
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.ui.components.BadgePill
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
+import com.jinhuan.forhappy.ui.components.ListRowsSkeleton
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
 import com.jinhuan.forhappy.ui.wall.ConfigureFullscreenDialogWindow
@@ -1002,9 +1003,20 @@ fun NativeRoadDialog(
                 }
 
                 if (loading) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = palette.primary)
-                    }
+                    ListRowsSkeleton(
+                        count = 6,
+                        showAvatar = false,
+                        showTrailing = true,
+                        contentPadding =
+                            androidx.compose.foundation.layout.PaddingValues(
+                                start = 14.dp,
+                                top = 14.dp,
+                                end = 14.dp,
+                                bottom = 14.dp + navBottomPad,
+                            ),
+                        itemSpacing = 10.dp,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 } else if (filteredItems.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("当前筛选下暂无条目", color = palette.muted, fontSize = 14.sp)
@@ -1358,10 +1370,17 @@ private fun RoadCommentsDialog(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     if (loading) {
-                        item {
-                            Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = palette.primary)
-                            }
+                        item(key = "comments_loading", contentType = "loading") {
+                            ListRowsSkeleton(
+                                count = 4,
+                                showAvatar = false,
+                                showTrailing = false,
+                                contentPadding =
+                                    androidx.compose.foundation.layout
+                                        .PaddingValues(vertical = 4.dp),
+                                itemSpacing = 10.dp,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     } else if (comments.isEmpty()) {
                         item {
@@ -1891,9 +1910,20 @@ fun CommunityUpdatesDialog(
 
                 when {
                     loading -> {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = palette.primary)
-                        }
+                        ListRowsSkeleton(
+                            count = 6,
+                            showAvatar = false,
+                            showTrailing = true,
+                            contentPadding =
+                                PaddingValues(
+                                    start = 14.dp,
+                                    top = 14.dp,
+                                    end = 14.dp,
+                                    bottom = 14.dp + navBottomPad,
+                                ),
+                            itemSpacing = 10.dp,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
                     errorMsg != null -> {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

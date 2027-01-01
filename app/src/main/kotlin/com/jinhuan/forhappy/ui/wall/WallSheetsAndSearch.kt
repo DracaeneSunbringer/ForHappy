@@ -58,7 +58,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -122,9 +121,11 @@ import com.jinhuan.forhappy.core.model.countReplyUnits
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
 import com.jinhuan.forhappy.core.seen.LocalSeenTracker
+import com.jinhuan.forhappy.ui.components.DualGridSkeleton
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
 import com.jinhuan.forhappy.ui.components.ForHappyCaretAlignedBox
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
+import com.jinhuan.forhappy.ui.components.ListRowsSkeleton
 import com.jinhuan.forhappy.ui.components.ReactionEmojiView
 import com.jinhuan.forhappy.ui.components.forHappyInputTextStyle
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
@@ -1078,10 +1079,14 @@ fun WallSearchScreen(
                                         }
                                     }
                                 } else if (loadingPosts) {
-                                    item {
-                                        Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                                            CircularProgressIndicator(color = palette.primary)
-                                        }
+                                    item(key = "search_posts_loading", contentType = "loading") {
+                                        ListRowsSkeleton(
+                                            count = 5,
+                                            showAvatar = true,
+                                            showTrailing = false,
+                                            contentPadding = PaddingValues(vertical = 4.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
                                     }
                                 } else if (postResults.isEmpty()) {
                                     item {
@@ -1220,10 +1225,14 @@ fun WallSearchScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 if (loadingAuthors) {
-                                    item {
-                                        Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                                            CircularProgressIndicator(color = palette.primary)
-                                        }
+                                    item(key = "search_authors_loading", contentType = "loading") {
+                                        ListRowsSkeleton(
+                                            count = 6,
+                                            showAvatar = true,
+                                            showTrailing = true,
+                                            contentPadding = PaddingValues(vertical = 4.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
                                     }
                                 } else {
                                     items(authorResults, key = { it.username }) { author ->
@@ -1410,9 +1419,12 @@ fun SeriesIndexDialog(
                 )
 
                 if (loading) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = palette.primary)
-                    }
+                    DualGridSkeleton(
+                        rowCount = 4,
+                        mediaAspectRatio = 1.25f,
+                        contentPadding = PaddingValues(12.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 } else if (sortedSeries.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("暂无可用专题图集（可能需先登录）", color = palette.muted, fontSize = 14.sp)
