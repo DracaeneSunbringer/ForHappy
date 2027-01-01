@@ -1,13 +1,23 @@
 package com.jinhuan.forhappy
 
 import androidx.compose.ui.unit.dp
+import com.jinhuan.forhappy.ui.components.ACCESSIBLE_MIN_TARGET_DP
 import com.jinhuan.forhappy.ui.components.DEFAULT_TEXT_FIELD_ERROR_MESSAGE
+import com.jinhuan.forhappy.ui.components.clampImagePanOffsets
 import com.jinhuan.forhappy.ui.components.formatBellUnreadStateDescription
 import com.jinhuan.forhappy.ui.components.formatReactionChipAccessibility
 import com.jinhuan.forhappy.ui.components.formatReactionEmojiLabel
 import com.jinhuan.forhappy.ui.components.formatTabUnreadStateDescription
+import com.jinhuan.forhappy.ui.components.resolveAccessibleHandleHeight
+import com.jinhuan.forhappy.ui.components.resolveFloorStepSize
 import com.jinhuan.forhappy.ui.components.resolveIconActionTargetSize
 import com.jinhuan.forhappy.ui.components.resolveTextFieldErrorMessage
+import com.jinhuan.forhappy.ui.components.resolveTrackRatioFromPosition
+import com.jinhuan.forhappy.ui.components.stepClampedDp
+import com.jinhuan.forhappy.ui.components.stepClampedFloat
+import com.jinhuan.forhappy.ui.components.stepClampedInt
+import com.jinhuan.forhappy.ui.components.stepImagePanOffsets
+import com.jinhuan.forhappy.ui.components.swapAdjacentItem
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -63,6 +73,77 @@ class AccessibilitySemanticsTest {
         assertEquals(24.dp, resolveIconActionTargetSize(compact = true, minTargetSize = 16.dp))
         assertEquals(24.dp, resolveIconActionTargetSize(compact = false, minTargetSize = 12.dp))
         assertEquals(36.dp, resolveIconActionTargetSize(compact = true, minTargetSize = 36.dp))
+    }
+
+    @Test
+    fun `resolveAccessibleHandleHeight enforces 24dp minimum touch target floor`() {
+        assertEquals(ACCESSIBLE_MIN_TARGET_DP, resolveAccessibleHandleHeight(12.dp))
+        assertEquals(24.dp, resolveAccessibleHandleHeight(0.dp))
+        assertEquals(24.dp, resolveAccessibleHandleHeight(24.dp))
+        assertEquals(32.dp, resolveAccessibleHandleHeight(32.dp))
+    }
+
+    @Test
+    fun `stepClamped helpers step and clamp Float Dp and Int values safely`() {
+        assertEquals(1.5f, stepClampedFloat(1f, 0.5f, 1f, 5f), 0.0001f)
+        assertEquals(5f, stepClampedFloat(4.8f, 0.5f, 1f, 5f), 0.0001f)
+        assertEquals(1f, stepClampedFloat(1.2f, -0.5f, 1f, 5f), 0.0001f)
+        assertEquals(2f, stepClampedFloat(1f, 0.5f, 2f, 1f), 0.0001f)
+
+        assertEquals(200.dp, stepClampedDp(160.dp, 40.dp, 160.dp, 360.dp))
+        assertEquals(360.dp, stepClampedDp(340.dp, 40.dp, 160.dp, 360.dp))
+        assertEquals(160.dp, stepClampedDp(180.dp, -40.dp, 160.dp, 360.dp))
+        assertEquals(160.dp, stepClampedDp(160.dp, 40.dp, 160.dp, 120.dp))
+
+        assertEquals(5, stepClampedInt(0, 5, 0, 20))
+        assertEquals(20, stepClampedInt(18, 5, 0, 20))
+        assertEquals(0, stepClampedInt(2, -5, 0, 20))
+        assertEquals(3, stepClampedInt(1, 2, 3, 1))
+    }
+
+    @Test
+    fun `resolveTrackRatioFromPosition normalizes tap and drag positions within 0 to 1`() {
+        assertEquals(0f, resolveTrackRatioFromPosition(50f, 0f), 0.0001f)
+        assertEquals(0f, resolveTrackRatioFromPosition(-10f, 200f), 0.0001f)
+        assertEquals(0.5f, resolveTrackRatioFromPosition(100f, 200f), 0.0001f)
+        assertEquals(1f, resolveTrackRatioFromPosition(250f, 200f), 0.0001f)
+    }
+
+    @Test
+    fun `swapAdjacentItem swaps valid neighbors and ignores out-of-bounds moves`() {
+        val items = listOf("a", "b", "c")
+        assertEquals(listOf("b", "a", "c"), swapAdjacentItem(items, 1, -1))
+        assertEquals(listOf("a", "c", "b"), swapAdjacentItem(items, 1, 1))
+        assertEquals(items, swapAdjacentItem(items, 0, -1))
+        assertEquals(items, swapAdjacentItem(items, 2, 1))
+        assertEquals(items, swapAdjacentItem(items, 1, 0))
+        assertEquals(items, swapAdjacentItem(items, -1, 1))
+    }
+
+    @Test
+    fun `clampImagePanOffsets and stepImagePanOffsets respect scale bounds`() {
+        assertEquals(0f to 0f, clampImagePanOffsets(1f, 120f, -80f, 1000, 800))
+        assertEquals(500f to -400f, clampImagePanOffsets(2f, 900f, -900f, 1000, 800))
+
+        // At 1x scale, pan step stays at origin
+        assertEquals(0f to 0f, stepImagePanOffsets(1f, 0f, 0f, -1f, 0f, 1000, 800))
+
+        // At 2x scale (maxX = 500, maxY = 400), stepFraction = 0.22 moves by 220px X / 176px Y
+        val (x1, y1) = stepImagePanOffsets(2f, 0f, 0f, -1f, 0f, 1000, 800)
+        assertEquals(-220f, x1, 0.01f)
+        assertEquals(0f, y1, 0.01f)
+
+        val (x2, y2) = stepImagePanOffsets(2f, -450f, 350f, -1f, 1f, 1000, 800)
+        assertEquals(-500f, x2, 0.01f)
+        assertEquals(400f, y2, 0.01f)
+    }
+
+    @Test
+    fun `resolveFloorStepSize scales cleanly with thread length`() {
+        assertEquals(1, resolveFloorStepSize(1))
+        assertEquals(1, resolveFloorStepSize(8))
+        assertEquals(3, resolveFloorStepSize(24))
+        assertEquals(10, resolveFloorStepSize(200))
     }
 
     @Test

@@ -100,7 +100,11 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -142,6 +146,7 @@ import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
 import com.jinhuan.forhappy.ui.components.linkPreviewImageContentDescription
+import com.jinhuan.forhappy.ui.components.swapAdjacentItem
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
 import com.jinhuan.forhappy.ui.theme.TABULAR_FONT_FEATURE
@@ -1403,18 +1408,10 @@ fun ComposeWorkbench(
                                                                         val curIdx = curList.indexOfFirst { it.id == item.id }
                                                                         if (curIdx >= 0) {
                                                                             if (draggingAccumX > stepPx && curIdx < curList.lastIndex) {
-                                                                                val swapped = curList.toMutableList()
-                                                                                val tmp = swapped[curIdx]
-                                                                                swapped[curIdx] = swapped[curIdx + 1]
-                                                                                swapped[curIdx + 1] = tmp
-                                                                                trayItems = swapped
+                                                                                trayItems = swapAdjacentItem(curList, curIdx, 1)
                                                                                 draggingAccumX -= stepPx
                                                                             } else if (draggingAccumX < -stepPx && curIdx > 0) {
-                                                                                val swapped = curList.toMutableList()
-                                                                                val tmp = swapped[curIdx]
-                                                                                swapped[curIdx] = swapped[curIdx - 1]
-                                                                                swapped[curIdx - 1] = tmp
-                                                                                trayItems = swapped
+                                                                                trayItems = swapAdjacentItem(curList, curIdx, -1)
                                                                                 draggingAccumX += stepPx
                                                                             }
                                                                         }
@@ -1430,6 +1427,7 @@ fun ComposeWorkbench(
                                                                 )
                                                             },
                                                 ) {
+                                                    val canEditItem = item.postedMemeId == null && !publishing
                                                     Box(
                                                         modifier =
                                                             Modifier
@@ -1444,7 +1442,52 @@ fun ComposeWorkbench(
                                                                             else -> palette.line
                                                                         },
                                                                     shape = RoundedCornerShape(12.dp),
-                                                                ).clickable(enabled = item.postedMemeId == null && !publishing, role = Role.Button) {
+                                                                ).semantics {
+                                                                    stateDescription = "第 ${idx + 1} 项，共 ${trayItems.size} 项"
+                                                                    if (canEditItem) {
+                                                                        val actions = mutableListOf<CustomAccessibilityAction>()
+                                                                        if (idx > 0) {
+                                                                            actions +=
+                                                                                CustomAccessibilityAction("前移一位") {
+                                                                                    val curIdx = latestTray.indexOfFirst { it.id == item.id }
+                                                                                    if (curIdx > 0) {
+                                                                                        trayItems = swapAdjacentItem(latestTray, curIdx, -1)
+                                                                                        true
+                                                                                    } else {
+                                                                                        false
+                                                                                    }
+                                                                                }
+                                                                            actions +=
+                                                                                CustomAccessibilityAction("设为封面") {
+                                                                                    val curIdx = latestTray.indexOfFirst { it.id == item.id }
+                                                                                    if (curIdx > 0) {
+                                                                                        val list = latestTray.toMutableList()
+                                                                                        val moved = list.removeAt(curIdx)
+                                                                                        list.add(0, moved)
+                                                                                        trayItems = list
+                                                                                        true
+                                                                                    } else {
+                                                                                        false
+                                                                                    }
+                                                                                }
+                                                                        }
+                                                                        if (idx < trayItems.lastIndex) {
+                                                                            actions +=
+                                                                                CustomAccessibilityAction("后移一位") {
+                                                                                    val curIdx = latestTray.indexOfFirst { it.id == item.id }
+                                                                                    if (curIdx >= 0 && curIdx < latestTray.lastIndex) {
+                                                                                        trayItems = swapAdjacentItem(latestTray, curIdx, 1)
+                                                                                        true
+                                                                                    } else {
+                                                                                        false
+                                                                                    }
+                                                                                }
+                                                                        }
+                                                                        if (actions.isNotEmpty()) {
+                                                                            customActions = actions
+                                                                        }
+                                                                    }
+                                                                }.clickable(enabled = canEditItem, role = Role.Button) {
                                                                     activeCardMenuId = item.id
                                                                 },
                                                     ) {
@@ -1605,13 +1648,40 @@ fun ComposeWorkbench(
                                                             }
                                                             if (idx > 0) {
                                                                 DropdownMenuItem(
+                                                                    text = { Text("前移一位") },
+                                                                    onClick = {
+                                                                        activeCardMenuId = null
+                                                                        val curIdx = trayItems.indexOfFirst { it.id == item.id }
+                                                                        if (curIdx > 0) {
+                                                                            trayItems = swapAdjacentItem(trayItems, curIdx, -1)
+                                                                        }
+                                                                    },
+                                                                )
+                                                            }
+                                                            if (idx < trayItems.lastIndex) {
+                                                                DropdownMenuItem(
+                                                                    text = { Text("后移一位") },
+                                                                    onClick = {
+                                                                        activeCardMenuId = null
+                                                                        val curIdx = trayItems.indexOfFirst { it.id == item.id }
+                                                                        if (curIdx >= 0 && curIdx < trayItems.lastIndex) {
+                                                                            trayItems = swapAdjacentItem(trayItems, curIdx, 1)
+                                                                        }
+                                                                    },
+                                                                )
+                                                            }
+                                                            if (idx > 0) {
+                                                                DropdownMenuItem(
                                                                     text = { Text("设为封面") },
                                                                     onClick = {
                                                                         activeCardMenuId = null
-                                                                        val list = trayItems.toMutableList()
-                                                                        val moved = list.removeAt(idx)
-                                                                        list.add(0, moved)
-                                                                        trayItems = list
+                                                                        val curIdx = trayItems.indexOfFirst { it.id == item.id }
+                                                                        if (curIdx > 0) {
+                                                                            val list = trayItems.toMutableList()
+                                                                            val moved = list.removeAt(curIdx)
+                                                                            list.add(0, moved)
+                                                                            trayItems = list
+                                                                        }
                                                                     },
                                                                 )
                                                             }
