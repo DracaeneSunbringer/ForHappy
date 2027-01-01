@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="database" path="forhappy.db" />
+    <exclude domain="database" path="forhappy.db-wal" />
+    <exclude domain="database" path="forhappy.db-shm" />
+    <exclude domain="root" path="app_webview" />
+    <exclude domain="root" path="app_webview/Default/Cookies" />
+    <exclude domain="root" path="app_webview/Default/Cookies-journal" />
+    <exclude domain="root" path="app_webview/Cookies" />
+    <exclude domain="root" path="app_webview/Cookies-journal" />
+</full-backup-content>

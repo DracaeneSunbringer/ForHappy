@@ -264,6 +264,9 @@ fun ForHappyShell(
 
     val currentBossActive by rememberUpdatedState(bossKeyActive)
     val currentDisguise by rememberUpdatedState(effectiveDisguise)
+    var pendingExpiredLoginPrompt by remember { mutableStateOf(false) }
+    var lastPausedAtMs by remember { mutableLongStateOf(0L) }
+    var lastResumeSessionCheckAtMs by remember { mutableLongStateOf(0L) }
 
     fun refreshNotifs(targetUserId: Long? = me?.id) {
         val uid = targetUserId ?: return
@@ -340,8 +343,28 @@ fun ForHappyShell(
     fun bootstrapSession() {
         scope.launch {
             launch { runCatching { api.fetchCommunitySkinsCatalog() } }
-            val currentUser = api.fetchMe()
-            me = currentUser
+            val meResult = api.fetchMeWithStatus()
+            val currentUser = when (meResult) {
+                is com.jinhuan.forhappy.core.network.api.MeFetchResult.Authenticated -> {
+                    me = meResult.user
+                    pendingExpiredLoginPrompt = false
+                    meResult.user
+                }
+                is com.jinhuan.forhappy.core.network.api.MeFetchResult.Unauthorized -> {
+                    api.clearLocalSessionState()
+                    me = null
+                    notifs = emptyList()
+                    notifUnreadCount = 0
+                    showNotifsSheet = false
+                    todayStats = null
+                    chatController.resetSession()
+                    null
+                }
+                is com.jinhuan.forhappy.core.network.api.MeFetchResult.Error -> {
+                    // Keep cached `me` intact when offline, gateway starting, or server 5xx.
+                    me
+                }
+            }
             val scanned = api.scanDynamicTopbarModules()
             modules = scanned
             pinnedHubIds = loadPinnedHubIds(api, resolveHubCatalog(scanned))
@@ -562,13 +585,77 @@ fun ForHappyShell(
         startupGraceElapsed = true
     }
 
+    val clearLoggedOutState: () -> Unit = {
+        me = null
+        notifs = emptyList()
+        notifUnreadCount = 0
+        showNotifsSheet = false
+        todayStats = null
+        chatController.resetSession()
+    }
+
+    fun handleSessionExpired() {
+        if (me == null) return
+        clearLoggedOutState()
+        scope.launch {
+            api.clearLocalSessionState()
+        }
+        if (currentBossActive || currentDisguise != AppDisguiseMode.NONE) {
+            pendingExpiredLoginPrompt = true
+        } else {
+            pendingExpiredLoginPrompt = false
+            showLoginModal = true
+            scope.launch {
+                snackbarHostState.showSnackbar("登录状态已过期，请重新登录")
+            }
+        }
+    }
+
+    LaunchedEffect(api) {
+        api.sessionExpiredEvents.collect {
+            handleSessionExpired()
+        }
+    }
+
+    LaunchedEffect(bossKeyActive, effectiveDisguise, pendingExpiredLoginPrompt) {
+        if (pendingExpiredLoginPrompt && !bossKeyActive && effectiveDisguise == AppDisguiseMode.NONE) {
+            pendingExpiredLoginPrompt = false
+            if (me == null) {
+                showLoginModal = true
+                snackbarHostState.showSnackbar("登录状态已过期，请重新登录")
+            }
+        }
+    }
+
     val shellLifecycleOwner = LocalLifecycleOwner.current
     var isShellResumed by remember { mutableStateOf(true) }
     DisposableEffect(shellLifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> isShellResumed = true
-                Lifecycle.Event.ON_PAUSE -> isShellResumed = false
+                Lifecycle.Event.ON_RESUME -> {
+                    isShellResumed = true
+                    val nowMs = System.currentTimeMillis()
+                    val pausedDurationMs = if (lastPausedAtMs > 0L) nowMs - lastPausedAtMs else 0L
+                    val sinceLastCheckMs = nowMs - lastResumeSessionCheckAtMs
+                    if (me != null && pausedDurationMs >= 60_000L && sinceLastCheckMs >= 60_000L) {
+                        lastResumeSessionCheckAtMs = nowMs
+                        scope.launch {
+                            when (val res = api.fetchMeWithStatus()) {
+                                is com.jinhuan.forhappy.core.network.api.MeFetchResult.Unauthorized -> {
+                                    handleSessionExpired()
+                                }
+                                is com.jinhuan.forhappy.core.network.api.MeFetchResult.Authenticated -> {
+                                    me = res.user
+                                }
+                                is com.jinhuan.forhappy.core.network.api.MeFetchResult.Error -> Unit
+                            }
+                        }
+                    }
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    isShellResumed = false
+                    lastPausedAtMs = System.currentTimeMillis()
+                }
                 else -> Unit
             }
         }
@@ -721,14 +808,6 @@ fun ForHappyShell(
         onDispose {
             chatController.onGroupReadAcknowledged = null
         }
-    }
-
-    val clearLoggedOutState: () -> Unit = {
-        me = null
-        notifs = emptyList()
-        notifUnreadCount = 0
-        showNotifsSheet = false
-        todayStats = null
     }
 
     CompositionLocalProvider(LocalCosmeticHttpClient provides api.okHttpClient) {
@@ -1081,13 +1160,7 @@ fun ForHappyShell(
                         onTogglePrivacyShield = onTogglePrivacyShield,
                         onChangeIconAlias = onChangeIconAlias,
                         onRequireLogin = { showLoginModal = true },
-                        onLoggedOut = {
-                            me = null
-                            notifs = emptyList()
-                            notifUnreadCount = 0
-                            showNotifsSheet = false
-                            todayStats = null
-                        },
+                        onLoggedOut = clearLoggedOutState,
                         onOpenMeme = { id -> shellDetailMemeId = id },
                         onNavigateToAuthor = { uname ->
                             wallTagArg = null
