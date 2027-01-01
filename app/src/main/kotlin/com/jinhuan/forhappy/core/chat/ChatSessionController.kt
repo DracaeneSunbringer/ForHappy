@@ -376,64 +376,6 @@ class ChatSessionController(
         }
     }
 
-    suspend fun jumpToMessageAround(
-        groupId: Long,
-        targetMsgId: Long,
-        fetchAroundFn: suspend (Long, Long) -> ChatMessagesResponse?,
-    ): Boolean {
-        val resp = fetchAroundFn(groupId, targetMsgId) ?: return false
-        resp.now?.let { ServerClock.calibrateFromServerSec(it) }
-        stateMutex.withLock {
-            val currentLive = messagesByGroup[groupId]
-                ?: if (_uiState.value.activeGroupId == groupId) _uiState.value.messages else emptyList()
-            if (_uiState.value.aroundJumpActiveByGroup[groupId] != true && currentLive.isNotEmpty()) {
-                savedLiveTailByGroup[groupId] = currentLive
-                savedLiveLastIdByGroup[groupId] = lastIdByGroup[groupId] ?: 0L
-            }
-            val sorted = resp.items.sortedWith(messageComparator)
-            messagesByGroup[groupId] = sorted
-            hasMoreOlderByGroup[groupId] = resp.more
-            _uiState.update { cur ->
-                cur.copy(
-                    activeGroupId = groupId,
-                    messages = sorted,
-                    hasMoreOlder = resp.more,
-                    aroundJumpActiveByGroup = cur.aroundJumpActiveByGroup + (groupId to true),
-                    aroundTargetMsgIdByGroup = cur.aroundTargetMsgIdByGroup + (groupId to targetMsgId),
-                    newMessagesSinceLeaveByGroup = cur.newMessagesSinceLeaveByGroup + (groupId to 0),
-                )
-            }
-        }
-        return true
-    }
-
-    suspend fun returnToLiveBottom(groupId: Long) {
-        stateMutex.withLock {
-            val savedTail = savedLiveTailByGroup.remove(groupId)
-            val savedLastId = savedLiveLastIdByGroup.remove(groupId)
-            if (!savedTail.isNullOrEmpty()) {
-                messagesByGroup[groupId] = savedTail
-                if (savedLastId != null && savedLastId > 0L) {
-                    lastIdByGroup[groupId] = savedLastId
-                } else {
-                    lastIdByGroup.remove(groupId)
-                }
-            } else {
-                messagesByGroup.remove(groupId)
-                lastIdByGroup.remove(groupId)
-            }
-            _uiState.update { cur ->
-                cur.copy(
-                    messages = if (cur.activeGroupId == groupId) (savedTail ?: emptyList()) else cur.messages,
-                    aroundJumpActiveByGroup = cur.aroundJumpActiveByGroup - groupId,
-                    aroundTargetMsgIdByGroup = cur.aroundTargetMsgIdByGroup - groupId,
-                    newMessagesSinceLeaveByGroup = cur.newMessagesSinceLeaveByGroup - groupId,
-                )
-            }
-        }
-        pollOnce(groupId)
-    }
-
     fun buildUnifiedConversationItems(
         filter: String = "all",
         query: String = "",

@@ -58,6 +58,7 @@ class RustNetManager(
     private data class StartAck(
         val ok: Boolean = false,
         val port: Int = 0,
+        val token: String? = null,
         val error: String? = null,
     )
 
@@ -72,6 +73,10 @@ class RustNetManager(
 
     @Volatile
     var gatewayPort: Int = 0
+        private set
+
+    @Volatile
+    var gatewayToken: String? = null
         private set
 
     @Volatile
@@ -131,7 +136,8 @@ class RustNetManager(
             val ack = runCatching { ForHappyJson.decodeFromString<StartAck>(ackRaw) }
                 .getOrDefault(StartAck(ok = false, error = ackRaw))
 
-            if (ack.ok && ack.port > 0) {
+            if (ack.ok && ack.port > 0 && !ack.token.isNullOrBlank()) {
+                gatewayToken = ack.token
                 gatewayPort = ack.port
                 applyWebViewProxy(ack.port)
                 refreshStatusNow()
@@ -139,6 +145,7 @@ class RustNetManager(
                 registerConnectivityObserver()
             } else {
                 gatewayPort = 0
+                gatewayToken = null
                 _status.value = RustNetStatus(
                     running = false,
                     phase = "failed",
@@ -151,6 +158,7 @@ class RustNetManager(
     fun stop() {
         statusPollJob?.cancel()
         gatewayPort = 0
+        gatewayToken = null
         if (RustNetBridge.libraryLoaded) {
             runCatching { RustNetBridge.nativeStop() }
         }
@@ -196,10 +204,13 @@ class RustNetManager(
 
             // Restart Rust engine cleanly with updated ECH / IPv6 / custom node config
             if (RustNetBridge.libraryLoaded) {
+                gatewayPort = 0
+                gatewayToken = null
                 runCatching { RustNetBridge.nativeStop() }
                 val ackRaw = runCatching { RustNetBridge.nativeStart(ForHappyJson.encodeToString(next)) }.getOrNull()
                 val ack = ackRaw?.let { runCatching { ForHappyJson.decodeFromString<StartAck>(it) }.getOrNull() }
-                if (ack?.ok == true && ack.port > 0) {
+                if (ack?.ok == true && ack.port > 0 && !ack.token.isNullOrBlank()) {
+                    gatewayToken = ack.token
                     gatewayPort = ack.port
                     applyWebViewProxy(ack.port)
                     refreshStatusNow()
@@ -278,6 +289,14 @@ class RustNetManager(
             .addProxyRule("http://127.0.0.1:$port")
             .addBypassRule("127.0.0.1")
             .addBypassRule("localhost")
+            .addBypassRule("[::1]")
+            .addBypassRule("127.0.0.0/8")
+            .addBypassRule("10.0.0.0/8")
+            .addBypassRule("172.16.0.0/12")
+            .addBypassRule("192.168.0.0/16")
+            .addBypassRule("169.254.0.0/16")
+            .addBypassRule("fc00::/7")
+            .addBypassRule("fe80::/10")
             .build()
         runCatching {
             ProxyController.getInstance().setProxyOverride(cfg, proxyExec) {}

@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.compose
 
+import androidx.compose.ui.semantics.Role
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -90,7 +92,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.ViewCompat
 import com.jinhuan.forhappy.core.compose.MaskBrushStyle
 import com.jinhuan.forhappy.core.compose.MaskOperation
@@ -125,6 +126,35 @@ private data class DecodedMaskSource(
     val height: Int,
     val pixels: IntArray,
 )
+
+@Composable
+fun ImageMaskEditorDialog(
+    bossKeyActive: Boolean,
+    initialIndex: Int?,
+    context: Context,
+    stagedItems: MutableList<com.jinhuan.forhappy.core.compose.ComposeTrayItem>,
+    onDismiss: () -> Unit,
+) {
+    if (bossKeyActive) return
+    val startIdx = initialIndex ?: return
+    if (stagedItems.isEmpty()) return
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = FullscreenDialogProperties,
+    ) {
+        ConfigureFullscreenDialogWindow(darkStatusIcons = false)
+        ImageMaskEditorScreen(
+            context = context,
+            imageItems = stagedItems.toList(),
+            initialIndex = startIdx,
+            onItemUpdated = { updated ->
+                val idx = stagedItems.indexOfFirst { it.id == updated.id }
+                if (idx >= 0) stagedItems[idx] = updated
+            },
+            onDismiss = onDismiss,
+        )
+    }
+}
 
 @Composable
 fun ImageMaskEditorScreen(
@@ -320,7 +350,7 @@ fun ImageMaskEditorScreen(
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
-                            .clickable(enabled = imageItems.size > 1 && !saving) {
+                            .clickable(enabled = imageItems.size > 1 && !saving, role = Role.Button) {
                                 scope.launch {
                                     saving = true
                                     val updated = exportAndPersistCurrent()
@@ -336,7 +366,7 @@ fun ImageMaskEditorScreen(
                 Surface(
                     color = palette.primary,
                     shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier.clickable(enabled = !saving) {
+                    modifier = Modifier.clickable(enabled = !saving, role = Role.Button) {
                         scope.launch {
                             saving = true
                             val updated = exportAndPersistCurrent()
@@ -724,7 +754,7 @@ fun ImageMaskEditorScreen(
                                         y = (topCenter.y - with(density) { 40.dp.toPx() }).roundToInt().coerceAtLeast(8),
                                     )
                                 }
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     commitOps(ops.filterNot { it.id == selBox.id })
                                     selectedBoxId = null
                                 },
@@ -842,7 +872,7 @@ fun ImageMaskEditorScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { keepOriginal = !keepOriginal }
+                            .clickable(role = Role.Button) { keepOriginal = !keepOriginal }
                             .padding(vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -953,7 +983,7 @@ private fun MaskPill(
     Surface(
         color = if (selected) palette.primary else Color.White.copy(alpha = 0.12f),
         shape = RoundedCornerShape(999.dp),
-        modifier = Modifier.clickable { onClick() },
+        modifier = Modifier.clickable(role = Role.Button) { onClick() },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -992,7 +1022,7 @@ private fun MaskStylePill(
                 color = if (selected) palette.primary else Color.White.copy(alpha = 0.18f),
                 shape = RoundedCornerShape(999.dp),
             )
-            .clickable { onClick() },
+            .clickable(role = Role.Button) { onClick() },
     ) {
         Text(
             text = label,

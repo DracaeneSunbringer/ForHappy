@@ -1113,7 +1113,7 @@ object AppUpdateManager {
                 isReleaseBuild = isReleaseBuild,
             ).getOrThrow()
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+            if (!context.packageManager.canRequestPackageInstalls()) {
                 val permIntent = Intent(
                     Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:${context.packageName}"),
@@ -1368,7 +1368,7 @@ class AppUpdateController(
 
     fun onHostResumed() {
         if (!pendingInstallOnResume) return
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || appContext.packageManager.canRequestPackageInstalls()) {
+        if (appContext.packageManager.canRequestPackageInstalls()) {
             pendingInstallOnResume = false
             installReadyApk()
         }
