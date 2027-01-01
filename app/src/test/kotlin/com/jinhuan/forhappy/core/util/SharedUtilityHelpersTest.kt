@@ -2,8 +2,6 @@ package com.jinhuan.forhappy.core.util
 
 import androidx.compose.ui.graphics.Color
 import com.jinhuan.forhappy.core.cosmetics.ChatBubbleCosmetics
-import com.jinhuan.forhappy.ui.me.parseHexColor as parseMeHexColor
-import com.jinhuan.forhappy.ui.theme.parseHexColorOrNull as parseThemeHexColorOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -11,9 +9,10 @@ import org.junit.Test
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import com.jinhuan.forhappy.ui.me.parseHexColor as parseMeHexColor
+import com.jinhuan.forhappy.ui.theme.parseHexColorOrNull as parseThemeHexColorOrNull
 
 class SharedUtilityHelpersTest {
-
     @Test
     fun sha256HexComputesKnownUtf8Digests() {
         assertEquals(

@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  android:
+    name: Android Build, Lint & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run Spotless, Android Lint, unit tests, and debug build
+        run: ./gradlew spotlessCheck :app:lintDebug testDebugUnitTest assembleDebug
+
+  rust:
+    name: Rust Format, Clippy & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo dependencies and build outputs
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/forhappy-net -> target
+
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path rust/forhappy-net/Cargo.toml --check
+
+      - name: Run Clippy
+        run: cargo clippy --manifest-path rust/forhappy-net/Cargo.toml --all-targets -- -D warnings
+
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path rust/forhappy-net/Cargo.toml --locked

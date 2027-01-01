@@ -1,7 +1,5 @@
 package com.jinhuan.forhappy.ui.chat
 
-import androidx.compose.ui.semantics.Role
-
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -48,7 +46,6 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Public
@@ -63,7 +60,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -85,6 +81,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -95,20 +92,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil3.compose.AsyncImage
 import com.jinhuan.forhappy.core.chat.RedpackMosaicEngine
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.model.AppDisguiseMode
 import com.jinhuan.forhappy.core.model.ChatMessage
 import com.jinhuan.forhappy.core.model.CreditFundingStatus
 import com.jinhuan.forhappy.core.model.FishFundingStatus
 import com.jinhuan.forhappy.core.model.GroupMemberItem
 import com.jinhuan.forhappy.core.model.MeUser
-import com.jinhuan.forhappy.core.model.RedpackArchiveItem
 import com.jinhuan.forhappy.core.model.RedpackArchivePage
 import com.jinhuan.forhappy.core.model.RedpackMeta
-import com.jinhuan.forhappy.core.model.SenderStatItem
 import com.jinhuan.forhappy.core.model.SenderStatsPage
-import com.jinhuan.forhappy.core.model.parseRedpackMeta
 import com.jinhuan.forhappy.core.navigation.StealthExemptionGate
-import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
 import com.jinhuan.forhappy.ui.components.BadgePill
@@ -125,7 +119,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -145,14 +138,18 @@ private val REDPACK_DARK_RED = Color(0xFF9E271E)
 private val REDPACK_CRIMSON = Color(0xFFC84B31)
 private val REDPACK_GOLD = Color(0xFFF6C86E)
 
-internal fun formatPacketCurrencyAmount(raw: String, currency: String): String {
+internal fun formatPacketCurrencyAmount(
+    raw: String,
+    currency: String,
+): String {
     val trimmed = raw.trim()
     if (trimmed.isEmpty()) return ""
-    val cleaned = trimmed
-        .removeSuffix(currency)
-        .removeSuffix("D币")
-        .removeSuffix("LDC")
-        .trim()
+    val cleaned =
+        trimmed
+            .removeSuffix(currency)
+            .removeSuffix("D币")
+            .removeSuffix("LDC")
+            .trim()
     if (currency == "D币") {
         val num = cleaned.toDoubleOrNull()
         if (num != null) {
@@ -221,30 +218,33 @@ fun CreateRedpackDialog(
     var busy by remember { mutableStateOf(false) }
     var errText by remember { mutableStateOf<String?>(null) }
 
-    val imagePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia(),
-    ) { uri ->
-        if (uri != null) {
-            pickedUri = uri
-            scope.launch {
-                val bmp = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openInputStream(uri)?.use { stream ->
-                            BitmapFactory.decodeStream(stream)
+    val imagePicker =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickVisualMedia(),
+        ) { uri ->
+            if (uri != null) {
+                pickedUri = uri
+                scope.launch {
+                    val bmp =
+                        withContext(Dispatchers.IO) {
+                            runCatching {
+                                context.contentResolver.openInputStream(uri)?.use { stream ->
+                                    BitmapFactory.decodeStream(stream)
+                                }
+                            }.getOrNull()
                         }
-                    }.getOrNull()
+                    sourceBitmap = bmp
                 }
-                sourceBitmap = bmp
             }
         }
-    }
 
     LaunchedEffect(sourceBitmap, maskBits) {
         val bmp = sourceBitmap
         if (bmp != null) {
-            previewBitmap = withContext(Dispatchers.Default) {
-                RedpackMosaicEngine.renderNineGridPreviewBitmap(bmp, maskBits)
-            }
+            previewBitmap =
+                withContext(Dispatchers.Default) {
+                    RedpackMosaicEngine.renderNineGridPreviewBitmap(bmp, maskBits)
+                }
         } else {
             previewBitmap = null
         }
@@ -266,157 +266,351 @@ fun CreateRedpackDialog(
     ) {
         ConfigureFullscreenDialogWindow(darkStatusIcons = !palette.isDark)
         DialogBackOwnerScope {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.bg)
-                .navigationBarsPadding(),
-        ) {
-            Surface(color = palette.surface) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .height(ForHappyDimens.topBarHeight)
-                        .padding(horizontal = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
-                    }
-                    Text("发红包 · $groupName", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                }
-            }
-            HorizontalDivider(color = palette.line)
-
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg)
+                        .navigationBarsPadding(),
             ) {
-                // Asset selector
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf(
-                        "coin52" to "🪙 D币",
-                        "ldc" to "💎 LDC原生",
-                        "hb" to "🧧 HB口令",
-                        "fish" to "🐟 摸鱼派",
-                    ).forEach { (key, lbl) ->
-                        val sel = assetTab == key
-                        Surface(
-                            color = if (sel) REDPACK_CRIMSON else palette.surface2,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable(role = Role.Button) {
-                                    assetTab = key
-                                    errText = null
-                                },
-                        ) {
-                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
-                                Text(
-                                    text = lbl,
-                                    color = if (sel) Color.White else palette.text,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                )
-                            }
+                Surface(color = palette.surface) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .height(ForHappyDimens.topBarHeight)
+                                .padding(horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
                         }
+                        Text("发红包 · $groupName", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     }
                 }
+                HorizontalDivider(color = palette.line)
 
-                if (assetTab == "hb" || assetTab == "fish") {
-                    val platform = if (assetTab == "hb") {
-                        RedpackMosaicEngine.ExternalPacketPlatform.HB
-                    } else {
-                        RedpackMosaicEngine.ExternalPacketPlatform.FISH
-                    }
-                    Surface(
-                        color = palette.surface,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(14.dp)),
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("${platform.label}（站外网页发包 · Scheme 3A）", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            Text(
-                                "站外第三方红包不接入危险脚本桥接，请在内置无壳网页中生成红包口令或链接，再粘贴下方发送至群聊：",
-                                color = palette.muted,
-                                fontSize = 12.sp,
-                            )
-                            OutlinedButton(
-                                onClick = { onOpenUrl(platform.createUrl) },
-                                modifier = Modifier.fillMaxWidth(),
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    // Asset selector
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf(
+                            "coin52" to "🪙 D币",
+                            "ldc" to "💎 LDC原生",
+                            "hb" to "🧧 HB口令",
+                            "fish" to "🐟 摸鱼派",
+                        ).forEach { (key, lbl) ->
+                            val sel = assetTab == key
+                            Surface(
+                                color = if (sel) REDPACK_CRIMSON else palette.surface2,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .clickable(role = Role.Button) {
+                                            assetTab = key
+                                            errText = null
+                                        },
                             ) {
-                                Icon(Icons.Rounded.Public, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("在内置网页打开 ${platform.label}")
-                            }
-                            ForHappyTextField(
-                                value = externalLinkDraft,
-                                onValueChange = { externalLinkDraft = it },
-                                label = "粘贴红包链接或口令（支持 hb.unsnow.org / hb.lafi.sh）",
-                                singleLine = false,
-                                minLines = 2,
-                                maxLines = 4,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Button(
-                                enabled = externalLinkDraft.isNotBlank() && !busy,
-                                onClick = {
-                                    busy = true
-                                    errText = null
-                                    scope.launch {
-                                        val ok = onSendExternalTextToChat(externalLinkDraft.trim())
-                                        busy = false
-                                        if (ok) {
-                                            onCreated()
-                                        } else {
-                                            errText = "发送到群聊失败"
-                                        }
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = REDPACK_CRIMSON, contentColor = Color.White),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(if (busy) "发送中…" else "发送至本群")
+                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
+                                    Text(
+                                        text = lbl,
+                                        color = if (sel) Color.White else palette.text,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
+                                    )
+                                }
                             }
                         }
                     }
-                } else {
-                    // LDC funding channel configuration card
-                    if (assetTab == "ldc") {
+
+                    if (assetTab == "hb" || assetTab == "fish") {
+                        val platform =
+                            if (assetTab == "hb") {
+                                RedpackMosaicEngine.ExternalPacketPlatform.HB
+                            } else {
+                                RedpackMosaicEngine.ExternalPacketPlatform.FISH
+                            }
                         Surface(
                             color = palette.surface,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(14.dp)),
                         ) {
-                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Row(
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("${platform.label}（站外网页发包 · Scheme 3A）", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "站外第三方红包不接入危险脚本桥接，请在内置无壳网页中生成红包口令或链接，再粘贴下方发送至群聊：",
+                                    color = palette.muted,
+                                    fontSize = 12.sp,
+                                )
+                                OutlinedButton(
+                                    onClick = { onOpenUrl(platform.createUrl) },
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text("支付渠道", color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    TextButton(onClick = { showFundingSetup = !showFundingSetup }) {
-                                        Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(14.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(if (showFundingSetup) "收起凭证配置" else "配置/授权渠道", fontSize = 11.sp)
+                                    Icon(Icons.Rounded.Public, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("在内置网页打开 ${platform.label}")
+                                }
+                                ForHappyTextField(
+                                    value = externalLinkDraft,
+                                    onValueChange = { externalLinkDraft = it },
+                                    label = "粘贴红包链接或口令（支持 hb.unsnow.org / hb.lafi.sh）",
+                                    singleLine = false,
+                                    minLines = 2,
+                                    maxLines = 4,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Button(
+                                    enabled = externalLinkDraft.isNotBlank() && !busy,
+                                    onClick = {
+                                        busy = true
+                                        errText = null
+                                        scope.launch {
+                                            val ok = onSendExternalTextToChat(externalLinkDraft.trim())
+                                            busy = false
+                                            if (ok) {
+                                                onCreated()
+                                            } else {
+                                                errText = "发送到群聊失败"
+                                            }
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = REDPACK_CRIMSON, contentColor = Color.White),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(if (busy) "发送中…" else "发送至本群")
+                                }
+                            }
+                        }
+                    } else {
+                        // LDC funding channel configuration card
+                        if (assetTab == "ldc") {
+                            Surface(
+                                color = palette.surface,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(14.dp)),
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text("支付渠道", color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        TextButton(onClick = { showFundingSetup = !showFundingSetup }) {
+                                            Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(14.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(if (showFundingSetup) "收起凭证配置" else "配置/授权渠道", fontSize = 11.sp)
+                                        }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                        listOf(
+                                            "credit" to ("Credit" + if (creditStatus?.bound == true) " ✓" else ""),
+                                            "fish" to ("Fish" + if (fishStatus?.bound == true) " ✓" else ""),
+                                            "coin52" to "D币代付",
+                                        ).forEach { (ch, lbl) ->
+                                            val sel = ldcFundingChannel == ch
+                                            Surface(
+                                                color = if (sel) palette.primary else palette.surface2,
+                                                shape = RoundedCornerShape(999.dp),
+                                                modifier = Modifier.weight(1f).clickable(role = Role.Button) { ldcFundingChannel = ch },
+                                            ) {
+                                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 6.dp)) {
+                                                    Text(lbl, color = if (sel) palette.onPrimary else palette.text, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (showFundingSetup) {
+                                        HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
+                                        Text("LinuxDo Credit 授权 / 凭证", color = palette.muted, fontSize = 11.sp)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            ForHappyTextField(
+                                                value = creditIdInput,
+                                                onValueChange = { creditIdInput = it },
+                                                placeholder = "Client ID",
+                                                singleLine = true,
+                                                minHeight = 38.dp,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            ForHappyTextField(
+                                                value = creditSecretInput,
+                                                onValueChange = { creditSecretInput = it },
+                                                placeholder = "Client Secret",
+                                                singleLine = true,
+                                                minHeight = 38.dp,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            OutlinedButton(onClick = { onOpenUrl(creditStatus?.authUrl ?: "https://credit.linux.do/") }) {
+                                                Text("打开 Credit 控制台", fontSize = 11.sp)
+                                            }
+                                            Button(
+                                                enabled = creditIdInput.isNotBlank() && creditSecretInput.isNotBlank(),
+                                                onClick = {
+                                                    scope.launch {
+                                                        api.saveCreditApp(creditIdInput, creditSecretInput)
+                                                        creditStatus = api.fetchCreditFunding()
+                                                    }
+                                                },
+                                            ) { Text("保存 Credit", fontSize = 11.sp) }
+                                        }
+                                        HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
+                                        Text("摸鱼派 Fish API Key", color = palette.muted, fontSize = 11.sp)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            ForHappyTextField(
+                                                value = fishKeyInput,
+                                                onValueChange = { fishKeyInput = it },
+                                                placeholder = "输入 Fish API Key",
+                                                singleLine = true,
+                                                minHeight = 40.dp,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            Button(
+                                                enabled = fishKeyInput.isNotBlank(),
+                                                shape = RoundedCornerShape(12.dp),
+                                                modifier = Modifier.height(40.dp),
+                                                contentPadding = PaddingValues(horizontal = 14.dp),
+                                                onClick = {
+                                                    scope.launch {
+                                                        api.saveFishApiKey(fishKeyInput)
+                                                        fishStatus = api.fetchFishFunding()
+                                                    }
+                                                },
+                                            ) { Text("绑定", fontSize = 12.sp) }
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            TextButton(onClick = { onOpenUrl(fishStatus?.authUrl ?: "https://hb.lafi.sh/") }) {
+                                                Text("去 Fish 网页查看 Key", fontSize = 11.sp)
+                                            }
+                                            if (fishStatus?.bound == true) {
+                                                TextButton(onClick = {
+                                                    scope.launch {
+                                                        api.disableFishFunding()
+                                                        fishStatus = api.fetchFishFunding()
+                                                    }
+                                                }) { Text("停用 Fish", color = palette.danger, fontSize = 11.sp) }
+                                            }
+                                        }
                                     }
                                 }
+                            }
+                        }
+
+                        // Distribution mode + Amount + Count
+                        Surface(
+                            color = palette.surface,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(14.dp)),
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                                    listOf("random" to "拼手气", "fixed" to "普通等额", "exclusive" to "专属红包").forEach { (m, lbl) ->
+                                        if (assetTab == "coin52" && m == "exclusive") return@forEach
+                                        val sel = ldcMode == m
+                                        Surface(
+                                            color = if (sel) palette.primaryContainer else palette.surface2,
+                                            shape = RoundedCornerShape(999.dp),
+                                            modifier = Modifier.weight(1f).clickable(role = Role.Button) { ldcMode = m },
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 6.dp)) {
+                                                Text(lbl, color = if (sel) palette.primary else palette.text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (ldcMode == "exclusive" && assetTab == "ldc") {
+                                    Text(
+                                        text = exclusiveMember?.let { "已选定专属接收人：${it.displayName}" } ?: "点选一位群成员作为专属接收人：",
+                                        color = palette.primary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                    Row(
+                                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        members.filter { it.id != me?.id }.take(20).forEach { m ->
+                                            val sel = exclusiveMember?.id == m.id
+                                            Surface(
+                                                color = if (sel) palette.primary else palette.surface2,
+                                                shape = RoundedCornerShape(999.dp),
+                                                modifier = Modifier.clickable(role = Role.Button) { exclusiveMember = m },
+                                            ) {
+                                                Text(m.displayName, color = if (sel) palette.onPrimary else palette.text, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp))
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    ForHappyTextField(
+                                        value = amountText,
+                                        onValueChange = { amountText = it },
+                                        label = if (assetTab == "coin52") "总 D 币" else "总 LDC 金额",
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (ldcMode != "exclusive") {
+                                        ForHappyTextField(
+                                            value = countText,
+                                            onValueChange = { countText = it },
+                                            label = "红包个数",
+                                            singleLine = true,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                }
+
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    ForHappyTextField(
+                                        value = promptText,
+                                        onValueChange = { promptText = it },
+                                        label = "红包封面/祝福语",
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1.7f),
+                                    )
+                                    ForHappyTextField(
+                                        value = minutesText,
+                                        onValueChange = { minutesText = it },
+                                        label = "有效(分)",
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                        }
+
+                        // 4 Claim Gates (Native Open / Phrase / Cipher / 9-Grid Mosaic Image)
+                        Surface(
+                            color = palette.surface,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(14.dp)),
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("领取玩法门槛", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                                     listOf(
-                                        "credit" to ("Credit" + if (creditStatus?.bound == true) " ✓" else ""),
-                                        "fish" to ("Fish" + if (fishStatus?.bound == true) " ✓" else ""),
-                                        "coin52" to "D币代付",
-                                    ).forEach { (ch, lbl) ->
-                                        val sel = ldcFundingChannel == ch
+                                        "open" to "直接开",
+                                        "phrase" to "复读口令",
+                                        "cipher" to "解谜挑战",
+                                        "image" to "九宫猜图",
+                                    ).forEach { (g, lbl) ->
+                                        val sel = gateMode == g
                                         Surface(
                                             color = if (sel) palette.primary else palette.surface2,
                                             shape = RoundedCornerShape(999.dp),
-                                            modifier = Modifier.weight(1f).clickable(role = Role.Button) { ldcFundingChannel = ch },
+                                            modifier = Modifier.weight(1f).clickable(role = Role.Button) { gateMode = g },
                                         ) {
                                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 6.dp)) {
                                                 Text(lbl, color = if (sel) palette.onPrimary else palette.text, fontSize = 11.sp, fontWeight = FontWeight.Medium)
@@ -424,306 +618,122 @@ fun CreateRedpackDialog(
                                         }
                                     }
                                 }
-                                if (showFundingSetup) {
-                                    HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
-                                    Text("LinuxDo Credit 授权 / 凭证", color = palette.muted, fontSize = 11.sp)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        ForHappyTextField(
-                                            value = creditIdInput,
-                                            onValueChange = { creditIdInput = it },
-                                            placeholder = "Client ID",
-                                            singleLine = true,
-                                            minHeight = 38.dp,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        ForHappyTextField(
-                                            value = creditSecretInput,
-                                            onValueChange = { creditSecretInput = it },
-                                            placeholder = "Client Secret",
-                                            singleLine = true,
-                                            minHeight = 38.dp,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        OutlinedButton(onClick = { onOpenUrl(creditStatus?.authUrl ?: "https://credit.linux.do/") }) {
-                                            Text("打开 Credit 控制台", fontSize = 11.sp)
-                                        }
-                                        Button(
-                                            enabled = creditIdInput.isNotBlank() && creditSecretInput.isNotBlank(),
-                                            onClick = {
-                                                scope.launch {
-                                                    api.saveCreditApp(creditIdInput, creditSecretInput)
-                                                    creditStatus = api.fetchCreditFunding()
-                                                }
-                                            },
-                                        ) { Text("保存 Credit", fontSize = 11.sp) }
-                                    }
-                                    HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
-                                    Text("摸鱼派 Fish API Key", color = palette.muted, fontSize = 11.sp)
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        ForHappyTextField(
-                                            value = fishKeyInput,
-                                            onValueChange = { fishKeyInput = it },
-                                            placeholder = "输入 Fish API Key",
-                                            singleLine = true,
-                                            minHeight = 40.dp,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        Button(
-                                            enabled = fishKeyInput.isNotBlank(),
-                                            shape = RoundedCornerShape(12.dp),
-                                            modifier = Modifier.height(40.dp),
-                                            contentPadding = PaddingValues(horizontal = 14.dp),
-                                            onClick = {
-                                                scope.launch {
-                                                    api.saveFishApiKey(fishKeyInput)
-                                                    fishStatus = api.fetchFishFunding()
-                                                }
-                                            },
-                                        ) { Text("绑定", fontSize = 12.sp) }
-                                    }
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        TextButton(onClick = { onOpenUrl(fishStatus?.authUrl ?: "https://hb.lafi.sh/") }) {
-                                            Text("去 Fish 网页查看 Key", fontSize = 11.sp)
-                                        }
-                                        if (fishStatus?.bound == true) {
-                                            TextButton(onClick = {
-                                                scope.launch {
-                                                    api.disableFishFunding()
-                                                    fishStatus = api.fetchFishFunding()
-                                                }
-                                            }) { Text("停用 Fish", color = palette.danger, fontSize = 11.sp) }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
 
-                    // Distribution mode + Amount + Count
-                    Surface(
-                        color = palette.surface,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(14.dp)),
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                                listOf("random" to "拼手气", "fixed" to "普通等额", "exclusive" to "专属红包").forEach { (m, lbl) ->
-                                    if (assetTab == "coin52" && m == "exclusive") return@forEach
-                                    val sel = ldcMode == m
-                                    Surface(
-                                        color = if (sel) palette.primaryContainer else palette.surface2,
-                                        shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.weight(1f).clickable(role = Role.Button) { ldcMode = m },
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 6.dp)) {
-                                            Text(lbl, color = if (sel) palette.primary else palette.text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                                        }
+                                when (gateMode) {
+                                    "phrase" -> {
+                                        ForHappyTextField(
+                                            value = phraseInput,
+                                            onValueChange = { phraseInput = it },
+                                            label = "需复读的完整口令",
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
                                     }
-                                }
-                            }
-
-                            if (ldcMode == "exclusive" && assetTab == "ldc") {
-                                Text(
-                                    text = exclusiveMember?.let { "已选定专属接收人：${it.displayName}" } ?: "点选一位群成员作为专属接收人：",
-                                    color = palette.primary,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                )
-                                Row(
-                                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    members.filter { it.id != me?.id }.take(20).forEach { m ->
-                                        val sel = exclusiveMember?.id == m.id
-                                        Surface(
-                                            color = if (sel) palette.primary else palette.surface2,
-                                            shape = RoundedCornerShape(999.dp),
-                                            modifier = Modifier.clickable(role = Role.Button) { exclusiveMember = m },
+                                    "cipher" -> {
+                                        ForHappyTextField(
+                                            value = secretInput,
+                                            onValueChange = { secretInput = it },
+                                            label = "谜底答案（例如：守矢神社）",
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                        Text("选择 6 种密文玩法规则：", color = palette.muted, fontSize = 12.sp)
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
                                         ) {
-                                            Text(m.displayName, color = if (sel) palette.onPrimary else palette.text, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp))
-                                        }
-                                    }
-                                }
-                            }
-
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                ForHappyTextField(
-                                    value = amountText,
-                                    onValueChange = { amountText = it },
-                                    label = if (assetTab == "coin52") "总 D 币" else "总 LDC 金额",
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                if (ldcMode != "exclusive") {
-                                    ForHappyTextField(
-                                        value = countText,
-                                        onValueChange = { countText = it },
-                                        label = "红包个数",
-                                        singleLine = true,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                            }
-
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                ForHappyTextField(
-                                    value = promptText,
-                                    onValueChange = { promptText = it },
-                                    label = "红包封面/祝福语",
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1.7f),
-                                )
-                                ForHappyTextField(
-                                    value = minutesText,
-                                    onValueChange = { minutesText = it },
-                                    label = "有效(分)",
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-                    }
-
-                    // 4 Claim Gates (Native Open / Phrase / Cipher / 9-Grid Mosaic Image)
-                    Surface(
-                        color = palette.surface,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(14.dp)),
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("领取玩法门槛", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                                listOf(
-                                    "open" to "直接开",
-                                    "phrase" to "复读口令",
-                                    "cipher" to "解谜挑战",
-                                    "image" to "九宫猜图",
-                                ).forEach { (g, lbl) ->
-                                    val sel = gateMode == g
-                                    Surface(
-                                        color = if (sel) palette.primary else palette.surface2,
-                                        shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.weight(1f).clickable(role = Role.Button) { gateMode = g },
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 6.dp)) {
-                                            Text(lbl, color = if (sel) palette.onPrimary else palette.text, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                                        }
-                                    }
-                                }
-                            }
-
-                            when (gateMode) {
-                                "phrase" -> {
-                                    ForHappyTextField(
-                                        value = phraseInput,
-                                        onValueChange = { phraseInput = it },
-                                        label = "需复读的完整口令",
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
-                                "cipher" -> {
-                                    ForHappyTextField(
-                                        value = secretInput,
-                                        onValueChange = { secretInput = it },
-                                        label = "谜底答案（例如：守矢神社）",
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    Text("选择 6 种密文玩法规则：", color = palette.muted, fontSize = 12.sp)
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        RedpackMosaicEngine.CipherGameSpec.entries.forEach { spec ->
-                                            val sel = cipherGame == spec.key
-                                            Surface(
-                                                color = if (sel) palette.primaryContainer else palette.surface2,
-                                                shape = RoundedCornerShape(10.dp),
-                                                modifier = Modifier
-                                                    .border(1.dp, if (sel) palette.primary else palette.line, RoundedCornerShape(10.dp))
-                                                    .clickable(role = Role.Button) { cipherGame = spec.key },
-                                            ) {
-                                                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                                                    Text(spec.label, color = if (sel) palette.primary else palette.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                                    Text(spec.shortHint, color = palette.muted, fontSize = 10.sp)
+                                            RedpackMosaicEngine.CipherGameSpec.entries.forEach { spec ->
+                                                val sel = cipherGame == spec.key
+                                                Surface(
+                                                    color = if (sel) palette.primaryContainer else palette.surface2,
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    modifier =
+                                                        Modifier
+                                                            .border(1.dp, if (sel) palette.primary else palette.line, RoundedCornerShape(10.dp))
+                                                            .clickable(role = Role.Button) { cipherGame = spec.key },
+                                                ) {
+                                                    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                                                        Text(spec.label, color = if (sel) palette.primary else palette.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                                        Text(spec.shortHint, color = palette.muted, fontSize = 10.sp)
+                                                    }
                                                 }
                                             }
                                         }
-                                    }
-                                    if (secretInput.isNotBlank()) {
-                                        val prev = remember(secretInput, cipherGame) {
-                                            RedpackMosaicEngine.previewCipherText(secretInput, cipherGame)
+                                        if (secretInput.isNotBlank()) {
+                                            val prev =
+                                                remember(secretInput, cipherGame) {
+                                                    RedpackMosaicEngine.previewCipherText(secretInput, cipherGame)
+                                                }
+                                            Surface(color = palette.surface2, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                                Text("密文预览：$prev", color = palette.primary, fontSize = 12.sp, modifier = Modifier.padding(10.dp))
+                                            }
                                         }
-                                        Surface(color = palette.surface2, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
-                                            Text("密文预览：$prev", color = palette.primary, fontSize = 12.sp, modifier = Modifier.padding(10.dp))
-                                        }
                                     }
-                                }
-                                "image" -> {
-                                    ForHappyTextField(
-                                        value = secretInput,
-                                        onValueChange = { secretInput = it },
-                                        label = "猜图答案",
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    OutlinedButton(
-                                        onClick = {
-                                            StealthExemptionGate.markInternalJump()
-                                            imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(if (sourceBitmap == null) "选择原图并设置九宫格高清区域" else "更换图片")
-                                    }
-                                    val bmpPrev = previewBitmap
-                                    if (bmpPrev != null) {
-                                        Text(
-                                            "轻触勾选至少 1 个清晰格，未勾选格子将在端侧降采样彻底打码（不可逆）后上传：",
-                                            color = palette.muted,
-                                            fontSize = 11.sp,
+                                    "image" -> {
+                                        ForHappyTextField(
+                                            value = secretInput,
+                                            onValueChange = { secretInput = it },
+                                            label = "猜图答案",
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth(),
                                         )
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .aspectRatio(1f)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .border(1.dp, palette.line, RoundedCornerShape(12.dp)),
+                                        OutlinedButton(
+                                            onClick = {
+                                                StealthExemptionGate.markInternalJump()
+                                                imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
                                         ) {
-                                            Image(
-                                                bitmap = bmpPrev.asImageBitmap(),
-                                                contentDescription = "九宫格马赛克预览",
-                                                contentScale = ContentScale.Crop,
-                                                modifier = Modifier.fillMaxSize(),
+                                            Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(if (sourceBitmap == null) "选择原图并设置九宫格高清区域" else "更换图片")
+                                        }
+                                        val bmpPrev = previewBitmap
+                                        if (bmpPrev != null) {
+                                            Text(
+                                                "轻触勾选至少 1 个清晰格，未勾选格子将在端侧降采样彻底打码（不可逆）后上传：",
+                                                color = palette.muted,
+                                                fontSize = 11.sp,
                                             )
-                                            Column(modifier = Modifier.fillMaxSize()) {
-                                                for (r in 0..2) {
-                                                    Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                                                        for (c in 0..2) {
-                                                            val cellIdx = r * 3 + c
-                                                            val isClear = (maskBits and (1 shl cellIdx)) != 0
-                                                            Box(
-                                                                contentAlignment = Alignment.Center,
-                                                                modifier = Modifier
-                                                                    .weight(1f)
-                                                                    .fillMaxHeight()
-                                                                    .border(1.dp, Color.White.copy(alpha = 0.7f))
-                                                                    .background(if (isClear) Color.Transparent else Color.Black.copy(alpha = 0.25f))
-                                                                    .clickable(role = Role.Button) {
-                                                                        val next = maskBits xor (1 shl cellIdx)
-                                                                        if ((next and RedpackMosaicEngine.ALL_NINE_BITS) != 0) {
-                                                                            maskBits = next
+                                            Box(
+                                                modifier =
+                                                    Modifier
+                                                        .fillMaxWidth()
+                                                        .aspectRatio(1f)
+                                                        .clip(RoundedCornerShape(12.dp))
+                                                        .border(1.dp, palette.line, RoundedCornerShape(12.dp)),
+                                            ) {
+                                                Image(
+                                                    bitmap = bmpPrev.asImageBitmap(),
+                                                    contentDescription = "九宫格马赛克预览",
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                                Column(modifier = Modifier.fillMaxSize()) {
+                                                    for (r in 0..2) {
+                                                        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                                            for (c in 0..2) {
+                                                                val cellIdx = r * 3 + c
+                                                                val isClear = (maskBits and (1 shl cellIdx)) != 0
+                                                                Box(
+                                                                    contentAlignment = Alignment.Center,
+                                                                    modifier =
+                                                                        Modifier
+                                                                            .weight(1f)
+                                                                            .fillMaxHeight()
+                                                                            .border(1.dp, Color.White.copy(alpha = 0.7f))
+                                                                            .background(if (isClear) Color.Transparent else Color.Black.copy(alpha = 0.25f))
+                                                                            .clickable(role = Role.Button) {
+                                                                                val next = maskBits xor (1 shl cellIdx)
+                                                                                if ((next and RedpackMosaicEngine.ALL_NINE_BITS) != 0) {
+                                                                                    maskBits = next
+                                                                                }
+                                                                            },
+                                                                ) {
+                                                                    if (isClear) {
+                                                                        Surface(color = palette.primary.copy(alpha = 0.82f), shape = RoundedCornerShape(999.dp)) {
+                                                                            Text("清晰", color = Color.White, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                                                                         }
-                                                                    },
-                                                            ) {
-                                                                if (isClear) {
-                                                                    Surface(color = palette.primary.copy(alpha = 0.82f), shape = RoundedCornerShape(999.dp)) {
-                                                                        Text("清晰", color = Color.White, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                                                                     }
                                                                 }
                                                             }
@@ -736,100 +746,113 @@ fun CreateRedpackDialog(
                                 }
                             }
                         }
-                    }
 
-                    errText?.let { Text(it, color = palette.danger, fontSize = 12.sp) }
+                        errText?.let { Text(it, color = palette.danger, fontSize = 12.sp) }
 
-                    Button(
-                        enabled = !busy,
-                        onClick = {
-                            if (gateMode == "phrase" && phraseInput.isBlank()) {
-                                errText = "请填写复读口令"
-                                return@Button
-                            }
-                            if ((gateMode == "cipher" || gateMode == "image") && secretInput.isBlank()) {
-                                errText = "请填写挑战谜底"
-                                return@Button
-                            }
-                            if (gateMode == "image" && sourceBitmap == null) {
-                                errText = "请先选择猜图图片"
-                                return@Button
-                            }
-                            if (ldcMode == "exclusive" && assetTab == "ldc" && exclusiveMember == null) {
-                                errText = "请选择专属接收人"
-                                return@Button
-                            }
-                            busy = true
-                            errText = null
-                            scope.launch {
-                                var uploadedClueKey: String? = null
-                                if (gateMode == "image" && sourceBitmap != null) {
-                                    val webp = withContext(Dispatchers.Default) {
-                                        RedpackMosaicEngine.encodeNineGridClueWebp(sourceBitmap!!, maskBits)
-                                    }
-                                    val upRes = api.uploadMediaBytes(webp, "clue.webp", "image/webp", forWhat = "chat")
-                                    if (upRes.isFailure) {
-                                        busy = false
-                                        errText = upRes.exceptionOrNull()?.message ?: "马赛克线索图上传失败"
-                                        return@launch
-                                    }
-                                    uploadedClueKey = upRes.getOrNull()?.key
+                        Button(
+                            enabled = !busy,
+                            onClick = {
+                                if (gateMode == "phrase" && phraseInput.isBlank()) {
+                                    errText = "请填写复读口令"
+                                    return@Button
                                 }
-
-                                val payload = buildJsonObject {
-                                    val isNativeGate = gateMode != "open"
-                                    put("provider", JsonPrimitive(if (assetTab == "coin52" && !isNativeGate) "coin52" else if (isNativeGate) "native" else "ldc"))
-                                    if (assetTab == "coin52") {
-                                        put("payment_provider", JsonPrimitive("coin52"))
-                                        put("kind", JsonPrimitive(if (ldcMode == "fixed") "fixed" else "random"))
-                                    } else {
-                                        put("payment_provider", JsonPrimitive(ldcFundingChannel))
-                                        put("ldc_kind", JsonPrimitive(if (ldcMode == "exclusive") "fixed" else ldcMode))
-                                    }
-                                    put("mode", JsonPrimitive(if (isNativeGate) gateMode else ldcMode))
-                                    put("amount", JsonPrimitive(amountText.trim()))
-                                    put("count", JsonPrimitive(if (ldcMode == "exclusive") 1 else (countText.toIntOrNull() ?: 5)))
-                                    put("minutes", JsonPrimitive(minutesText.toIntOrNull() ?: 1440))
-                                    put("prompt", JsonPrimitive(promptText.trim().ifBlank { "恭喜发财" }))
-
-                                    if (assetTab == "ldc" && ldcMode == "exclusive" && exclusiveMember != null) {
-                                        put("exclusive_user_id", JsonPrimitive(exclusiveMember!!.id))
-                                    }
-                                    if (isNativeGate) {
-                                        put("ldc_reward", JsonPrimitive(true))
-                                        put("ldc_amount", JsonPrimitive(amountText.trim()))
-                                        put("ldc_count", JsonPrimitive(if (ldcMode == "exclusive") 1 else (countText.toIntOrNull() ?: 5)))
-                                        put("ldc_minutes", JsonPrimitive(minutesText.toIntOrNull() ?: 1440))
-                                        put("ldc_mode", JsonPrimitive(if (ldcMode == "fixed") "fixed" else "random"))
-                                        when (gateMode) {
-                                            "phrase" -> put("phrase", JsonPrimitive(phraseInput.trim()))
-                                            "cipher" -> {
-                                                put("game", JsonPrimitive(cipherGame))
-                                                put("secret", JsonPrimitive(secretInput.trim()))
+                                if ((gateMode == "cipher" || gateMode == "image") && secretInput.isBlank()) {
+                                    errText = "请填写挑战谜底"
+                                    return@Button
+                                }
+                                if (gateMode == "image" && sourceBitmap == null) {
+                                    errText = "请先选择猜图图片"
+                                    return@Button
+                                }
+                                if (ldcMode == "exclusive" && assetTab == "ldc" && exclusiveMember == null) {
+                                    errText = "请选择专属接收人"
+                                    return@Button
+                                }
+                                busy = true
+                                errText = null
+                                scope.launch {
+                                    var uploadedClueKey: String? = null
+                                    if (gateMode == "image" && sourceBitmap != null) {
+                                        val webp =
+                                            withContext(Dispatchers.Default) {
+                                                RedpackMosaicEngine.encodeNineGridClueWebp(sourceBitmap!!, maskBits)
                                             }
-                                            "image" -> {
-                                                put("secret", JsonPrimitive(secretInput.trim()))
-                                                uploadedClueKey?.let { put("clue_key", JsonPrimitive(it)) }
-                                                put("mask_bits", JsonPrimitive(maskBits))
+                                        val upRes = api.uploadMediaBytes(webp, "clue.webp", "image/webp", forWhat = "chat")
+                                        if (upRes.isFailure) {
+                                            busy = false
+                                            errText = upRes.exceptionOrNull()?.message ?: "马赛克线索图上传失败"
+                                            return@launch
+                                        }
+                                        uploadedClueKey = upRes.getOrNull()?.key
+                                    }
+
+                                    val payload =
+                                        buildJsonObject {
+                                            val isNativeGate = gateMode != "open"
+                                            put(
+                                                "provider",
+                                                JsonPrimitive(
+                                                    if (assetTab == "coin52" && !isNativeGate) {
+                                                        "coin52"
+                                                    } else if (isNativeGate) {
+                                                        "native"
+                                                    } else {
+                                                        "ldc"
+                                                    },
+                                                ),
+                                            )
+                                            if (assetTab == "coin52") {
+                                                put("payment_provider", JsonPrimitive("coin52"))
+                                                put("kind", JsonPrimitive(if (ldcMode == "fixed") "fixed" else "random"))
+                                            } else {
+                                                put("payment_provider", JsonPrimitive(ldcFundingChannel))
+                                                put("ldc_kind", JsonPrimitive(if (ldcMode == "exclusive") "fixed" else ldcMode))
+                                            }
+                                            put("mode", JsonPrimitive(if (isNativeGate) gateMode else ldcMode))
+                                            put("amount", JsonPrimitive(amountText.trim()))
+                                            put("count", JsonPrimitive(if (ldcMode == "exclusive") 1 else (countText.toIntOrNull() ?: 5)))
+                                            put("minutes", JsonPrimitive(minutesText.toIntOrNull() ?: 1440))
+                                            put("prompt", JsonPrimitive(promptText.trim().ifBlank { "恭喜发财" }))
+
+                                            if (assetTab == "ldc" && ldcMode == "exclusive" && exclusiveMember != null) {
+                                                put("exclusive_user_id", JsonPrimitive(exclusiveMember!!.id))
+                                            }
+                                            if (isNativeGate) {
+                                                put("ldc_reward", JsonPrimitive(true))
+                                                put("ldc_amount", JsonPrimitive(amountText.trim()))
+                                                put("ldc_count", JsonPrimitive(if (ldcMode == "exclusive") 1 else (countText.toIntOrNull() ?: 5)))
+                                                put("ldc_minutes", JsonPrimitive(minutesText.toIntOrNull() ?: 1440))
+                                                put("ldc_mode", JsonPrimitive(if (ldcMode == "fixed") "fixed" else "random"))
+                                                when (gateMode) {
+                                                    "phrase" -> put("phrase", JsonPrimitive(phraseInput.trim()))
+                                                    "cipher" -> {
+                                                        put("game", JsonPrimitive(cipherGame))
+                                                        put("secret", JsonPrimitive(secretInput.trim()))
+                                                    }
+                                                    "image" -> {
+                                                        put("secret", JsonPrimitive(secretInput.trim()))
+                                                        uploadedClueKey?.let { put("clue_key", JsonPrimitive(it)) }
+                                                        put("mask_bits", JsonPrimitive(maskBits))
+                                                    }
+                                                }
                                             }
                                         }
-                                    }
-                                }
 
-                                val res = api.createGroupRedpack(groupId, payload)
-                                busy = false
-                                res.onSuccess { onCreated() }
-                                    .onFailure { errText = it.message ?: "发送红包失败" }
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = REDPACK_CRIMSON, contentColor = Color.White),
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                    ) {
-                        Text(if (busy) "正在塞进红包…" else "塞钱进红包", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                    val res = api.createGroupRedpack(groupId, payload)
+                                    busy = false
+                                    res
+                                        .onSuccess { onCreated() }
+                                        .onFailure { errText = it.message ?: "发送红包失败" }
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = REDPACK_CRIMSON, contentColor = Color.White),
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                        ) {
+                            Text(if (busy) "正在塞进红包…" else "塞钱进红包", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
-        }
         }
     }
 }
@@ -841,29 +864,31 @@ data class PhraseBatchClaimResult(
     val error: String? = null,
 )
 
-private val REDPACK_ARCHIVE_VIEWS = listOf(
-    "pending" to "待拆",
-    "history" to "历史",
-    "puzzle" to "猜谜",
-    "check" to "待确认",
-    "mine" to "我发的",
-)
+private val REDPACK_ARCHIVE_VIEWS =
+    listOf(
+        "pending" to "待拆",
+        "history" to "历史",
+        "puzzle" to "猜谜",
+        "check" to "待确认",
+        "mine" to "我发的",
+    )
 
-private val REDPACK_EXTERNAL_STATE_ZH = mapOf(
-    "active" to "可领取",
-    "exhausted" to "被抢光啦",
-    "expired" to "已过期",
-    "cancelled" to "已取消",
-    "drawn" to "已开奖",
-    "unmatched" to "口令待匹配",
-    "registered" to "已报名，等待开奖",
-    "drawing" to "正在开奖",
-    "not_won" to "这次未中奖",
-    "payment_pending" to "奖励等待发放",
-    "simulation" to "模拟奖励",
-    "draft" to "尚未开放",
-    "unconfirmed" to "待核对",
-)
+private val REDPACK_EXTERNAL_STATE_ZH =
+    mapOf(
+        "active" to "可领取",
+        "exhausted" to "被抢光啦",
+        "expired" to "已过期",
+        "cancelled" to "已取消",
+        "drawn" to "已开奖",
+        "unmatched" to "口令待匹配",
+        "registered" to "已报名，等待开奖",
+        "drawing" to "正在开奖",
+        "not_won" to "这次未中奖",
+        "payment_pending" to "奖励等待发放",
+        "simulation" to "模拟奖励",
+        "draft" to "尚未开放",
+        "unconfirmed" to "待核对",
+    )
 
 /**
  * Centered red-packet opening & result dialog (`02c §5`):
@@ -949,14 +974,23 @@ fun OpenRedpackCenteredDialog(
     val clueObj = runCatching { p?.get("clue")?.jsonObject }.getOrNull()
     val clueText = clueObj?.get("text")?.jsonPrimitive?.contentOrNull
     val clueTiles = runCatching { clueObj?.get("tiles")?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull } }.getOrNull().orEmpty()
-    val clueImage = runCatching { p?.get("image")?.jsonObject?.get("u")?.jsonPrimitive?.contentOrNull }.getOrNull()
+    val clueImage =
+        runCatching {
+            p
+                ?.get("image")
+                ?.jsonObject
+                ?.get("u")
+                ?.jsonPrimitive
+                ?.contentOrNull
+        }.getOrNull()
 
     // coin52["mine"] is a numeric primitive (D币 amount) or null; ldc/reward["mine"] is a JsonObject
     val coin52MineEl = coin52?.get("mine")?.takeIf { it !is JsonNull }
-    val coin52MineAmount: Long? = runCatching {
-        (coin52MineEl as? JsonPrimitive)?.longOrNull
-            ?: (coin52MineEl as? JsonObject)?.get("amount")?.jsonPrimitive?.longOrNull
-    }.getOrNull()
+    val coin52MineAmount: Long? =
+        runCatching {
+            (coin52MineEl as? JsonPrimitive)?.longOrNull
+                ?: (coin52MineEl as? JsonObject)?.get("amount")?.jsonPrimitive?.longOrNull
+        }.getOrNull()
     val coin52Owner = coin52?.get("owner")?.jsonPrimitive?.booleanOrNull == true
     val coin52State = coin52?.get("state")?.jsonPrimitive?.contentOrNull ?: "active"
     val coin52Count = coin52?.get("count")?.jsonPrimitive?.intOrNull
@@ -972,24 +1006,30 @@ fun OpenRedpackCenteredDialog(
     val activeLdcPayProvider = activeLdcSource?.get("payment_provider")?.jsonPrimitive?.contentOrNull
     val activeLdcCurrency = if (activeLdcPayProvider == "coin52") "D币" else (activeLdcSource?.get("currency")?.jsonPrimitive?.contentOrNull ?: "LDC")
 
-    val isCoin52Terminal = coin52 != null && (
-        coin52MineAmount != null ||
-            coin52Owner ||
-            coin52State != "active" ||
-            coin52Remaining == 0
-        )
-    val isLdcDirectTerminal = ldc != null && ldcMode !in setOf("guess", "clues") && (
-        activeLdcMine != null ||
-            (activeLdcOwner && ldc["can_play"]?.jsonPrimitive?.booleanOrNull != true) ||
-            activeLdcState != "open" ||
-            (activeLdcCount > 0 && activeLdcClaimed >= activeLdcCount)
-        )
-    val hasUnclaimedNativeReward = rewardObj != null &&
-        solved &&
-        !activeLdcOwner &&
-        activeLdcMine == null &&
-        activeLdcState == "open" &&
-        (activeLdcCount <= 0 || activeLdcClaimed < activeLdcCount)
+    val isCoin52Terminal =
+        coin52 != null &&
+            (
+                coin52MineAmount != null ||
+                    coin52Owner ||
+                    coin52State != "active" ||
+                    coin52Remaining == 0
+            )
+    val isLdcDirectTerminal =
+        ldc != null &&
+            ldcMode !in setOf("guess", "clues") &&
+            (
+                activeLdcMine != null ||
+                    (activeLdcOwner && ldc["can_play"]?.jsonPrimitive?.booleanOrNull != true) ||
+                    activeLdcState != "open" ||
+                    (activeLdcCount > 0 && activeLdcClaimed >= activeLdcCount)
+            )
+    val hasUnclaimedNativeReward =
+        rewardObj != null &&
+            solved &&
+            !activeLdcOwner &&
+            activeLdcMine == null &&
+            activeLdcState == "open" &&
+            (activeLdcCount <= 0 || activeLdcClaimed < activeLdcCount)
 
     LaunchedEffect(messageId) {
         val loaded = reloadPacket()
@@ -997,81 +1037,102 @@ fun OpenRedpackCenteredDialog(
             val lpCoin52 = runCatching { loaded["coin52"]?.jsonObject }.getOrNull()
             val lpLdc = runCatching { loaded["ldc"]?.jsonObject }.getOrNull()
             val lpReward = runCatching { loaded["reward"]?.jsonObject }.getOrNull()
-            val lpExtSnap = runCatching { loaded["external"]?.jsonObject?.let { loaded["snapshot"]?.jsonObject } }.getOrNull()
-                ?: runCatching { loaded["snapshot"]?.jsonObject }.getOrNull()
+            val lpExtSnap =
+                runCatching { loaded["external"]?.jsonObject?.let { loaded["snapshot"]?.jsonObject } }.getOrNull()
+                    ?: runCatching { loaded["snapshot"]?.jsonObject }.getOrNull()
             val lpSolved = loaded["solved"]?.jsonPrimitive?.booleanOrNull == true
-            val coinDone = lpCoin52 != null && (
-                (lpCoin52["mine"] != null && lpCoin52["mine"] !is JsonNull) ||
-                    lpCoin52["owner"]?.jsonPrimitive?.booleanOrNull == true ||
-                    lpCoin52["state"]?.jsonPrimitive?.contentOrNull != "active" ||
-                    lpCoin52["remaining_count"]?.jsonPrimitive?.intOrNull == 0
-                )
-            val ldcDone = lpLdc != null && (
-                (lpLdc["mine"] != null && lpLdc["mine"] !is JsonNull) ||
-                    lpLdc["state"]?.jsonPrimitive?.contentOrNull != "open"
-                )
-            val nativeDone = lpCoin52 == null && lpLdc == null && lpSolved && (
-                lpReward == null ||
-                    (lpReward["mine"] != null && lpReward["mine"] !is JsonNull) ||
-                    lpReward["state"]?.jsonPrimitive?.contentOrNull != "open"
-                )
-            val extDone = lpExtSnap != null && (
-                lpExtSnap["claimed"]?.jsonPrimitive?.booleanOrNull == true ||
-                    lpExtSnap["state"]?.jsonPrimitive?.contentOrNull in setOf("exhausted", "expired", "cancelled", "drawn")
-                )
+            val coinDone =
+                lpCoin52 != null &&
+                    (
+                        (lpCoin52["mine"] != null && lpCoin52["mine"] !is JsonNull) ||
+                            lpCoin52["owner"]?.jsonPrimitive?.booleanOrNull == true ||
+                            lpCoin52["state"]?.jsonPrimitive?.contentOrNull != "active" ||
+                            lpCoin52["remaining_count"]?.jsonPrimitive?.intOrNull == 0
+                    )
+            val ldcDone =
+                lpLdc != null &&
+                    (
+                        (lpLdc["mine"] != null && lpLdc["mine"] !is JsonNull) ||
+                            lpLdc["state"]?.jsonPrimitive?.contentOrNull != "open"
+                    )
+            val nativeDone =
+                lpCoin52 == null &&
+                    lpLdc == null &&
+                    lpSolved &&
+                    (
+                        lpReward == null ||
+                            (lpReward["mine"] != null && lpReward["mine"] !is JsonNull) ||
+                            lpReward["state"]?.jsonPrimitive?.contentOrNull != "open"
+                    )
+            val extDone =
+                lpExtSnap != null &&
+                    (
+                        lpExtSnap["claimed"]?.jsonPrimitive?.booleanOrNull == true ||
+                            lpExtSnap["state"]?.jsonPrimitive?.contentOrNull in setOf("exhausted", "expired", "cancelled", "drawn")
+                    )
             if (coinDone || ldcDone || nativeDone || extDone) {
                 onPacketTerminalOrClaimed(messageId)
             }
         }
     }
 
-    val recipients = remember(p, coin52, activeLdcSource) {
-        runCatching {
-            activeLdcSource?.get("recipients")?.jsonArray ?: coin52?.get("recipients")?.jsonArray
-        }.getOrNull()
-    }
+    val recipients =
+        remember(p, coin52, activeLdcSource) {
+            runCatching {
+                activeLdcSource?.get("recipients")?.jsonArray ?: coin52?.get("recipients")?.jsonArray
+            }.getOrNull()
+        }
 
-    val formattedMineAmount: String? = remember(coin52MineAmount, activeLdcMine, activeLdcCurrency) {
-        when {
-            coin52MineAmount != null -> "$coin52MineAmount D币"
-            activeLdcMine != null -> {
-                val amt = activeLdcMine["amount"]?.jsonPrimitive?.contentOrNull
-                val cur = activeLdcMine["currency"]?.jsonPrimitive?.contentOrNull ?: activeLdcCurrency
-                if (!amt.isNullOrBlank()) formatPacketCurrencyAmount(amt, cur) else "已领取"
+    val formattedMineAmount: String? =
+        remember(coin52MineAmount, activeLdcMine, activeLdcCurrency) {
+            when {
+                coin52MineAmount != null -> "$coin52MineAmount D币"
+                activeLdcMine != null -> {
+                    val amt = activeLdcMine["amount"]?.jsonPrimitive?.contentOrNull
+                    val cur = activeLdcMine["currency"]?.jsonPrimitive?.contentOrNull ?: activeLdcCurrency
+                    if (!amt.isNullOrBlank()) formatPacketCurrencyAmount(amt, cur) else "已领取"
+                }
+                else -> null
             }
-            else -> null
         }
-    }
 
-    val resolvedHeaderAmount: String? = remember(fallbackMeta, coin52Total, activeLdcSource, activeLdcCurrency) {
-        fallbackMeta?.formattedAmount ?: when {
-            coin52Total != null -> "$coin52Total D币"
-            activeLdcSource?.get("total")?.jsonPrimitive?.contentOrNull != null -> {
-                val raw = activeLdcSource["total"]!!.jsonPrimitive.contentOrNull.orEmpty()
-                formatPacketCurrencyAmount(raw, activeLdcCurrency)
+    val resolvedHeaderAmount: String? =
+        remember(fallbackMeta, coin52Total, activeLdcSource, activeLdcCurrency) {
+            fallbackMeta?.formattedAmount ?: when {
+                coin52Total != null -> "$coin52Total D币"
+                activeLdcSource?.get("total")?.jsonPrimitive?.contentOrNull != null -> {
+                    val raw = activeLdcSource["total"]!!.jsonPrimitive.contentOrNull.orEmpty()
+                    formatPacketCurrencyAmount(raw, activeLdcCurrency)
+                }
+                else -> null
             }
-            else -> null
         }
-    }
 
-    val curQueueIdx = remember(queueMessages, messageId) {
-        queueMessages.indexOfFirst { it.id == messageId }
-    }
-    val nextQueuePacket = remember(queueMessages, messageId, curQueueIdx) {
-        val others = queueMessages.filter { it.id != messageId }
-        if (others.isEmpty()) {
-            null
-        } else if (curQueueIdx >= 0 && curQueueIdx + 1 < queueMessages.size) {
-            queueMessages[curQueueIdx + 1]
-        } else {
-            others.firstOrNull()
+    val curQueueIdx =
+        remember(queueMessages, messageId) {
+            queueMessages.indexOfFirst { it.id == messageId }
         }
-    }
-    val prevQueuePacket = remember(queueMessages, messageId, curQueueIdx) {
-        if (queueMessages.size <= 1) null
-        else if (curQueueIdx > 0) queueMessages[curQueueIdx - 1]
-        else queueMessages.lastOrNull { it.id != messageId }
-    }
+    val nextQueuePacket =
+        remember(queueMessages, messageId, curQueueIdx) {
+            val others = queueMessages.filter { it.id != messageId }
+            if (others.isEmpty()) {
+                null
+            } else if (curQueueIdx >= 0 && curQueueIdx + 1 < queueMessages.size) {
+                queueMessages[curQueueIdx + 1]
+            } else {
+                others.firstOrNull()
+            }
+        }
+    val prevQueuePacket =
+        remember(queueMessages, messageId, curQueueIdx) {
+            if (queueMessages.size <= 1) {
+                null
+            } else if (curQueueIdx > 0) {
+                queueMessages[curQueueIdx - 1]
+            } else {
+                queueMessages.lastOrNull { it.id != messageId }
+            }
+        }
 
     fun executeClaim(
         overrideAnswer: String? = null,
@@ -1084,13 +1145,14 @@ fun OpenRedpackCenteredDialog(
         statusMsg = null
         scope.launch {
             delay(420L)
-            val res = when {
-                claimRewardOnly -> api.postLdcRedpackAction(messageId, "claim")
-                isLotteryEnter -> api.postLdcRedpackAction(messageId, "enter")
-                coin52 != null -> api.claimCoin52Redpack(messageId, overrideAnswer)
-                ldc != null && mode == "open" -> api.postLdcRedpackAction(messageId, "claim", overrideAnswer)
-                else -> api.openRedpack(messageId, overrideAnswer)
-            }
+            val res =
+                when {
+                    claimRewardOnly -> api.postLdcRedpackAction(messageId, "claim")
+                    isLotteryEnter -> api.postLdcRedpackAction(messageId, "enter")
+                    coin52 != null -> api.claimCoin52Redpack(messageId, overrideAnswer)
+                    ldc != null && mode == "open" -> api.postLdcRedpackAction(messageId, "claim", overrideAnswer)
+                    else -> api.openRedpack(messageId, overrideAnswer)
+                }
             val err = res["error"]?.jsonPrimitive?.contentOrNull
             if (!err.isNullOrBlank()) {
                 coinSpinning = false
@@ -1147,14 +1209,15 @@ fun OpenRedpackCenteredDialog(
                 if (!batchRes.error.isNullOrBlank() && batchRes.openedCount == 0) {
                     statusMsg = batchRes.error
                 } else {
-                    statusMsg = buildString {
-                        if (batchRes.openedCount > 1) {
-                            append("已连拆 ${batchRes.openedCount} 个同口令红包！")
-                        } else {
-                            append("复读拆包成功！")
+                    statusMsg =
+                        buildString {
+                            if (batchRes.openedCount > 1) {
+                                append("已连拆 ${batchRes.openedCount} 个同口令红包！")
+                            } else {
+                                append("复读拆包成功！")
+                            }
+                            batchRes.rewardText?.takeIf { it.isNotBlank() }?.let { append(" $it") }
                         }
-                        batchRes.rewardText?.takeIf { it.isNotBlank() }?.let { append(" $it") }
-                    }
                     onPacketTerminalOrClaimed(messageId)
                     reloadPacket()
                     onUpdated()
@@ -1173,21 +1236,22 @@ fun OpenRedpackCenteredDialog(
             color = palette.bg,
             shape = RoundedCornerShape(22.dp),
             shadowElevation = 12.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .offset { IntOffset(shakeOffset.value.roundToInt(), 0) },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .offset { IntOffset(shakeOffset.value.roundToInt(), 0) },
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 // Red & Gold Top Envelope Cover
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(REDPACK_DARK_RED, REDPACK_CRIMSON),
-                            ),
-                        )
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(REDPACK_DARK_RED, REDPACK_CRIMSON),
+                                ),
+                            ).padding(horizontal = 16.dp, vertical = 14.dp),
                 ) {
                     if (queueMessages.size > 1 && prevQueuePacket != null && nextQueuePacket != null) {
                         Row(
@@ -1265,10 +1329,11 @@ fun OpenRedpackCenteredDialog(
                     }
                 } else {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .padding(16.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         when {
@@ -1290,11 +1355,12 @@ fun OpenRedpackCenteredDialog(
                                 val snapState = snap?.get("state")?.jsonPrimitive?.contentOrNull
                                 val snapClaimed = snap?.get("claimed")?.jsonPrimitive?.booleanOrNull == true
                                 val snapAmt = snap?.get("amount")?.jsonPrimitive?.contentOrNull
-                                val platName = if (disguiseMode != AppDisguiseMode.NONE) {
-                                    "外部口令"
-                                } else {
-                                    RedpackMosaicEngine.ExternalPacketPlatform.fromKey(p?.get("provider")?.jsonPrimitive?.contentOrNull ?: fallbackMeta?.provider).label
-                                }
+                                val platName =
+                                    if (disguiseMode != AppDisguiseMode.NONE) {
+                                        "外部口令"
+                                    } else {
+                                        RedpackMosaicEngine.ExternalPacketPlatform.fromKey(p?.get("provider")?.jsonPrimitive?.contentOrNull ?: fallbackMeta?.provider).label
+                                    }
                                 Surface(
                                     color = palette.surface,
                                     shape = RoundedCornerShape(12.dp),
@@ -1307,11 +1373,12 @@ fun OpenRedpackCenteredDialog(
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             BadgePill(platName, containerColor = REDPACK_CRIMSON.copy(alpha = 0.14f), contentColor = REDPACK_CRIMSON)
-                                            val stText = when {
-                                                snapClaimed -> if (!snapAmt.isNullOrBlank()) "已领取 +$snapAmt" else "已领取"
-                                                snapState != null -> REDPACK_EXTERNAL_STATE_ZH[snapState] ?: snapState
-                                                else -> null
-                                            }
+                                            val stText =
+                                                when {
+                                                    snapClaimed -> if (!snapAmt.isNullOrBlank()) "已领取 +$snapAmt" else "已领取"
+                                                    snapState != null -> REDPACK_EXTERNAL_STATE_ZH[snapState] ?: snapState
+                                                    else -> null
+                                                }
                                             stText?.let { Text(it, color = palette.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                                         }
                                         if (!refCode.isNullOrBlank()) {
@@ -1338,8 +1405,9 @@ fun OpenRedpackCenteredDialog(
                                     }
                                     Button(
                                         onClick = {
-                                            val target = extUrl?.takeIf { it.isNotBlank() }
-                                                ?: RedpackMosaicEngine.ExternalPacketPlatform.fromKey(fallbackMeta?.provider).homeUrl
+                                            val target =
+                                                extUrl?.takeIf { it.isNotBlank() }
+                                                    ?: RedpackMosaicEngine.ExternalPacketPlatform.fromKey(fallbackMeta?.provider).homeUrl
                                             onDismiss()
                                             onOpenUrl(target)
                                         },
@@ -1360,21 +1428,23 @@ fun OpenRedpackCenteredDialog(
                                         imageLoader = api.imageLoader,
                                         contentDescription = "猜图线索",
                                         contentScale = ContentScale.FillWidth,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .clickable(role = Role.Button) { onOpenFullscreenImage(fullImgUrl) },
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable(role = Role.Button) { onOpenFullscreenImage(fullImgUrl) },
                                     )
                                 }
                                 if (!clueText.isNullOrBlank()) {
                                     Surface(color = palette.surface2, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
                                         Text(
-                                            text = buildString {
-                                                game?.let { g ->
-                                                    append("[${RedpackMosaicEngine.CipherGameSpec.fromKey(g).label}] ")
-                                                }
-                                                append(clueText)
-                                            },
+                                            text =
+                                                buildString {
+                                                    game?.let { g ->
+                                                        append("[${RedpackMosaicEngine.CipherGameSpec.fromKey(g).label}] ")
+                                                    }
+                                                    append(clueText)
+                                                },
                                             color = palette.text,
                                             fontSize = 13.sp,
                                             modifier = Modifier.padding(10.dp),
@@ -1390,9 +1460,10 @@ fun OpenRedpackCenteredDialog(
                                             Surface(
                                                 color = palette.surface2,
                                                 shape = RoundedCornerShape(8.dp),
-                                                modifier = Modifier
-                                                    .border(1.dp, palette.line, RoundedCornerShape(8.dp))
-                                                    .clickable(role = Role.Button) { answerInput += tile },
+                                                modifier =
+                                                    Modifier
+                                                        .border(1.dp, palette.line, RoundedCornerShape(8.dp))
+                                                        .clickable(role = Role.Button) { answerInput += tile },
                                             ) {
                                                 Text(tile, color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
                                             }
@@ -1421,35 +1492,40 @@ fun OpenRedpackCenteredDialog(
                                     }
                                 }
 
-                                val isRewardEnded = rewardObj != null && (
-                                    activeLdcState != "open" ||
-                                        (activeLdcCount > 0 && activeLdcClaimed >= activeLdcCount)
-                                    )
+                                val isRewardEnded =
+                                    rewardObj != null &&
+                                        (
+                                            activeLdcState != "open" ||
+                                                (activeLdcCount > 0 && activeLdcClaimed >= activeLdcCount)
+                                        )
                                 if (coin52 != null && coin52MineAmount == null && (coin52Owner || coin52State != "active" || coin52Remaining == 0)) {
                                     Surface(color = palette.surface2, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-                                        val msg = when {
-                                            coin52Owner -> "这是你自己发出的 D币红包（${recipients?.size ?: 0}/${coin52Count ?: 0} 人已领）"
-                                            coin52State == "expired" -> "红包已过期"
-                                            else -> "来晚一步，D币红包已被抢光啦"
-                                        }
+                                        val msg =
+                                            when {
+                                                coin52Owner -> "这是你自己发出的 D币红包（${recipients?.size ?: 0}/${coin52Count ?: 0} 人已领）"
+                                                coin52State == "expired" -> "红包已过期"
+                                                else -> "来晚一步，D币红包已被抢光啦"
+                                            }
                                         Text(msg, color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(10.dp), textAlign = TextAlign.Center)
                                     }
                                 } else if (ldc != null && activeLdcMine == null && isLdcDirectTerminal) {
                                     Surface(color = palette.surface2, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-                                        val msg = when {
-                                            activeLdcOwner -> "这是你自己发出的红包"
-                                            activeLdcState != "open" -> "红包已结束"
-                                            else -> "红包已被领完啦"
-                                        }
+                                        val msg =
+                                            when {
+                                                activeLdcOwner -> "这是你自己发出的红包"
+                                                activeLdcState != "open" -> "红包已结束"
+                                                else -> "红包已被领完啦"
+                                            }
                                         Text(msg, color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(10.dp), textAlign = TextAlign.Center)
                                     }
                                 } else if (rewardObj != null && activeLdcMine == null && (activeLdcOwner || isRewardEnded)) {
                                     Surface(color = palette.surface2, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-                                        val msg = if (activeLdcOwner && !isRewardEnded) {
-                                            "这是你自己附加的 $activeLdcCurrency 奖励（已领 $activeLdcClaimed/$activeLdcCount 份）"
-                                        } else {
-                                            "附加奖励已结束（已领 $activeLdcClaimed/$activeLdcCount 份）"
-                                        }
+                                        val msg =
+                                            if (activeLdcOwner && !isRewardEnded) {
+                                                "这是你自己附加的 $activeLdcCurrency 奖励（已领 $activeLdcClaimed/$activeLdcCount 份）"
+                                            } else {
+                                                "附加奖励已结束（已领 $activeLdcClaimed/$activeLdcCount 份）"
+                                            }
                                         Text(msg, color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(10.dp), textAlign = TextAlign.Center)
                                     }
                                 }
@@ -1476,11 +1552,13 @@ fun OpenRedpackCenteredDialog(
                                     }
                                 }
 
-                                val canClaimGate = formattedMineAmount == null && when {
-                                    coin52 != null -> !isCoin52Terminal
-                                    ldc != null -> !isLdcDirectTerminal
-                                    else -> !solved
-                                }
+                                val canClaimGate =
+                                    formattedMineAmount == null &&
+                                        when {
+                                            coin52 != null -> !isCoin52Terminal
+                                            ldc != null -> !isLdcDirectTerminal
+                                            else -> !solved
+                                        }
 
                                 // Claim gates when open & not yet claimed
                                 if (canClaimGate) {
@@ -1544,13 +1622,13 @@ fun OpenRedpackCenteredDialog(
                                                     color = REDPACK_GOLD,
                                                     shape = CircleShape,
                                                     shadowElevation = 6.dp,
-                                                    modifier = Modifier
-                                                        .size(80.dp)
-                                                        .graphicsLayer {
-                                                            rotationY = coinRotation
-                                                            cameraDistance = 12f * density
-                                                        }
-                                                        .clickable(enabled = !busy, role = Role.Button) { executeClaim() },
+                                                    modifier =
+                                                        Modifier
+                                                            .size(80.dp)
+                                                            .graphicsLayer {
+                                                                rotationY = coinRotation
+                                                                cameraDistance = 12f * density
+                                                            }.clickable(enabled = !busy, role = Role.Button) { executeClaim() },
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
                                                         Text(
@@ -1569,42 +1647,54 @@ fun OpenRedpackCenteredDialog(
                                 // Recipients & Lucky King / Lucky Last
                                 if (!recipients.isNullOrEmpty()) {
                                     HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
-                                    val luckMap = remember(activeLdcSource) {
-                                        runCatching {
-                                            activeLdcSource?.get("luck")?.jsonArray?.mapNotNull { el ->
-                                                val obj = el.jsonObject
-                                                val uid = obj["user_id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
-                                                val badge = obj["badge"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-                                                uid to badge
-                                            }?.toMap()
-                                        }.getOrNull().orEmpty()
-                                    }
-                                    val maxAmount = recipients.maxOfOrNull {
-                                        it.jsonObject["amount_cents"]?.jsonPrimitive?.doubleOrNull
-                                            ?: it.jsonObject["amount"]?.jsonPrimitive?.doubleOrNull
-                                            ?: it.jsonObject["amount"]?.jsonPrimitive?.contentOrNull?.filter { c -> c.isDigit() || c == '.' }?.toDoubleOrNull()
-                                            ?: 0.0
-                                    } ?: 0.0
+                                    val luckMap =
+                                        remember(activeLdcSource) {
+                                            runCatching {
+                                                activeLdcSource
+                                                    ?.get("luck")
+                                                    ?.jsonArray
+                                                    ?.mapNotNull { el ->
+                                                        val obj = el.jsonObject
+                                                        val uid = obj["user_id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null
+                                                        val badge = obj["badge"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                                                        uid to badge
+                                                    }?.toMap()
+                                            }.getOrNull().orEmpty()
+                                        }
+                                    val maxAmount =
+                                        recipients.maxOfOrNull {
+                                            it.jsonObject["amount_cents"]?.jsonPrimitive?.doubleOrNull
+                                                ?: it.jsonObject["amount"]?.jsonPrimitive?.doubleOrNull
+                                                ?: it.jsonObject["amount"]
+                                                    ?.jsonPrimitive
+                                                    ?.contentOrNull
+                                                    ?.filter { c -> c.isDigit() || c == '.' }
+                                                    ?.toDoubleOrNull()
+                                                ?: 0.0
+                                        } ?: 0.0
                                     Text("领取记录 (${recipients.size})", color = palette.muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                     recipients.forEach { el ->
                                         val r = el.jsonObject
                                         val uid = r["user_id"]?.jsonPrimitive?.longOrNull ?: r["id"]?.jsonPrimitive?.longOrNull
                                         val who = r["name"]?.jsonPrimitive?.contentOrNull ?: r["username"]?.jsonPrimitive?.contentOrNull ?: "群友"
                                         val rawAmtStr = r["amount"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                                        val amtCurrency = when {
-                                            coin52 != null -> "D币"
-                                            activeLdcSource != null -> activeLdcCurrency
-                                            else -> ""
-                                        }
-                                        val amtDisplay = if (rawAmtStr.isNotBlank() && amtCurrency.isNotBlank()) {
-                                            formatPacketCurrencyAmount(rawAmtStr, amtCurrency)
-                                        } else {
-                                            rawAmtStr
-                                        }
-                                        val amtVal = r["amount_cents"]?.jsonPrimitive?.doubleOrNull
-                                            ?: r["amount"]?.jsonPrimitive?.doubleOrNull
-                                            ?: rawAmtStr.filter { c -> c.isDigit() || c == '.' }.toDoubleOrNull()
-                                            ?: 0.0
+                                        val amtCurrency =
+                                            when {
+                                                coin52 != null -> "D币"
+                                                activeLdcSource != null -> activeLdcCurrency
+                                                else -> ""
+                                            }
+                                        val amtDisplay =
+                                            if (rawAmtStr.isNotBlank() && amtCurrency.isNotBlank()) {
+                                                formatPacketCurrencyAmount(rawAmtStr, amtCurrency)
+                                            } else {
+                                                rawAmtStr
+                                            }
+                                        val amtVal =
+                                            r["amount_cents"]?.jsonPrimitive?.doubleOrNull
+                                                ?: r["amount"]?.jsonPrimitive?.doubleOrNull
+                                                ?: rawAmtStr.filter { c -> c.isDigit() || c == '.' }.toDoubleOrNull()
+                                                ?: 0.0
                                         val explicitBadge = uid?.let { luckMap[it] }
                                         val isKingFallback = luckMap.isEmpty() && recipients.size > 1 && maxAmount > 0.0 && amtVal >= maxAmount
                                         Row(
@@ -1637,9 +1727,18 @@ fun OpenRedpackCenteredDialog(
                                 solved = solved,
                                 isCoin52Terminal = isCoin52Terminal,
                                 isLdcDirectTerminal = isLdcDirectTerminal,
-                                externalSnapClaimed = runCatching { p?.get("snapshot")?.jsonObject?.get("claimed")?.jsonPrimitive?.booleanOrNull == true }.getOrDefault(false),
+                                externalSnapClaimed =
+                                    runCatching {
+                                        p
+                                            ?.get("snapshot")
+                                            ?.jsonObject
+                                            ?.get("claimed")
+                                            ?.jsonPrimitive
+                                            ?.booleanOrNull == true
+                                    }.getOrDefault(false),
                                 hasUnclaimedNativeReward = hasUnclaimedNativeReward,
-                            ) && nextQueuePacket != null
+                            ) &&
+                            nextQueuePacket != null
                         ) {
                             val remainCount = queueMessages.count { it.id != messageId }
                             Button(
@@ -1731,16 +1830,18 @@ fun GroupRedpackArchiveSheet(
         dragHandle = null,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.84f)
-                .navigationBarsPadding(),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.84f)
+                    .navigationBarsPadding(),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(palette.surface)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(palette.surface)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -1751,10 +1852,11 @@ fun GroupRedpackArchiveSheet(
                 }
             }
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(palette.surface)
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(palette.surface)
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 listOf("archive" to "群红包袋", "stats" to "发包土豪榜").forEach { (k, lbl) ->
@@ -1772,11 +1874,12 @@ fun GroupRedpackArchiveSheet(
             }
             if (tab == "archive") {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(palette.surface)
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(palette.surface)
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     REDPACK_ARCHIVE_VIEWS.forEach { (viewKey, viewLabel) ->
@@ -1798,11 +1901,12 @@ fun GroupRedpackArchiveSheet(
                 }
             } else {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(palette.surface)
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(palette.surface)
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     listOf("today" to "今日", "all" to "总榜").forEach { (pk, pl) ->
@@ -1821,9 +1925,10 @@ fun GroupRedpackArchiveSheet(
                         Surface(
                             color = if (sel) REDPACK_CRIMSON.copy(alpha = 0.16f) else palette.surface2,
                             shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier
-                                .border(1.dp, if (sel) REDPACK_CRIMSON else Color.Transparent, RoundedCornerShape(999.dp))
-                                .clickable(role = Role.Button) { statsMetric = mk },
+                            modifier =
+                                Modifier
+                                    .border(1.dp, if (sel) REDPACK_CRIMSON else Color.Transparent, RoundedCornerShape(999.dp))
+                                    .clickable(role = Role.Button) { statsMetric = mk },
                         ) {
                             Text(ml, color = if (sel) REDPACK_CRIMSON else palette.text, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                         }
@@ -1858,26 +1963,28 @@ fun GroupRedpackArchiveSheet(
                     } else {
                         items(archives, key = { "arch_${archiveView}_${it.id}_${it.messageId}" }) { item ->
                             val clickableItem = !item.deleted && item.messageId > 0L
-                            val timeStr = remember(item.createdAt) {
-                                ForHappyTimeFormatters.formatPositiveEpochSec(
-                                    epochSec = item.createdAt,
-                                    formatter = ForHappyTimeFormatters.MM_DD_HH_MM_CN,
-                                    zone = ForHappyTimeFormatters.SHANGHAI_ZONE,
-                                )
-                            }
+                            val timeStr =
+                                remember(item.createdAt) {
+                                    ForHappyTimeFormatters.formatPositiveEpochSec(
+                                        epochSec = item.createdAt,
+                                        formatter = ForHappyTimeFormatters.MM_DD_HH_MM_CN,
+                                        zone = ForHappyTimeFormatters.SHANGHAI_ZONE,
+                                    )
+                                }
                             Surface(
                                 color = palette.surface,
                                 shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-                                    .clickable(enabled = clickableItem, role = Role.Button) {
-                                        if (item.isGuessGame && onSelectGuessMsgId != null) {
-                                            onSelectGuessMsgId(item.messageId)
-                                        } else {
-                                            onSelectPacketMsgId(item.messageId)
-                                        }
-                                    },
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                                        .clickable(enabled = clickableItem, role = Role.Button) {
+                                            if (item.isGuessGame && onSelectGuessMsgId != null) {
+                                                onSelectGuessMsgId(item.messageId)
+                                            } else {
+                                                onSelectPacketMsgId(item.messageId)
+                                            }
+                                        },
                             ) {
                                 Row(
                                     modifier = Modifier.padding(12.dp),
@@ -1895,10 +2002,11 @@ fun GroupRedpackArchiveSheet(
                                         )
                                     } else {
                                         Box(
-                                            modifier = Modifier
-                                                .size(38.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(REDPACK_CRIMSON.copy(alpha = 0.12f)),
+                                            modifier =
+                                                Modifier
+                                                    .size(38.dp)
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .background(REDPACK_CRIMSON.copy(alpha = 0.12f)),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Icon(Icons.Rounded.CardGiftcard, contentDescription = null, tint = REDPACK_CRIMSON, modifier = Modifier.size(20.dp))
@@ -1914,12 +2022,13 @@ fun GroupRedpackArchiveSheet(
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                         Text(
-                                            text = buildList {
-                                                item.senderName?.takeIf { it.isNotBlank() }?.let { add(it) }
-                                                if (item.channelLabel.isNotBlank()) add(item.channelLabel)
-                                                if (item.stateLabel.isNotBlank()) add(item.stateLabel)
-                                                if (item.progressText.isNotBlank()) add(item.progressText)
-                                            }.joinToString(" · "),
+                                            text =
+                                                buildList {
+                                                    item.senderName?.takeIf { it.isNotBlank() }?.let { add(it) }
+                                                    if (item.channelLabel.isNotBlank()) add(item.channelLabel)
+                                                    if (item.stateLabel.isNotBlank()) add(item.stateLabel)
+                                                    if (item.progressText.isNotBlank()) add(item.progressText)
+                                                }.joinToString(" · "),
                                             color = palette.muted,
                                             fontSize = 11.sp,
                                             maxLines = 2,
@@ -1945,9 +2054,10 @@ fun GroupRedpackArchiveSheet(
                                         scope.launch {
                                             val morePage = api.fetchGroupRedpacksArchive(groupId, view = archiveView, before = nextCursor)
                                             val seen = archivePage.items.map { it.messageId }.toHashSet()
-                                            archivePage = morePage.copy(
-                                                items = archivePage.items + morePage.items.filter { !seen.contains(it.messageId) },
-                                            )
+                                            archivePage =
+                                                morePage.copy(
+                                                    items = archivePage.items + morePage.items.filter { !seen.contains(it.messageId) },
+                                                )
                                             loadingMore = false
                                         }
                                     },
@@ -1974,10 +2084,11 @@ fun GroupRedpackArchiveSheet(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
-                                    text = buildString {
-                                        append("我：${statsPage.mineValueText}")
-                                        append(statsPage.mineRank?.takeIf { it > 0 }?.let { " · 第 $it 名" } ?: " · 暂未上榜")
-                                    },
+                                    text =
+                                        buildString {
+                                            append("我：${statsPage.mineValueText}")
+                                            append(statsPage.mineRank?.takeIf { it > 0 }?.let { " · 第 $it 名" } ?: " · 暂未上榜")
+                                        },
                                     color = palette.text,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,

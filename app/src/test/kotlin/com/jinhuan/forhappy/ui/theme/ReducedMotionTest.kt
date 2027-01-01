@@ -6,7 +6,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReducedMotionTest {
-
     @Test
     fun isSystemReducedMotionDetectsZeroAnimatorScale() {
         assertTrue(isSystemReducedMotion(0f))
@@ -48,10 +47,11 @@ class ReducedMotionTest {
             ),
         )
         // Screen-level cleanPauseOrnaments == false must never unpause when root is true
-        val rootPaused = shouldPauseCosmeticAnimations(
-            systemReducedMotion = false,
-            userPauseCosmeticAnimations = true,
-        )
+        val rootPaused =
+            shouldPauseCosmeticAnimations(
+                systemReducedMotion = false,
+                userPauseCosmeticAnimations = true,
+            )
         assertTrue(rootPaused || false)
     }
 

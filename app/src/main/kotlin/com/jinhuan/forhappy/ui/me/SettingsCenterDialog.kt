@@ -1,7 +1,5 @@
 package com.jinhuan.forhappy.ui.me
 
-import androidx.compose.ui.semantics.Role
-
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -27,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -63,7 +60,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -98,6 +94,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -182,18 +179,19 @@ fun SettingsCenterDialog(
     var currentSubpage by remember(initialSubpage) { mutableStateOf(initialSubpage) }
     val chatStateOrNull = chatController?.uiState?.collectAsState()?.value
 
-    val subpageTitle = when (currentSubpage) {
-        "stealth" -> "防窥与摸鱼"
-        "browse" -> "浏览默认偏好"
-        "chat" -> "群聊与私信"
-        "appearance" -> "外观与背景"
-        "account" -> "账号与安全"
-        "ai" -> "AI 小伙伴"
-        "network" -> "网络加速与诊断"
-        "storage" -> "存储与缓存"
-        "about" -> "关于与更新"
-        else -> "设置"
-    }
+    val subpageTitle =
+        when (currentSubpage) {
+            "stealth" -> "防窥与摸鱼"
+            "browse" -> "浏览默认偏好"
+            "chat" -> "群聊与私信"
+            "appearance" -> "外观与背景"
+            "account" -> "账号与安全"
+            "ai" -> "AI 小伙伴"
+            "network" -> "网络加速与诊断"
+            "storage" -> "存储与缓存"
+            "about" -> "关于与更新"
+            else -> "设置"
+        }
 
     Dialog(
         onDismissRequest = {
@@ -206,274 +204,282 @@ fun SettingsCenterDialog(
             BackHandler(enabled = currentSubpage != null) {
                 currentSubpage = null
             }
-        val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.bg)
-                .imePadding(),
-        ) {
-            Surface(color = if (palette.isModernUi) palette.glassSurface else palette.surface) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .height(if (palette.isModernUi) 52.dp else ForHappyDimens.topBarHeight)
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(
-                        onClick = {
-                            if (currentSubpage != null) {
-                                currentSubpage = null
-                            } else {
-                                onDismiss()
-                            }
-                        },
+            val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg)
+                        .imePadding(),
+            ) {
+                Surface(color = if (palette.isModernUi) palette.glassSurface else palette.surface) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .height(if (palette.isModernUi) 52.dp else ForHappyDimens.topBarHeight)
+                                .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
-                    }
-                    Text(
-                        subpageTitle,
-                        color = palette.text,
-                        fontSize = if (palette.isModernUi) 18.sp else 16.sp,
-                        fontWeight = if (palette.isModernUi) FontWeight.Bold else FontWeight.SemiBold,
-                    )
-                }
-            }
-            HorizontalDivider(
-                color = if (palette.isModernUi) palette.glassBorder else palette.line,
-                thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
-            )
-
-            if (currentSubpage == null) {
-                val netStatus by api.rustNetManager.status.collectAsState()
-                val updateState by updateController.state.collectAsState()
-                val isAdminCapable = me?.isAdmin == true || me?.owner == true || me?.canManageAi == true
-                val chatSubtitle = if (chatStateOrNull != null) {
-                    buildString {
-                        append(if (chatStateOrNull.dmEnabled) "私信已开启" else "私信已关闭")
-                        if (chatStateOrNull.swipeSwitchGroups) append(" · 左右滑切群")
-                        append(" · 滚动与干净铭牌")
-                    }
-                } else {
-                    "消息滚动策略、私信开关与左右滑切群"
-                }
-
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 14.dp,
-                        top = 14.dp,
-                        end = 14.dp,
-                        bottom = 14.dp + navBottomPad,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    item {
-                        SettingsGroupHeader("常用")
-                        SettingsGroupCard {
-                            SettingsNavRow(
-                                icon = Icons.Rounded.Security,
-                                title = "防窥与摸鱼",
-                                subtitle = "${privacyConfig.disguiseMode.label} · 全图模糊${if (privacyConfig.blurAllEnabled) "已开" else "已关"}",
-                                badgeText = "10秒演练",
-                                onClick = { currentSubpage = "stealth" },
-                            )
-                            HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
-                            SettingsNavRow(
-                                icon = Icons.Rounded.Tune,
-                                title = "浏览默认偏好",
-                                subtitle = "默认排序、双列/单列视图与按日分组",
-                                onClick = { currentSubpage = "browse" },
-                            )
-                            HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
-                            SettingsNavRow(
-                                icon = Icons.Rounded.Tune,
-                                title = "群聊与私信",
-                                subtitle = chatSubtitle,
-                                onClick = { currentSubpage = "chat" },
-                            )
-                            HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
-                            SettingsNavRow(
-                                icon = Icons.Rounded.Notifications,
-                                title = "提醒偏好",
-                                subtitle = "互动、群聊、新帖与系统通知开关",
-                                onClick = {
+                        IconButton(
+                            onClick = {
+                                if (currentSubpage != null) {
+                                    currentSubpage = null
+                                } else {
                                     onDismiss()
-                                    onOpenNotifSettings()
-                                },
-                            )
-                            HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
-                            SettingsNavRow(
-                                icon = Icons.Rounded.Palette,
-                                title = "外观与图标",
-                                subtitle = "${uiStyle.label} · ${accentConfig.activeDisplayLabel()} · ${activeIconAlias.title}",
-                                onClick = { currentSubpage = "appearance" },
-                            )
+                                }
+                            },
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
                         }
+                        Text(
+                            subpageTitle,
+                            color = palette.text,
+                            fontSize = if (palette.isModernUi) 18.sp else 16.sp,
+                            fontWeight = if (palette.isModernUi) FontWeight.Bold else FontWeight.SemiBold,
+                        )
                     }
+                }
+                HorizontalDivider(
+                    color = if (palette.isModernUi) palette.glassBorder else palette.line,
+                    thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
+                )
 
-                    item {
-                        SettingsGroupHeader("账号")
-                        SettingsGroupCard {
-                            SettingsNavRow(
-                                icon = Icons.Rounded.Person,
-                                title = "账号与安全",
-                                subtitle = me?.let { "@${it.username} · TL${it.trustLevel}" } ?: "未登录 · 点击登录或查看账号",
-                                onClick = { currentSubpage = "account" },
-                            )
+                if (currentSubpage == null) {
+                    val netStatus by api.rustNetManager.status.collectAsState()
+                    val updateState by updateController.state.collectAsState()
+                    val isAdminCapable = me?.isAdmin == true || me?.owner == true || me?.canManageAi == true
+                    val chatSubtitle =
+                        if (chatStateOrNull != null) {
+                            buildString {
+                                append(if (chatStateOrNull.dmEnabled) "私信已开启" else "私信已关闭")
+                                if (chatStateOrNull.swipeSwitchGroups) append(" · 左右滑切群")
+                                append(" · 滚动与干净铭牌")
+                            }
+                        } else {
+                            "消息滚动策略、私信开关与左右滑切群"
                         }
-                    }
 
-                    item {
-                        SettingsGroupHeader("应用")
-                        SettingsGroupCard {
-                            SettingsNavRow(
-                                icon = Icons.Rounded.AutoAwesome,
-                                title = "AI 小伙伴",
-                                subtitle = "自有模型接入、书房续写与评论偏好",
-                                onClick = { currentSubpage = "ai" },
-                            )
-                            HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
-                            SettingsNavRow(
-                                icon = Icons.Rounded.Speed,
-                                title = "网络加速与诊断",
-                                subtitle = if (netStatus.running) "已就绪 · ${netStatus.latencyMs ?: "--"}ms" else "连接中 · 点此诊断与复制日志",
-                                onClick = { currentSubpage = "network" },
-                            )
-                            HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
-                            SettingsNavRow(
-                                icon = Icons.Rounded.Storage,
-                                title = "存储与缓存",
-                                subtitle = "静态网页、媒体缓存与本地草稿清理",
-                                onClick = { currentSubpage = "storage" },
-                            )
-                            HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
-                            SettingsNavRow(
-                                icon = Icons.Rounded.SystemUpdate,
-                                title = "关于与更新",
-                                subtitle = "v${BuildConfig.VERSION_NAME}",
-                                badgeText = if (updateState.status == UpdateStatus.AVAILABLE || updateState.status == UpdateStatus.READY_TO_INSTALL) "新版本" else null,
-                                onClick = { currentSubpage = "about" },
-                            )
-                        }
-                    }
-
-                    if (isAdminCapable) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding =
+                            PaddingValues(
+                                start = 14.dp,
+                                top = 14.dp,
+                                end = 14.dp,
+                                bottom = 14.dp + navBottomPad,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         item {
-                            SettingsGroupHeader("管理")
+                            SettingsGroupHeader("常用")
                             SettingsGroupCard {
                                 SettingsNavRow(
-                                    icon = Icons.Rounded.AdminPanelSettings,
-                                    title = "站务管理面板",
-                                    subtitle = "举报处理、内容审计与受限名单",
-                                    onClick = {
-                                        onDismiss()
-                                        onOpenWebRoute("/me?section=admin", "站务管理面板")
-                                    },
-                                )
-                                HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
-                                SettingsNavRow(
-                                    icon = Icons.Rounded.AutoAwesome,
-                                    title = "AI 接入与模型管理",
-                                    subtitle = "连接池配置、猜词模型与任务队列",
-                                    onClick = {
-                                        onDismiss()
-                                        onOpenWebRoute("/admin/ai", "AI 接入与模型管理")
-                                    },
-                                )
-                                HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
-                                SettingsNavRow(
-                                    icon = Icons.Rounded.Person,
-                                    title = "全站邀请码管理",
-                                    subtitle = "邀请额度、生成记录与异常处理",
-                                    onClick = {
-                                        onDismiss()
-                                        onOpenWebRoute("/admin/invites", "全站邀请码管理")
-                                    },
+                                    icon = Icons.Rounded.Security,
+                                    title = "防窥与摸鱼",
+                                    subtitle = "${privacyConfig.disguiseMode.label} · 全图模糊${if (privacyConfig.blurAllEnabled) "已开" else "已关"}",
+                                    badgeText = "10秒演练",
+                                    onClick = { currentSubpage = "stealth" },
                                 )
                                 HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
                                 SettingsNavRow(
                                     icon = Icons.Rounded.Tune,
-                                    title = "站点功能开关",
-                                    subtitle = "模块灰度与运行时开关控制",
+                                    title = "浏览默认偏好",
+                                    subtitle = "默认排序、双列/单列视图与按日分组",
+                                    onClick = { currentSubpage = "browse" },
+                                )
+                                HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
+                                SettingsNavRow(
+                                    icon = Icons.Rounded.Tune,
+                                    title = "群聊与私信",
+                                    subtitle = chatSubtitle,
+                                    onClick = { currentSubpage = "chat" },
+                                )
+                                HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
+                                SettingsNavRow(
+                                    icon = Icons.Rounded.Notifications,
+                                    title = "提醒偏好",
+                                    subtitle = "互动、群聊、新帖与系统通知开关",
                                     onClick = {
                                         onDismiss()
-                                        onOpenWebRoute("/admin/flags", "站点功能开关")
+                                        onOpenNotifSettings()
                                     },
+                                )
+                                HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
+                                SettingsNavRow(
+                                    icon = Icons.Rounded.Palette,
+                                    title = "外观与图标",
+                                    subtitle = "${uiStyle.label} · ${accentConfig.activeDisplayLabel()} · ${activeIconAlias.title}",
+                                    onClick = { currentSubpage = "appearance" },
                                 )
                             }
                         }
+
+                        item {
+                            SettingsGroupHeader("账号")
+                            SettingsGroupCard {
+                                SettingsNavRow(
+                                    icon = Icons.Rounded.Person,
+                                    title = "账号与安全",
+                                    subtitle = me?.let { "@${it.username} · TL${it.trustLevel}" } ?: "未登录 · 点击登录或查看账号",
+                                    onClick = { currentSubpage = "account" },
+                                )
+                            }
+                        }
+
+                        item {
+                            SettingsGroupHeader("应用")
+                            SettingsGroupCard {
+                                SettingsNavRow(
+                                    icon = Icons.Rounded.AutoAwesome,
+                                    title = "AI 小伙伴",
+                                    subtitle = "自有模型接入、书房续写与评论偏好",
+                                    onClick = { currentSubpage = "ai" },
+                                )
+                                HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
+                                SettingsNavRow(
+                                    icon = Icons.Rounded.Speed,
+                                    title = "网络加速与诊断",
+                                    subtitle = if (netStatus.running) "已就绪 · ${netStatus.latencyMs ?: "--"}ms" else "连接中 · 点此诊断与复制日志",
+                                    onClick = { currentSubpage = "network" },
+                                )
+                                HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
+                                SettingsNavRow(
+                                    icon = Icons.Rounded.Storage,
+                                    title = "存储与缓存",
+                                    subtitle = "静态网页、媒体缓存与本地草稿清理",
+                                    onClick = { currentSubpage = "storage" },
+                                )
+                                HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
+                                SettingsNavRow(
+                                    icon = Icons.Rounded.SystemUpdate,
+                                    title = "关于与更新",
+                                    subtitle = "v${BuildConfig.VERSION_NAME}",
+                                    badgeText = if (updateState.status == UpdateStatus.AVAILABLE || updateState.status == UpdateStatus.READY_TO_INSTALL) "新版本" else null,
+                                    onClick = { currentSubpage = "about" },
+                                )
+                            }
+                        }
+
+                        if (isAdminCapable) {
+                            item {
+                                SettingsGroupHeader("管理")
+                                SettingsGroupCard {
+                                    SettingsNavRow(
+                                        icon = Icons.Rounded.AdminPanelSettings,
+                                        title = "站务管理面板",
+                                        subtitle = "举报处理、内容审计与受限名单",
+                                        onClick = {
+                                            onDismiss()
+                                            onOpenWebRoute("/me?section=admin", "站务管理面板")
+                                        },
+                                    )
+                                    HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
+                                    SettingsNavRow(
+                                        icon = Icons.Rounded.AutoAwesome,
+                                        title = "AI 接入与模型管理",
+                                        subtitle = "连接池配置、猜词模型与任务队列",
+                                        onClick = {
+                                            onDismiss()
+                                            onOpenWebRoute("/admin/ai", "AI 接入与模型管理")
+                                        },
+                                    )
+                                    HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
+                                    SettingsNavRow(
+                                        icon = Icons.Rounded.Person,
+                                        title = "全站邀请码管理",
+                                        subtitle = "邀请额度、生成记录与异常处理",
+                                        onClick = {
+                                            onDismiss()
+                                            onOpenWebRoute("/admin/invites", "全站邀请码管理")
+                                        },
+                                    )
+                                    HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
+                                    SettingsNavRow(
+                                        icon = Icons.Rounded.Tune,
+                                        title = "站点功能开关",
+                                        subtitle = "模块灰度与运行时开关控制",
+                                        onClick = {
+                                            onDismiss()
+                                            onOpenWebRoute("/admin/flags", "站点功能开关")
+                                        },
+                                    )
+                                }
+                            }
+                        }
                     }
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(
-                            start = 14.dp,
-                            top = 14.dp,
-                            end = 14.dp,
-                            bottom = 14.dp + navBottomPad,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    when (currentSubpage) {
-                        "stealth" -> StealthAndPracticeSubpage(
-                            themeMode = themeMode,
-                            uiStyle = uiStyle,
-                            privacyConfig = privacyConfig,
-                            privacyShieldEnabled = privacyShieldEnabled,
-                            activeIconAlias = activeIconAlias,
-                            onChangeTheme = onChangeTheme,
-                            onChangeDisguise = onChangeDisguise,
-                            onUpdatePrivacyConfig = onUpdatePrivacyConfig,
-                            onTogglePrivacyShield = onTogglePrivacyShield,
-                            onChangeIconAlias = onChangeIconAlias,
-                        )
-                        "browse" -> BrowseDefaultsSubpage(api = api)
-                        "chat" -> ChatPrefsSubpage(api = api, chatController = chatController)
-                        "appearance" -> AppearanceSubpage(
-                            api = api,
-                            themeMode = themeMode,
-                            uiStyle = uiStyle,
-                            accentConfig = accentConfig,
-                            activeIconAlias = activeIconAlias,
-                            onChangeTheme = onChangeTheme,
-                            onChangeUiStyle = onChangeUiStyle,
-                            onChangeAccentConfig = onChangeAccentConfig,
-                            onChangeIconAlias = onChangeIconAlias,
-                        )
-                        "account" -> AccountSecuritySubpage(
-                            api = api,
-                            me = me,
-                            onOpenInvites = {
-                                onDismiss()
-                                onOpenInvites()
-                            },
-                            onOpenAccountCenter = {
-                                onDismiss()
-                                onOpenWebRoute("/me/account", "账号安全")
-                            },
-                            onRequireLogin = {
-                                onDismiss()
-                                onRequireLogin()
-                            },
-                            onLoggedOut = {
-                                onLoggedOut()
-                                onDismiss()
-                            },
-                        )
-                        "ai" -> AiPrefsSubpage(api = api, me = me, onRequireLogin = onRequireLogin)
-                        "network" -> NetworkDiagnosticsSubpage(api = api)
-                        "storage" -> StorageCacheSubpage(api = api)
-                        "about" -> AboutUpdateSubpage(updateController = updateController)
+                } else {
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(
+                                    start = 14.dp,
+                                    top = 14.dp,
+                                    end = 14.dp,
+                                    bottom = 14.dp + navBottomPad,
+                                ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        when (currentSubpage) {
+                            "stealth" ->
+                                StealthAndPracticeSubpage(
+                                    themeMode = themeMode,
+                                    uiStyle = uiStyle,
+                                    privacyConfig = privacyConfig,
+                                    privacyShieldEnabled = privacyShieldEnabled,
+                                    activeIconAlias = activeIconAlias,
+                                    onChangeTheme = onChangeTheme,
+                                    onChangeDisguise = onChangeDisguise,
+                                    onUpdatePrivacyConfig = onUpdatePrivacyConfig,
+                                    onTogglePrivacyShield = onTogglePrivacyShield,
+                                    onChangeIconAlias = onChangeIconAlias,
+                                )
+                            "browse" -> BrowseDefaultsSubpage(api = api)
+                            "chat" -> ChatPrefsSubpage(api = api, chatController = chatController)
+                            "appearance" ->
+                                AppearanceSubpage(
+                                    api = api,
+                                    themeMode = themeMode,
+                                    uiStyle = uiStyle,
+                                    accentConfig = accentConfig,
+                                    activeIconAlias = activeIconAlias,
+                                    onChangeTheme = onChangeTheme,
+                                    onChangeUiStyle = onChangeUiStyle,
+                                    onChangeAccentConfig = onChangeAccentConfig,
+                                    onChangeIconAlias = onChangeIconAlias,
+                                )
+                            "account" ->
+                                AccountSecuritySubpage(
+                                    api = api,
+                                    me = me,
+                                    onOpenInvites = {
+                                        onDismiss()
+                                        onOpenInvites()
+                                    },
+                                    onOpenAccountCenter = {
+                                        onDismiss()
+                                        onOpenWebRoute("/me/account", "账号安全")
+                                    },
+                                    onRequireLogin = {
+                                        onDismiss()
+                                        onRequireLogin()
+                                    },
+                                    onLoggedOut = {
+                                        onLoggedOut()
+                                        onDismiss()
+                                    },
+                                )
+                            "ai" -> AiPrefsSubpage(api = api, me = me, onRequireLogin = onRequireLogin)
+                            "network" -> NetworkDiagnosticsSubpage(api = api)
+                            "storage" -> StorageCacheSubpage(api = api)
+                            "about" -> AboutUpdateSubpage(updateController = updateController)
+                        }
                     }
                 }
             }
-        }
         }
     }
 }
@@ -513,9 +519,10 @@ private fun StealthAndPracticeSubpage(
     Surface(
         color = palette.surface,
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, palette.primary.copy(alpha = 0.45f), RoundedCornerShape(16.dp)),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .border(1.dp, palette.primary.copy(alpha = 0.45f), RoundedCornerShape(16.dp)),
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -548,16 +555,18 @@ private fun StealthAndPracticeSubpage(
                 Surface(
                     color = if (practiceBossCover) Color(0xFFFFFFFF) else palette.surface2,
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, palette.line, RoundedCornerShape(12.dp)),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, palette.line, RoundedCornerShape(12.dp)),
                 ) {
                     if (practiceBossCover) {
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(role = Role.Button) { practiceBossCover = false }
-                                .padding(14.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable(role = Role.Button) { practiceBossCover = false }
+                                    .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text("飞书云文档 · Q4 项目复盘（演练遮罩）", color = Color(0xFF1F2329), fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -566,20 +575,22 @@ private fun StealthAndPracticeSubpage(
                         }
                     } else {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(64.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(palette.primary.copy(alpha = 0.25f))
-                                    .then(if (practiceBlur) Modifier.blur(12.dp) else Modifier)
-                                    .clickable(role = Role.Button) { practiceBlur = !practiceBlur },
+                                modifier =
+                                    Modifier
+                                        .size(64.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(palette.primary.copy(alpha = 0.25f))
+                                        .then(if (practiceBlur) Modifier.blur(12.dp) else Modifier)
+                                        .clickable(role = Role.Button) { practiceBlur = !practiceBlur },
                             ) {
                                 Text("🖼️", fontSize = 26.sp)
                             }
@@ -657,7 +668,10 @@ private fun BrowseDefaultsSubpage(api: ForHappyApiClient) {
                         selected = defaultSort == id,
                         onClick = {
                             defaultSort = id
-                            scope.launch { api.putPref("ui.default_sort", id); savedBanner = "已保存默认排序" }
+                            scope.launch {
+                                api.putPref("ui.default_sort", id)
+                                savedBanner = "已保存默认排序"
+                            }
                         },
                         label = { Text(label, fontSize = 12.sp) },
                     )
@@ -670,7 +684,10 @@ private fun BrowseDefaultsSubpage(api: ForHappyApiClient) {
                         selected = defaultView == id,
                         onClick = {
                             defaultView = id
-                            scope.launch { api.putPref("ui.default_view", id); savedBanner = "已保存默认布局" }
+                            scope.launch {
+                                api.putPref("ui.default_view", id)
+                                savedBanner = "已保存默认布局"
+                            }
                         },
                         label = { Text(label, fontSize = 12.sp) },
                     )
@@ -682,7 +699,10 @@ private fun BrowseDefaultsSubpage(api: ForHappyApiClient) {
                     checked = byDayDefault,
                     onCheckedChange = {
                         byDayDefault = it
-                        scope.launch { api.putPref("ui.default_by_day", it.toString()); savedBanner = "已更新分段设置" }
+                        scope.launch {
+                            api.putPref("ui.default_by_day", it.toString())
+                            savedBanner = "已更新分段设置"
+                        }
                     },
                 )
             }
@@ -842,9 +862,10 @@ private fun AppearanceSubpage(
     var wallpaperMode by remember { mutableStateOf("solid") }
     var vignetteStrength by remember { mutableFloatStateOf(0.25f) }
 
-    val initialSeedColor = remember(accentConfig.mode, accentConfig.presetId, accentConfig.customHex) {
-        parseHexColorOrNull(accentConfig.resolvedPresetOrCustomHex()) ?: Color(0xFF4F46E5)
-    }
+    val initialSeedColor =
+        remember(accentConfig.mode, accentConfig.presetId, accentConfig.customHex) {
+            parseHexColorOrNull(accentConfig.resolvedPresetOrCustomHex()) ?: Color(0xFF4F46E5)
+        }
     val initialHsv = remember(initialSeedColor) { colorToHsv(initialSeedColor) }
     var pickerHue by remember { mutableFloatStateOf(initialHsv[0]) }
     var pickerSat by remember { mutableFloatStateOf(initialHsv[1].coerceAtLeast(0.15f)) }
@@ -870,18 +891,24 @@ private fun AppearanceSubpage(
         vignetteStrength = api.getPref("ui.appearance.vignette")?.toFloatOrNull() ?: 0.25f
     }
 
-    val dynamicPreviewColor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val useDarkForDynamic = when (themeMode) {
-            AppThemeMode.WARM_PAPER_LIGHT -> false
-            AppThemeMode.PINE_NIGHT_DARK -> true
-            else -> systemDark
+    val dynamicPreviewColor =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val useDarkForDynamic =
+                when (themeMode) {
+                    AppThemeMode.WARM_PAPER_LIGHT -> false
+                    AppThemeMode.PINE_NIGHT_DARK -> true
+                    else -> systemDark
+                }
+            if (useDarkForDynamic) dynamicDarkColorScheme(context).primary else dynamicLightColorScheme(context).primary
+        } else {
+            null
         }
-        if (useDarkForDynamic) dynamicDarkColorScheme(context).primary else dynamicLightColorScheme(context).primary
-    } else {
-        null
-    }
 
-    fun commitCustomHsv(nextH: Float, nextS: Float, nextV: Float) {
+    fun commitCustomHsv(
+        nextH: Float,
+        nextS: Float,
+        nextV: Float,
+    ) {
         pickerHue = nextH.coerceIn(0f, 360f)
         pickerSat = nextS.coerceIn(0f, 1f)
         pickerVal = nextV.coerceIn(0.18f, 1f)
@@ -915,11 +942,12 @@ private fun AppearanceSubpage(
                 }
                 Spacer(Modifier.width(8.dp))
                 Box(
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .background(palette.primary)
-                        .border(1.5.dp, palette.line, CircleShape),
+                    modifier =
+                        Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(palette.primary)
+                            .border(1.5.dp, palette.line, CircleShape),
                 )
             }
 
@@ -938,11 +966,12 @@ private fun AppearanceSubpage(
                         onClick = { onChangeAccentConfig(accentConfig.copy(mode = AccentColorMode.DYNAMIC)) },
                         leadingIcon = {
                             Box(
-                                modifier = Modifier
-                                    .size(10.dp)
-                                    .clip(CircleShape)
-                                    .background(dynamicPreviewColor)
-                                    .border(0.5.dp, palette.line, CircleShape),
+                                modifier =
+                                    Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(dynamicPreviewColor)
+                                        .border(0.5.dp, palette.line, CircleShape),
                             )
                         },
                         label = { Text("壁纸取色", fontSize = 12.sp) },
@@ -968,42 +997,43 @@ private fun AppearanceSubpage(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         rowPresets.forEach { preset ->
-                            val swatchColor = remember(preset.hex) {
-                                parseHexColorOrNull(preset.hex) ?: Color(0xFF4A6B8A)
-                            }
+                            val swatchColor =
+                                remember(preset.hex) {
+                                    parseHexColorOrNull(preset.hex) ?: Color(0xFF4A6B8A)
+                                }
                             val isSelected = accentConfig.mode == AccentColorMode.PRESET && accentConfig.presetId == preset.id
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable(role = Role.Button) {
-                                        onChangeAccentConfig(
-                                            AccentColorConfig(
-                                                mode = AccentColorMode.PRESET,
-                                                presetId = preset.id,
-                                                customHex = preset.hex,
-                                            ),
-                                        )
-                                    }
-                                    .padding(vertical = 4.dp),
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable(role = Role.Button) {
+                                            onChangeAccentConfig(
+                                                AccentColorConfig(
+                                                    mode = AccentColorMode.PRESET,
+                                                    presetId = preset.id,
+                                                    customHex = preset.hex,
+                                                ),
+                                            )
+                                        }.padding(vertical = 4.dp),
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .then(
-                                            if (isSelected) {
-                                                Modifier
-                                                    .border(2.dp, palette.text, CircleShape)
-                                                    .padding(3.dp)
-                                            } else {
-                                                Modifier
-                                            },
-                                        )
-                                        .clip(CircleShape)
-                                        .background(swatchColor),
+                                    modifier =
+                                        Modifier
+                                            .size(34.dp)
+                                            .then(
+                                                if (isSelected) {
+                                                    Modifier
+                                                        .border(2.dp, palette.text, CircleShape)
+                                                        .padding(3.dp)
+                                                } else {
+                                                    Modifier
+                                                },
+                                            ).clip(CircleShape)
+                                            .background(swatchColor),
                                 ) {
                                     if (isSelected) {
                                         val checkTint = if (relativeLuminance(swatchColor) > 0.45f) Color(0xFF0F172A) else Color.White
@@ -1036,9 +1066,10 @@ private fun AppearanceSubpage(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 9.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1082,24 +1113,26 @@ private fun AppearanceSubpage(
             }
 
             if (accentConfig.mode == AccentColorMode.CUSTOM) {
-                val activeCustomColor = remember(pickerHue, pickerSat, pickerVal) {
-                    hsvToColor(pickerHue, pickerSat, pickerVal)
-                }
+                val activeCustomColor =
+                    remember(pickerHue, pickerSat, pickerVal) {
+                        hsvToColor(pickerHue, pickerSat, pickerVal)
+                    }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     HsvGradientSliderRow(
                         label = "色相 H",
                         valueText = "${pickerHue.toInt()}°",
                         value = pickerHue,
                         valueRange = 0f..360f,
-                        trackColors = listOf(
-                            Color(0xFFFF0000),
-                            Color(0xFFFFFF00),
-                            Color(0xFF00FF00),
-                            Color(0xFF00FFFF),
-                            Color(0xFF0000FF),
-                            Color(0xFFFF00FF),
-                            Color(0xFFFF0000),
-                        ),
+                        trackColors =
+                            listOf(
+                                Color(0xFFFF0000),
+                                Color(0xFFFFFF00),
+                                Color(0xFF00FF00),
+                                Color(0xFF00FFFF),
+                                Color(0xFF0000FF),
+                                Color(0xFFFF00FF),
+                                Color(0xFFFF0000),
+                            ),
                         thumbColor = hsvToColor(pickerHue, 1f, 1f),
                         onValueChange = { commitCustomHsv(it, pickerSat, pickerVal) },
                     )
@@ -1108,10 +1141,11 @@ private fun AppearanceSubpage(
                         valueText = "${(pickerSat * 100).toInt()}%",
                         value = pickerSat,
                         valueRange = 0f..1f,
-                        trackColors = listOf(
-                            hsvToColor(pickerHue, 0f, pickerVal),
-                            hsvToColor(pickerHue, 1f, pickerVal),
-                        ),
+                        trackColors =
+                            listOf(
+                                hsvToColor(pickerHue, 0f, pickerVal),
+                                hsvToColor(pickerHue, 1f, pickerVal),
+                            ),
                         thumbColor = activeCustomColor,
                         onValueChange = { commitCustomHsv(pickerHue, it, pickerVal) },
                     )
@@ -1120,10 +1154,11 @@ private fun AppearanceSubpage(
                         valueText = "${(pickerVal * 100).toInt()}%",
                         value = pickerVal,
                         valueRange = 0.18f..1f,
-                        trackColors = listOf(
-                            hsvToColor(pickerHue, pickerSat, 0.18f),
-                            hsvToColor(pickerHue, pickerSat, 1f),
-                        ),
+                        trackColors =
+                            listOf(
+                                hsvToColor(pickerHue, pickerSat, 0.18f),
+                                hsvToColor(pickerHue, pickerSat, 1f),
+                            ),
                         thumbColor = activeCustomColor,
                         onValueChange = { commitCustomHsv(pickerHue, pickerSat, it) },
                     )
@@ -1135,24 +1170,26 @@ private fun AppearanceSubpage(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(activeCustomColor)
-                                .border(1.5.dp, palette.line, CircleShape),
+                            modifier =
+                                Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(activeCustomColor)
+                                    .border(1.5.dp, palette.line, CircleShape),
                         )
                         ForHappyTextField(
                             value = hexInput,
                             onValueChange = { raw ->
-                                val filtered = buildString {
-                                    for (ch in raw.take(7)) {
-                                        if (ch == '#' && isEmpty()) {
-                                            append(ch)
-                                        } else if (ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F') {
-                                            append(ch.uppercaseChar())
+                                val filtered =
+                                    buildString {
+                                        for (ch in raw.take(7)) {
+                                            if (ch == '#' && isEmpty()) {
+                                                append(ch)
+                                            } else if (ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F') {
+                                                append(ch.uppercaseChar())
+                                            }
                                         }
                                     }
-                                }
                                 hexInput = filtered
                                 val parsed = parseHexColorOrNull(filtered)
                                 if (parsed != null) {
@@ -1224,18 +1261,18 @@ private fun AppearanceSubpage(
                             Surface(
                                 color = if (selected) palette.primaryContainer else palette.surface2.copy(alpha = 0.72f),
                                 shape = cardShape,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .border(
-                                        width = if (selected) 1.5.dp else 1.dp,
-                                        color = if (selected) palette.primary else palette.line.copy(alpha = 0.55f),
-                                        shape = cardShape,
-                                    )
-                                    .clip(cardShape)
-                                    .clickable(role = Role.Button) {
-                                        applyLauncherIconAlias(context, alias)
-                                        onChangeIconAlias(alias)
-                                    },
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .border(
+                                            width = if (selected) 1.5.dp else 1.dp,
+                                            color = if (selected) palette.primary else palette.line.copy(alpha = 0.55f),
+                                            shape = cardShape,
+                                        ).clip(cardShape)
+                                        .clickable(role = Role.Button) {
+                                            applyLauncherIconAlias(context, alias)
+                                            onChangeIconAlias(alias)
+                                        },
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
@@ -1245,9 +1282,10 @@ private fun AppearanceSubpage(
                                     Image(
                                         painter = painterResource(alias.previewDrawableRes()),
                                         contentDescription = alias.title,
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(RoundedCornerShape(11.dp)),
+                                        modifier =
+                                            Modifier
+                                                .size(40.dp)
+                                                .clip(RoundedCornerShape(11.dp)),
                                     )
                                     Column(
                                         modifier = Modifier.weight(1f),
@@ -1288,35 +1326,38 @@ private fun AppearanceSubpage(
             Text("切换应用默认原生视觉或怀旧原站风格（不影响飞书 / LINUX DO 伪装模式）", color = palette.muted, fontSize = 11.sp)
             AppUiStyle.entries.forEach { style ->
                 val selected = uiStyle == style
-                val swatches = when (style) {
-                    AppUiStyle.MODERN -> listOf(
-                        Color(0xFFF3F6F9),
-                        Color(0xFF0B0E13),
-                        if (uiStyle == AppUiStyle.MODERN) palette.primary else Color(0xFF4A6B8A),
-                        if (uiStyle == AppUiStyle.MODERN) palette.accent else Color(0xFF688CAE),
-                    )
-                    AppUiStyle.CLASSIC_WEB -> listOf(
-                        Color(0xFFF7F6F0),
-                        Color(0xFF14261F),
-                        if (uiStyle == AppUiStyle.CLASSIC_WEB) palette.primary else Color(0xFF1F6B4F),
-                        Color(0xFF5A9A7C),
-                    )
-                }
+                val swatches =
+                    when (style) {
+                        AppUiStyle.MODERN ->
+                            listOf(
+                                Color(0xFFF3F6F9),
+                                Color(0xFF0B0E13),
+                                if (uiStyle == AppUiStyle.MODERN) palette.primary else Color(0xFF4A6B8A),
+                                if (uiStyle == AppUiStyle.MODERN) palette.accent else Color(0xFF688CAE),
+                            )
+                        AppUiStyle.CLASSIC_WEB ->
+                            listOf(
+                                Color(0xFFF7F6F0),
+                                Color(0xFF14261F),
+                                if (uiStyle == AppUiStyle.CLASSIC_WEB) palette.primary else Color(0xFF1F6B4F),
+                                Color(0xFF5A9A7C),
+                            )
+                    }
                 val optionShape = RoundedCornerShape(14.dp)
                 Surface(
                     color = if (selected) palette.primaryContainer else palette.surface2.copy(alpha = 0.7f),
                     shape = optionShape,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(
-                            if (selected) {
-                                Modifier.border(1.5.dp, palette.primary, optionShape)
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .clip(optionShape)
-                        .clickable(role = Role.Button) { onChangeUiStyle(style) },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (selected) {
+                                    Modifier.border(1.5.dp, palette.primary, optionShape)
+                                } else {
+                                    Modifier
+                                },
+                            ).clip(optionShape)
+                            .clickable(role = Role.Button) { onChangeUiStyle(style) },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
@@ -1326,11 +1367,12 @@ private fun AppearanceSubpage(
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             swatches.forEach { sw ->
                                 Box(
-                                    modifier = Modifier
-                                        .size(12.dp)
-                                        .clip(CircleShape)
-                                        .background(sw)
-                                        .border(0.5.dp, palette.glassBorder, CircleShape),
+                                    modifier =
+                                        Modifier
+                                            .size(12.dp)
+                                            .clip(CircleShape)
+                                            .background(sw)
+                                            .border(0.5.dp, palette.glassBorder, CircleShape),
                                 )
                             }
                         }
@@ -1414,37 +1456,41 @@ private fun HsvGradientSliderRow(
             Text(valueText, color = palette.text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
         }
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(32.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(32.dp),
             contentAlignment = Alignment.Center,
         ) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp)
-                    .height(10.dp)
-                    .clip(CircleShape)
-                    .background(Brush.horizontalGradient(trackColors))
-                    .border(0.5.dp, palette.line.copy(alpha = 0.75f), CircleShape),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp)
+                        .height(10.dp)
+                        .clip(CircleShape)
+                        .background(Brush.horizontalGradient(trackColors))
+                        .border(0.5.dp, palette.line.copy(alpha = 0.75f), CircleShape),
             )
             Slider(
                 value = value.coerceIn(valueRange.start, valueRange.endInclusive),
                 onValueChange = onValueChange,
                 valueRange = valueRange,
-                colors = SliderDefaults.colors(
-                    thumbColor = thumbColor,
-                    activeTrackColor = Color.Transparent,
-                    inactiveTrackColor = Color.Transparent,
-                ),
+                colors =
+                    SliderDefaults.colors(
+                        thumbColor = thumbColor,
+                        activeTrackColor = Color.Transparent,
+                        inactiveTrackColor = Color.Transparent,
+                    ),
                 thumb = {
                     Box(
-                        modifier = Modifier
-                            .size(20.dp)
-                            .clip(CircleShape)
-                            .background(thumbColor)
-                            .border(2.5.dp, Color.White, CircleShape)
-                            .border(0.75.dp, Color.Black.copy(alpha = 0.30f), CircleShape),
+                        modifier =
+                            Modifier
+                                .size(20.dp)
+                                .clip(CircleShape)
+                                .background(thumbColor)
+                                .border(2.5.dp, Color.White, CircleShape)
+                                .border(0.75.dp, Color.Black.copy(alpha = 0.30f), CircleShape),
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -1610,14 +1656,15 @@ private fun AiPrefsSubpage(
                     onClick = {
                         saving = true
                         scope.launch {
-                            val payload = buildJsonObject {
-                                put("api_base", JsonPrimitive(baseUrl.trim()))
-                                if (apiKey.isNotBlank()) put("api_key", JsonPrimitive(apiKey.trim()))
-                                put("model", JsonPrimitive(modelName.trim()))
-                                put("style", JsonPrimitive(stylePrompt.trim()))
-                                put("comment_enabled", JsonPrimitive(enableComment))
-                                put("novel_enabled", JsonPrimitive(enableNovel))
-                            }
+                            val payload =
+                                buildJsonObject {
+                                    put("api_base", JsonPrimitive(baseUrl.trim()))
+                                    if (apiKey.isNotBlank()) put("api_key", JsonPrimitive(apiKey.trim()))
+                                    put("model", JsonPrimitive(modelName.trim()))
+                                    put("style", JsonPrimitive(stylePrompt.trim()))
+                                    put("comment_enabled", JsonPrimitive(enableComment))
+                                    put("novel_enabled", JsonPrimitive(enableNovel))
+                                }
                             val res = api.patchMeAiPrefs(payload)
                             saving = false
                             statusBanner = res.fold(onSuccess = { "AI 小伙伴配置已保存" }, onFailure = { it.message ?: "保存失败" })
@@ -1653,7 +1700,7 @@ private fun NetworkDiagnosticsSubpage(api: ForHappyApiClient) {
                     contentColor = if (netStatus.running) palette.primary else palette.danger,
                 )
             }
-            Text("优选 Edge IP：${netStatus.winnerIp ?: "测速中…"} (${netStatus.latencyMs?.let { "${it} ms" } ?: "--"})", color = palette.text, fontSize = 13.sp)
+            Text("优选 Edge IP：${netStatus.winnerIp ?: "测速中…"} (${netStatus.latencyMs?.let { "$it ms" } ?: "--"})", color = palette.text, fontSize = 13.sp)
             Text("ECH：${if (netStatus.echAccepted) "服务端已接受 (${netStatus.echKeyCount} 钥匙)" else "待协商 (${netStatus.echKeyCount} keys)"} · 来源：${netStatus.winnerSource ?: "--"}", color = palette.muted, fontSize = 12.sp)
             netStatus.lastError?.let { err -> Text("最近诊断：$err", color = palette.danger, fontSize = 11.sp) }
 
@@ -1814,7 +1861,12 @@ private fun StorageCacheSubpage(api: ForHappyApiClient) {
 }
 
 @Composable
-private fun StorageRow(title: String, sizeLabel: String, actionLabel: String = "清理", onClear: () -> Unit) {
+private fun StorageRow(
+    title: String,
+    sizeLabel: String,
+    actionLabel: String = "清理",
+    onClear: () -> Unit,
+) {
     val palette = LocalForHappyPalette.current
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
@@ -1955,15 +2007,16 @@ private fun SettingsGroupCard(content: @Composable () -> Unit) {
         color = palette.surface,
         shape = shape,
         shadowElevation = if (palette.isModernUi && !palette.isDark) 1.dp else 0.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (palette.isModernUi) {
-                    if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, shape) else Modifier
-                } else {
-                    Modifier.border(1.dp, palette.line, shape)
-                },
-            ),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (palette.isModernUi) {
+                        if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, shape) else Modifier
+                    } else {
+                        Modifier.border(1.dp, palette.line, shape)
+                    },
+                ),
     ) {
         Column { content() }
     }
@@ -1979,20 +2032,22 @@ private fun SettingsNavRow(
 ) {
     val palette = LocalForHappyPalette.current
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick, role = Role.Button)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick, role = Role.Button)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (palette.isModernUi) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(palette.primary.copy(alpha = 0.12f)),
+                modifier =
+                    Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(palette.primary.copy(alpha = 0.12f)),
             ) {
                 Icon(icon, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
             }

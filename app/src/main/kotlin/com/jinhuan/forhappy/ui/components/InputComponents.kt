@@ -65,17 +65,19 @@ fun forHappyInputTextStyle(
     color: Color,
     fontSize: TextUnit,
     lineHeight: TextUnit = (fontSize.value + 6f).sp,
-): TextStyle = TextStyle(
-    color = color,
-    fontSize = fontSize,
-    lineHeight = lineHeight,
-    letterSpacing = 0.sp,
-    platformStyle = PlatformTextStyle(includeFontPadding = false),
-    lineHeightStyle = LineHeightStyle(
-        alignment = LineHeightStyle.Alignment.Center,
-        trim = LineHeightStyle.Trim.None,
-    ),
-)
+): TextStyle =
+    TextStyle(
+        color = color,
+        fontSize = fontSize,
+        lineHeight = lineHeight,
+        letterSpacing = 0.sp,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        lineHeightStyle =
+            LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Center,
+                trim = LineHeightStyle.Trim.None,
+            ),
+    )
 
 /**
  * Shared BasicTextField decorationBox content aligning placeholder and caret on the exact same
@@ -132,15 +134,16 @@ fun ForHappyIconAction(
     val targetSize = resolveIconActionTargetSize(compact = compact, minTargetSize = minTargetSize)
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier
-            .defaultMinSize(minWidth = targetSize, minHeight = targetSize)
-            .clip(CircleShape)
-            .let { if (containerColor != Color.Transparent) it.background(containerColor) else it }
-            .clickable(
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick,
-            ),
+        modifier =
+            modifier
+                .defaultMinSize(minWidth = targetSize, minHeight = targetSize)
+                .clip(CircleShape)
+                .let { if (containerColor != Color.Transparent) it.background(containerColor) else it }
+                .clickable(
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                ),
     ) {
         Icon(
             imageVector = imageVector,
@@ -172,11 +175,12 @@ fun ForHappySearchField(
     val focusRequester = remember { FocusRequester() }
     val shape = RoundedCornerShape(if (palette.isModernUi) 999.dp else 10.dp)
     val bgColor = containerColor ?: palette.surface2.copy(alpha = if (palette.isDark) 0.9f else 0.78f)
-    val borderColor = when {
-        isFocused -> palette.primary.copy(alpha = 0.72f)
-        palette.isModernUi && palette.cardBorder != Color.Transparent -> palette.cardBorder
-        else -> palette.line.copy(alpha = 0.65f)
-    }
+    val borderColor =
+        when {
+            isFocused -> palette.primary.copy(alpha = 0.72f)
+            palette.isModernUi && palette.cardBorder != Color.Transparent -> palette.cardBorder
+            else -> palette.line.copy(alpha = 0.65f)
+        }
     val textSize = if (height <= 34.dp) 12.5.sp else 13.5.sp
 
     LaunchedEffect(autoFocus) {
@@ -186,12 +190,13 @@ fun ForHappySearchField(
     }
 
     Row(
-        modifier = modifier
-            .height(height)
-            .clip(shape)
-            .background(bgColor)
-            .border(1.dp, borderColor, shape)
-            .padding(horizontal = if (height <= 34.dp) 10.dp else 12.dp),
+        modifier =
+            modifier
+                .height(height)
+                .clip(shape)
+                .background(bgColor)
+                .border(1.dp, borderColor, shape)
+                .padding(horizontal = if (height <= 34.dp) 10.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -208,16 +213,19 @@ fun ForHappySearchField(
             singleLine = true,
             textStyle = inputStyle,
             cursorBrush = SolidColor(palette.primary),
-            keyboardOptions = KeyboardOptions(
-                imeAction = if (onSearch != null) ImeAction.Search else ImeAction.Done,
-            ),
-            keyboardActions = KeyboardActions(
-                onSearch = { onSearch?.invoke() },
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .focusRequester(focusRequester)
-                .onFocusChanged { isFocused = it.isFocused },
+            keyboardOptions =
+                KeyboardOptions(
+                    imeAction = if (onSearch != null) ImeAction.Search else ImeAction.Done,
+                ),
+            keyboardActions =
+                KeyboardActions(
+                    onSearch = { onSearch?.invoke() },
+                ),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .focusRequester(focusRequester)
+                    .onFocusChanged { isFocused = it.isFocused },
             decorationBox = { innerTextField ->
                 ForHappyCaretAlignedBox(
                     isEmpty = value.isEmpty(),
@@ -286,11 +294,12 @@ fun ForHappyTextField(
     val bgColor = containerColor ?: palette.surface2.copy(alpha = if (palette.isDark) 0.85f else 0.72f)
     val textColor = (contentColor ?: palette.text).let { if (enabled) it else it.copy(alpha = 0.55f) }
     val hintColor = placeholderColor ?: palette.muted.copy(alpha = 0.85f)
-    val borderColor = when {
-        isError -> palette.danger
-        isFocused && enabled -> palette.primary.copy(alpha = 0.85f)
-        else -> palette.line.copy(alpha = 0.75f)
-    }
+    val borderColor =
+        when {
+            isError -> palette.danger
+            isFocused && enabled -> palette.primary.copy(alpha = 0.85f)
+            else -> palette.line.copy(alpha = 0.75f)
+        }
 
     Column(
         modifier = modifier,
@@ -299,32 +308,35 @@ fun ForHappyTextField(
         if (!label.isNullOrBlank()) {
             Text(
                 text = label,
-                color = when {
-                    isError -> palette.danger
-                    isFocused -> palette.primary
-                    else -> palette.muted
-                },
+                color =
+                    when {
+                        isError -> palette.danger
+                        isFocused -> palette.primary
+                        else -> palette.muted
+                    },
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .padding(start = 2.dp)
-                    .clearAndSetSemantics {},
+                modifier =
+                    Modifier
+                        .padding(start = 2.dp)
+                        .clearAndSetSemantics {},
             )
         }
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = minHeight)
-                .clip(resolvedShape)
-                .background(bgColor)
-                .border(if (isFocused || isError) 1.2.dp else 1.dp, borderColor, resolvedShape)
-                .padding(
-                    horizontal = 12.dp,
-                    vertical = if (singleLine) 8.dp else 10.dp,
-                ),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = minHeight)
+                    .clip(resolvedShape)
+                    .background(bgColor)
+                    .border(if (isFocused || isError) 1.2.dp else 1.dp, borderColor, resolvedShape)
+                    .padding(
+                        horizontal = 12.dp,
+                        vertical = if (singleLine) 8.dp else 10.dp,
+                    ),
             verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -333,11 +345,12 @@ fun ForHappyTextField(
                     leadingIcon()
                 }
             }
-            val inputStyle = forHappyInputTextStyle(
-                color = textColor,
-                fontSize = 13.5.sp,
-                lineHeight = 19.5.sp,
-            )
+            val inputStyle =
+                forHappyInputTextStyle(
+                    color = textColor,
+                    fontSize = 13.5.sp,
+                    lineHeight = 19.5.sp,
+                )
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
@@ -350,14 +363,14 @@ fun ForHappyTextField(
                 visualTransformation = visualTransformation,
                 keyboardOptions = keyboardOptions,
                 keyboardActions = keyboardActions,
-                modifier = Modifier
-                    .weight(1f)
-                    .forHappyTextFieldSemantics(
-                        label = label,
-                        isError = isError,
-                        errorText = errorText,
-                    )
-                    .onFocusChanged { isFocused = it.isFocused },
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .forHappyTextFieldSemantics(
+                            label = label,
+                            isError = isError,
+                            errorText = errorText,
+                        ).onFocusChanged { isFocused = it.isFocused },
                 decorationBox = { innerTextField ->
                     ForHappyCaretAlignedBox(
                         isEmpty = value.isEmpty(),
@@ -421,11 +434,12 @@ fun ForHappyTextField(
     val bgColor = containerColor ?: palette.surface2.copy(alpha = if (palette.isDark) 0.85f else 0.72f)
     val textColor = (contentColor ?: palette.text).let { if (enabled) it else it.copy(alpha = 0.55f) }
     val hintColor = placeholderColor ?: palette.muted.copy(alpha = 0.85f)
-    val borderColor = when {
-        isError -> palette.danger
-        isFocused && enabled -> palette.primary.copy(alpha = 0.85f)
-        else -> palette.line.copy(alpha = 0.75f)
-    }
+    val borderColor =
+        when {
+            isError -> palette.danger
+            isFocused && enabled -> palette.primary.copy(alpha = 0.85f)
+            else -> palette.line.copy(alpha = 0.75f)
+        }
 
     Column(
         modifier = modifier,
@@ -434,32 +448,35 @@ fun ForHappyTextField(
         if (!label.isNullOrBlank()) {
             Text(
                 text = label,
-                color = when {
-                    isError -> palette.danger
-                    isFocused -> palette.primary
-                    else -> palette.muted
-                },
+                color =
+                    when {
+                        isError -> palette.danger
+                        isFocused -> palette.primary
+                        else -> palette.muted
+                    },
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .padding(start = 2.dp)
-                    .clearAndSetSemantics {},
+                modifier =
+                    Modifier
+                        .padding(start = 2.dp)
+                        .clearAndSetSemantics {},
             )
         }
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = minHeight)
-                .clip(resolvedShape)
-                .background(bgColor)
-                .border(if (isFocused || isError) 1.2.dp else 1.dp, borderColor, resolvedShape)
-                .padding(
-                    horizontal = 12.dp,
-                    vertical = if (singleLine) 8.dp else 10.dp,
-                ),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = minHeight)
+                    .clip(resolvedShape)
+                    .background(bgColor)
+                    .border(if (isFocused || isError) 1.2.dp else 1.dp, borderColor, resolvedShape)
+                    .padding(
+                        horizontal = 12.dp,
+                        vertical = if (singleLine) 8.dp else 10.dp,
+                    ),
             verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -468,11 +485,12 @@ fun ForHappyTextField(
                     leadingIcon()
                 }
             }
-            val inputStyle = forHappyInputTextStyle(
-                color = textColor,
-                fontSize = 13.5.sp,
-                lineHeight = 19.5.sp,
-            )
+            val inputStyle =
+                forHappyInputTextStyle(
+                    color = textColor,
+                    fontSize = 13.5.sp,
+                    lineHeight = 19.5.sp,
+                )
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
@@ -485,14 +503,14 @@ fun ForHappyTextField(
                 visualTransformation = visualTransformation,
                 keyboardOptions = keyboardOptions,
                 keyboardActions = keyboardActions,
-                modifier = Modifier
-                    .weight(1f)
-                    .forHappyTextFieldSemantics(
-                        label = label,
-                        isError = isError,
-                        errorText = errorText,
-                    )
-                    .onFocusChanged { isFocused = it.isFocused },
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .forHappyTextFieldSemantics(
+                            label = label,
+                            isError = isError,
+                            errorText = errorText,
+                        ).onFocusChanged { isFocused = it.isFocused },
                 decorationBox = { innerTextField ->
                     ForHappyCaretAlignedBox(
                         isEmpty = value.text.isEmpty(),

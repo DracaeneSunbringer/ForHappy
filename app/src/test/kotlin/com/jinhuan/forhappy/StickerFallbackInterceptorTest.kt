@@ -13,7 +13,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class StickerFallbackInterceptorTest {
-
     @Test
     fun spaHtml200FallbackTriggersExtensionRetryAndCachesRealImageExt() {
         val extStore = mutableMapOf<String, String>()
@@ -21,30 +20,34 @@ class StickerFallbackInterceptorTest {
         val gifPayload = byteArrayOf(0x47, 0x49, 0x46, 0x38, 0x39, 0x61)
 
         val server = MockWebServer()
-        server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse {
-                val p = request.requestUrl?.encodedPath.orEmpty()
-                requestedPaths += p
-                return when (p) {
-                    "/stickers/qq/custom.png" -> MockResponse()
-                        .setResponseCode(200)
-                        .setHeader("Content-Type", "text/html; charset=utf-8")
-                        .setBody("<!doctype html><html>spa</html>")
-                    "/stickers/qq/custom.gif" -> MockResponse()
-                        .setResponseCode(200)
-                        .setHeader("Content-Type", "image/gif")
-                        .setBody(okio.Buffer().write(gifPayload))
-                    else -> MockResponse().setResponseCode(404)
+        server.dispatcher =
+            object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    val p = request.requestUrl?.encodedPath.orEmpty()
+                    requestedPaths += p
+                    return when (p) {
+                        "/stickers/qq/custom.png" ->
+                            MockResponse()
+                                .setResponseCode(200)
+                                .setHeader("Content-Type", "text/html; charset=utf-8")
+                                .setBody("<!doctype html><html>spa</html>")
+                        "/stickers/qq/custom.gif" ->
+                            MockResponse()
+                                .setResponseCode(200)
+                                .setHeader("Content-Type", "image/gif")
+                                .setBody(okio.Buffer().write(gifPayload))
+                        else -> MockResponse().setResponseCode(404)
+                    }
                 }
             }
-        }
         server.start()
         try {
-            val interceptor = StickerFallbackInterceptor(
-                getCachedExt = { pack, name -> extStore["$pack:$name"] },
-                putCachedExt = { pack, name, ext -> extStore["$pack:$name"] = ext },
-                deleteCachedExt = { pack, name -> extStore.remove("$pack:$name") },
-            )
+            val interceptor =
+                StickerFallbackInterceptor(
+                    getCachedExt = { pack, name -> extStore["$pack:$name"] },
+                    putCachedExt = { pack, name, ext -> extStore["$pack:$name"] = ext },
+                    deleteCachedExt = { pack, name -> extStore.remove("$pack:$name") },
+                )
             val client = OkHttpClient.Builder().addInterceptor(interceptor).build()
             val req = Request.Builder().url(server.url("/stickers/qq/custom.png")).build()
             client.newCall(req).execute().use { resp ->
@@ -65,27 +68,30 @@ class StickerFallbackInterceptorTest {
         val webpPayload = byteArrayOf(0x52, 0x49, 0x46, 0x46)
 
         val server = MockWebServer()
-        server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse {
-                return when (request.requestUrl?.encodedPath) {
-                    "/stickers/muscle/muscle_001.webp" -> MockResponse()
-                        .setResponseCode(200)
-                        .setHeader("Content-Type", "image/webp")
-                        .setBody(okio.Buffer().write(webpPayload))
-                    else -> MockResponse()
-                        .setResponseCode(200)
-                        .setHeader("Content-Type", "text/html; charset=utf-8")
-                        .setBody("<!doctype html><html>spa</html>")
-                }
+        server.dispatcher =
+            object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse =
+                    when (request.requestUrl?.encodedPath) {
+                        "/stickers/muscle/muscle_001.webp" ->
+                            MockResponse()
+                                .setResponseCode(200)
+                                .setHeader("Content-Type", "image/webp")
+                                .setBody(okio.Buffer().write(webpPayload))
+                        else ->
+                            MockResponse()
+                                .setResponseCode(200)
+                                .setHeader("Content-Type", "text/html; charset=utf-8")
+                                .setBody("<!doctype html><html>spa</html>")
+                    }
             }
-        }
         server.start()
         try {
-            val interceptor = StickerFallbackInterceptor(
-                getCachedExt = { pack, name -> extStore["$pack:$name"] },
-                putCachedExt = { pack, name, ext -> extStore["$pack:$name"] = ext },
-                deleteCachedExt = { pack, name -> extStore.remove("$pack:$name") },
-            )
+            val interceptor =
+                StickerFallbackInterceptor(
+                    getCachedExt = { pack, name -> extStore["$pack:$name"] },
+                    putCachedExt = { pack, name, ext -> extStore["$pack:$name"] = ext },
+                    deleteCachedExt = { pack, name -> extStore.remove("$pack:$name") },
+                )
             val client = OkHttpClient.Builder().addInterceptor(interceptor).build()
             val req = Request.Builder().url(server.url("/stickers/muscle/muscle_001.webp")).build()
             client.newCall(req).execute().use { resp ->
@@ -105,22 +111,24 @@ class StickerFallbackInterceptorTest {
         val requestedPaths = mutableListOf<String>()
 
         val server = MockWebServer()
-        server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse {
-                requestedPaths += request.requestUrl?.encodedPath.orEmpty()
-                return MockResponse()
-                    .setResponseCode(200)
-                    .setHeader("Content-Type", "text/html; charset=utf-8")
-                    .setBody("<!doctype html><html>spa</html>")
+        server.dispatcher =
+            object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    requestedPaths += request.requestUrl?.encodedPath.orEmpty()
+                    return MockResponse()
+                        .setResponseCode(200)
+                        .setHeader("Content-Type", "text/html; charset=utf-8")
+                        .setBody("<!doctype html><html>spa</html>")
+                }
             }
-        }
         server.start()
         try {
-            val interceptor = StickerFallbackInterceptor(
-                getCachedExt = { pack, name -> extStore["$pack:$name"] },
-                putCachedExt = { pack, name, ext -> extStore["$pack:$name"] = ext },
-                deleteCachedExt = { pack, name -> extStore.remove("$pack:$name") },
-            )
+            val interceptor =
+                StickerFallbackInterceptor(
+                    getCachedExt = { pack, name -> extStore["$pack:$name"] },
+                    putCachedExt = { pack, name, ext -> extStore["$pack:$name"] = ext },
+                    deleteCachedExt = { pack, name -> extStore.remove("$pack:$name") },
+                )
             val client = OkHttpClient.Builder().addInterceptor(interceptor).build()
             val req = Request.Builder().url(server.url("/stickers/mu/ghost.png")).build()
             client.newCall(req).execute().use { resp ->

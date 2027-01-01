@@ -15,8 +15,7 @@ fun sha256Hex(input: String): String = sha256Hex(input.toByteArray(Charsets.UTF_
 /**
  * Computes the lowercase hexadecimal SHA-256 digest of [bytes].
  */
-fun sha256Hex(bytes: ByteArray): String =
-    MessageDigest.getInstance("SHA-256").digest(bytes).toLowerHex()
+fun sha256Hex(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).toLowerHex()
 
 /**
  * Computes the lowercase hexadecimal SHA-256 digest of [file] using a 16 KiB streaming buffer.

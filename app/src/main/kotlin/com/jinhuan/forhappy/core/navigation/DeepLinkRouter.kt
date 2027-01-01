@@ -20,17 +20,52 @@ data class SharedIncomingPayload(
  */
 sealed interface DeepLinkTarget {
     data object WallRoot : DeepLinkTarget
-    data class MemeDetail(val memeId: Long) : DeepLinkTarget
-    data class TagFeed(val tag: String) : DeepLinkTarget
-    data class AuthorFeed(val author: String) : DeepLinkTarget
+
+    data class MemeDetail(
+        val memeId: Long,
+    ) : DeepLinkTarget
+
+    data class TagFeed(
+        val tag: String,
+    ) : DeepLinkTarget
+
+    data class AuthorFeed(
+        val author: String,
+    ) : DeepLinkTarget
+
     data object SeriesIndex : DeepLinkTarget
-    data class SeriesFeed(val series: String) : DeepLinkTarget
-    data class MessagesRoot(val filter: String = "all") : DeepLinkTarget
-    data class GroupChat(val groupId: Long, val aroundMessageId: Long? = null) : DeepLinkTarget
-    data class DirectMessage(val threadOrUserId: Long, val isNewPeer: Boolean = false) : DeepLinkTarget
-    data class DiscoverSubApp(val moduleId: String, val route: String, val title: String) : DeepLinkTarget
-    data class WebModalRoute(val route: String, val title: String) : DeepLinkTarget
+
+    data class SeriesFeed(
+        val series: String,
+    ) : DeepLinkTarget
+
+    data class MessagesRoot(
+        val filter: String = "all",
+    ) : DeepLinkTarget
+
+    data class GroupChat(
+        val groupId: Long,
+        val aroundMessageId: Long? = null,
+    ) : DeepLinkTarget
+
+    data class DirectMessage(
+        val threadOrUserId: Long,
+        val isNewPeer: Boolean = false,
+    ) : DeepLinkTarget
+
+    data class DiscoverSubApp(
+        val moduleId: String,
+        val route: String,
+        val title: String,
+    ) : DeepLinkTarget
+
+    data class WebModalRoute(
+        val route: String,
+        val title: String,
+    ) : DeepLinkTarget
+
     data object Road : DeepLinkTarget
+
     data object Me : DeepLinkTarget
 }
 
@@ -172,12 +207,13 @@ object DeepLinkRouter {
             return if (normalizedPath == "/admin") {
                 DeepLinkTarget.WebModalRoute("/me?section=admin", "站务管理面板")
             } else {
-                val adminTitle = when (normalizedPath) {
-                    "/admin/ai" -> "AI 接入与模型管理"
-                    "/admin/invites" -> "全站邀请码管理"
-                    "/admin/flags" -> "站点功能开关"
-                    else -> "管理后台"
-                }
+                val adminTitle =
+                    when (normalizedPath) {
+                        "/admin/ai" -> "AI 接入与模型管理"
+                        "/admin/invites" -> "全站邀请码管理"
+                        "/admin/flags" -> "站点功能开关"
+                        else -> "管理后台"
+                    }
                 DeepLinkTarget.WebModalRoute(fullPathWithQuery(normalizedPath, uri.rawQuery), adminTitle)
             }
         }
@@ -185,16 +221,17 @@ object DeepLinkRouter {
         return DeepLinkTarget.WallRoot
     }
 
-    private fun fullPathWithQuery(normalizedPath: String, rawQuery: String?): String =
-        if (rawQuery.isNullOrBlank()) normalizedPath else "$normalizedPath?$rawQuery"
+    private fun fullPathWithQuery(
+        normalizedPath: String,
+        rawQuery: String?,
+    ): String = if (rawQuery.isNullOrBlank()) normalizedPath else "$normalizedPath?$rawQuery"
 
     private fun normalizePath(path: String): String {
         val prefixed = if (path.startsWith('/')) path else "/$path"
         return if (prefixed.length > 1) prefixed.trimEnd('/') else prefixed
     }
 
-    private fun urlDecode(raw: String): String =
-        runCatching { URLDecoder.decode(raw, StandardCharsets.UTF_8.name()) }.getOrDefault(raw)
+    private fun urlDecode(raw: String): String = runCatching { URLDecoder.decode(raw, StandardCharsets.UTF_8.name()) }.getOrDefault(raw)
 
     private fun parseQueryParams(rawQuery: String?): Map<String, String> {
         if (rawQuery.isNullOrBlank()) return emptyMap()
@@ -236,19 +273,27 @@ object DeepLinkRouter {
     fun parseShareIntent(intent: Intent?): SharedIncomingPayload? {
         if (intent == null) return null
         val singleUri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.toString()
-        val multiUris = IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
-            ?.map { it.toString() }
-            .orEmpty()
-        val clipUris = buildList {
-            val clip = intent.clipData
-            if (clip != null) {
-                for (i in 0 until clip.itemCount) {
-                    clip.getItemAt(i)?.uri?.toString()?.let { add(it) }
+        val multiUris =
+            IntentCompat
+                .getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                ?.map { it.toString() }
+                .orEmpty()
+        val clipUris =
+            buildList {
+                val clip = intent.clipData
+                if (clip != null) {
+                    for (i in 0 until clip.itemCount) {
+                        clip
+                            .getItemAt(i)
+                            ?.uri
+                            ?.toString()
+                            ?.let { add(it) }
+                    }
                 }
             }
-        }
-        val extraText = intent.getStringExtra(Intent.EXTRA_TEXT)
-            ?: intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+        val extraText =
+            intent.getStringExtra(Intent.EXTRA_TEXT)
+                ?: intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
         return extractSharePayload(
             action = intent.action,
             mimeType = intent.type,

@@ -20,7 +20,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Phase1FoundationTest {
-
     @Test
     fun deepLinkRouterParsesRoutesFiltersRetiredAndRejectsUntrustedHosts() {
         assertEquals(
@@ -183,57 +182,61 @@ class Phase1FoundationTest {
     }
 
     @Test
-    fun chatSessionControllerAggregatesGroupDmUnreadAndMentions() = runBlocking {
-        var dmList = listOf(
-            DmThread(id = 10L, peerId = 101L, peerName = "小欢", unread = 2),
-            DmThread(id = 11L, peerId = 102L, peerName = "测试", unread = 3),
-        )
-        val controller = ChatSessionController(
-            fetchGroupsFn = {
+    fun chatSessionControllerAggregatesGroupDmUnreadAndMentions() =
+        runBlocking {
+            var dmList =
                 listOf(
-                    ChatGroup(id = 1L, name = "大厅", unread = 4, atMe = 1),
-                    ChatGroup(id = 2L, name = "闲聊", unread = 1, atMe = 0),
+                    DmThread(id = 10L, peerId = 101L, peerName = "小欢", unread = 2),
+                    DmThread(id = 11L, peerId = 102L, peerName = "测试", unread = 3),
                 )
-            },
-            fetchMessagesFn = { _, _, _, _ -> ChatMessagesResponse() },
-            sendMessageFn = { _, _, _, _ -> Result.success(null) },
-            markReadFn = { _, _ -> true },
-            toggleReactionFn = { _, _ -> true },
-            editMessageFn = { _, _ -> true },
-            deleteMessageFn = { _ -> true },
-            fetchDmThreadsFn = { dmList },
-        )
+            val controller =
+                ChatSessionController(
+                    fetchGroupsFn = {
+                        listOf(
+                            ChatGroup(id = 1L, name = "大厅", unread = 4, atMe = 1),
+                            ChatGroup(id = 2L, name = "闲聊", unread = 1, atMe = 0),
+                        )
+                    },
+                    fetchMessagesFn = { _, _, _, _ -> ChatMessagesResponse() },
+                    sendMessageFn = { _, _, _, _ -> Result.success(null) },
+                    markReadFn = { _, _ -> true },
+                    toggleReactionFn = { _, _ -> true },
+                    editMessageFn = { _, _ -> true },
+                    deleteMessageFn = { _ -> true },
+                    fetchDmThreadsFn = { dmList },
+                )
 
-        controller.refreshGroups()
-        val stateAfterRefresh = controller.uiState.value
-        assertEquals(5, stateAfterRefresh.groupUnreadCount)
-        assertEquals(5, stateAfterRefresh.dmUnreadCount)
-        assertEquals(10, stateAfterRefresh.totalUnreadCount)
-        assertEquals(1, stateAfterRefresh.totalAtMeCount)
-        assertTrue(stateAfterRefresh.hasUnreadMention)
+            controller.refreshGroups()
+            val stateAfterRefresh = controller.uiState.value
+            assertEquals(5, stateAfterRefresh.groupUnreadCount)
+            assertEquals(5, stateAfterRefresh.dmUnreadCount)
+            assertEquals(10, stateAfterRefresh.totalUnreadCount)
+            assertEquals(1, stateAfterRefresh.totalAtMeCount)
+            assertTrue(stateAfterRefresh.hasUnreadMention)
 
-        // Updating DMs locally updates totalUnread immediately without losing groups or mentions
-        dmList = listOf(DmThread(id = 10L, peerId = 101L, peerName = "小欢", unread = 1))
-        controller.updateDmThreadsLocal(dmList)
-        val stateAfterLocal = controller.uiState.value
-        assertEquals(5, stateAfterLocal.groupUnreadCount)
-        assertEquals(1, stateAfterLocal.dmUnreadCount)
-        assertEquals(6, stateAfterLocal.totalUnreadCount)
-        assertTrue(stateAfterLocal.hasUnreadMention)
-    }
+            // Updating DMs locally updates totalUnread immediately without losing groups or mentions
+            dmList = listOf(DmThread(id = 10L, peerId = 101L, peerName = "小欢", unread = 1))
+            controller.updateDmThreadsLocal(dmList)
+            val stateAfterLocal = controller.uiState.value
+            assertEquals(5, stateAfterLocal.groupUnreadCount)
+            assertEquals(1, stateAfterLocal.dmUnreadCount)
+            assertEquals(6, stateAfterLocal.totalUnreadCount)
+            assertTrue(stateAfterLocal.hasUnreadMention)
+        }
 
     @Test
     fun privacyStealthConfigPersistsBossReturnAndCovertExitFields() {
-        val cfg = PrivacyStealthConfig(
-            disguiseMode = AppDisguiseMode.FEISHU,
-            isBossPersisted = true,
-            bossReturnDisguise = AppDisguiseMode.LINUX_DO,
-            keepBlurAfterBossExit = false,
-            bossExitLongPressTitle = true,
-            bossExitTapCollabFive = true,
-            stealthHapticFeedback = false,
-            feishuMemberAliasEnabled = false,
-        )
+        val cfg =
+            PrivacyStealthConfig(
+                disguiseMode = AppDisguiseMode.FEISHU,
+                isBossPersisted = true,
+                bossReturnDisguise = AppDisguiseMode.LINUX_DO,
+                keepBlurAfterBossExit = false,
+                bossExitLongPressTitle = true,
+                bossExitTapCollabFive = true,
+                stealthHapticFeedback = false,
+                feishuMemberAliasEnabled = false,
+            )
         val json = ForHappyJson.encodeToString(PrivacyStealthConfig.serializer(), cfg)
         val decoded = ForHappyJson.decodeFromString(PrivacyStealthConfig.serializer(), json)
         assertEquals(cfg, decoded)

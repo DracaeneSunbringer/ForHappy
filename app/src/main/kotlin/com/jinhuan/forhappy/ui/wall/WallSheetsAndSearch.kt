@@ -1,7 +1,5 @@
 package com.jinhuan.forhappy.ui.wall
 
-import androidx.compose.ui.semantics.Role
-
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -97,6 +95,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -149,13 +148,13 @@ internal fun WallSheetPill(
     Surface(
         color = if (selected) palette.primaryContainer else palette.surface2,
         shape = RoundedCornerShape(999.dp),
-        modifier = Modifier
-            .border(
-                width = 1.dp,
-                color = if (selected) palette.primary else palette.line,
-                shape = RoundedCornerShape(999.dp),
-            )
-            .clickable(role = Role.Button) { onClick() },
+        modifier =
+            Modifier
+                .border(
+                    width = 1.dp,
+                    color = if (selected) palette.primary else palette.line,
+                    shape = RoundedCornerShape(999.dp),
+                ).clickable(role = Role.Button) { onClick() },
     ) {
         Text(
             text = label,
@@ -208,16 +207,17 @@ fun WallBrowseSettingsSheet(
         if (draft.unseenOnly) {
             seenTracker?.flushNow()
         }
-        val daysResp = api.fetchDays(
-            limitDays = 45,
-            sort = draft.sort,
-            unseenOnly = draft.unseenOnly,
-            textFilter = draft.textFilter,
-            nsfwModeParam = draft.nsfwQueryValue(),
-            tag = draft.tags.takeIf { it.isNotEmpty() }?.joinToString(","),
-            author = draft.author.takeIf { it.isNotBlank() },
-            search = draft.searchQuery.takeIf { it.isNotBlank() },
-        )
+        val daysResp =
+            api.fetchDays(
+                limitDays = 45,
+                sort = draft.sort,
+                unseenOnly = draft.unseenOnly,
+                textFilter = draft.textFilter,
+                nsfwModeParam = draft.nsfwQueryValue(),
+                tag = draft.tags.takeIf { it.isNotEmpty() }?.joinToString(","),
+                author = draft.author.takeIf { it.isNotBlank() },
+                search = draft.searchQuery.takeIf { it.isNotBlank() },
+            )
         previewCount = daysResp.days.sumOf { it.totalCount }
     }
 
@@ -228,15 +228,17 @@ fun WallBrowseSettingsSheet(
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.86f)
-                .navigationBarsPadding(),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.86f)
+                    .navigationBarsPadding(),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -256,10 +258,11 @@ fun WallBrowseSettingsSheet(
             )
 
             LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
                 contentPadding = PaddingValues(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -407,23 +410,23 @@ fun WallBrowseSettingsSheet(
                                     Surface(
                                         color = palette.surface2,
                                         shape = RoundedCornerShape(10.dp),
-                                        modifier = Modifier
-                                            .width(124.dp)
-                                            .then(
-                                                if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
-                                                    Modifier
-                                                } else {
-                                                    Modifier.border(
-                                                        1.dp,
-                                                        if (palette.isModernUi) palette.cardBorder else palette.line,
-                                                        RoundedCornerShape(10.dp),
-                                                    )
+                                        modifier =
+                                            Modifier
+                                                .width(124.dp)
+                                                .then(
+                                                    if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
+                                                        Modifier
+                                                    } else {
+                                                        Modifier.border(
+                                                            1.dp,
+                                                            if (palette.isModernUi) palette.cardBorder else palette.line,
+                                                            RoundedCornerShape(10.dp),
+                                                        )
+                                                    },
+                                                ).clickable(role = Role.Button) {
+                                                    onJumpAnchor(anchor)
+                                                    onDismiss()
                                                 },
-                                            )
-                                            .clickable(role = Role.Button) {
-                                                onJumpAnchor(anchor)
-                                                onDismiss()
-                                            },
                                     ) {
                                         Column(
                                             modifier = Modifier.padding(8.dp),
@@ -460,35 +463,40 @@ fun WallBrowseSettingsSheet(
                 }
 
                 item {
-                    val chosenAuthors = remember(draft.author) {
-                        draft.author.split(',', ' ', '，').filter { it.isNotBlank() }.size
-                    }
+                    val chosenAuthors =
+                        remember(draft.author) {
+                            draft.author
+                                .split(',', ' ', '，')
+                                .filter { it.isNotBlank() }
+                                .size
+                        }
                     val chosenTotal = draft.tags.size + chosenAuthors + if (draft.series.isNotBlank()) 1 else 0
                     Surface(
                         color = palette.surface2,
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(
-                                if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
-                                    Modifier
-                                } else {
-                                    Modifier.border(
-                                        1.dp,
-                                        if (palette.isModernUi) palette.cardBorder else palette.line,
-                                        RoundedCornerShape(12.dp),
-                                    )
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .then(
+                                    if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
+                                        Modifier
+                                    } else {
+                                        Modifier.border(
+                                            1.dp,
+                                            if (palette.isModernUi) palette.cardBorder else palette.line,
+                                            RoundedCornerShape(12.dp),
+                                        )
+                                    },
+                                ).clickable(role = Role.Button) {
+                                    onDismiss()
+                                    onOpenAuthorTagFilter()
                                 },
-                            )
-                            .clickable(role = Role.Button) {
-                                onDismiss()
-                                onOpenAuthorTagFilter()
-                            },
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -509,15 +517,17 @@ fun WallBrowseSettingsSheet(
             Surface(color = palette.surface) {
                 Button(
                     onClick = { onApply(draft) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = palette.primary,
-                        contentColor = palette.onPrimary,
-                    ),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = palette.primary,
+                            contentColor = palette.onPrimary,
+                        ),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                        .height(46.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .height(46.dp),
                 ) {
                     val countText = previewCount?.let { "（显示 $it 帖）" }.orEmpty()
                     Text("应用$countText", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -538,16 +548,16 @@ fun WallBrowseSettingsSheet(
                 ) {
                     items(anchors, key = { "mgr_${it.id}" }) { anchor ->
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(palette.surface2)
-                                .clickable(role = Role.Button) {
-                                    showManageAnchors = false
-                                    onJumpAnchor(anchor)
-                                    onDismiss()
-                                }
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(palette.surface2)
+                                    .clickable(role = Role.Button) {
+                                        showManageAnchors = false
+                                        onJumpAnchor(anchor)
+                                        onDismiss()
+                                    }.padding(horizontal = 10.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -594,17 +604,22 @@ fun WallDayJumpSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val dayMap = remember(days) { days.associateBy { it.day } }
 
-    val availableMonths = remember(days) {
-        val parsed = days.mapNotNull { entry ->
-            runCatching { LocalDate.parse(entry.day) }.getOrNull()?.let { YearMonth.from(it) }
-        }.distinct().sorted()
-        parsed.ifEmpty { listOf(YearMonth.now()) }
-    }
+    val availableMonths =
+        remember(days) {
+            val parsed =
+                days
+                    .mapNotNull { entry ->
+                        runCatching { LocalDate.parse(entry.day) }.getOrNull()?.let { YearMonth.from(it) }
+                    }.distinct()
+                    .sorted()
+            parsed.ifEmpty { listOf(YearMonth.now()) }
+        }
 
     var monthIdx by remember(availableMonths, currentFromDay) {
-        val targetMonth = currentFromDay?.let {
-            runCatching { YearMonth.from(LocalDate.parse(it)) }.getOrNull()
-        }
+        val targetMonth =
+            currentFromDay?.let {
+                runCatching { YearMonth.from(LocalDate.parse(it)) }.getOrNull()
+            }
         mutableIntStateOf(
             targetMonth?.let { availableMonths.indexOf(it).takeIf { idx -> idx >= 0 } }
                 ?: availableMonths.lastIndex,
@@ -626,10 +641,11 @@ fun WallDayJumpSheet(
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
@@ -680,11 +696,13 @@ fun WallDayJumpSheet(
                 }
             }
 
-            val cells = remember(activeMonth) {
-                List(leadingBlanks) { null } + (1..totalDaysInMonth).map { dayNum ->
-                    activeMonth.atDay(dayNum)
+            val cells =
+                remember(activeMonth) {
+                    List(leadingBlanks) { null } +
+                        (1..totalDaysInMonth).map { dayNum ->
+                            activeMonth.atDay(dayNum)
+                        }
                 }
-            }
             val rows = cells.chunked(7)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 rows.forEach { week ->
@@ -699,44 +717,45 @@ fun WallDayJumpSheet(
                                 val isSel = selectedDay == iso
                                 val enabled = entry != null
                                 Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(
-                                            when {
-                                                isSel -> palette.primaryContainer
-                                                enabled -> palette.surface2
-                                                else -> palette.bg
-                                            },
-                                        )
-                                        .border(
-                                            width = if (isSel) 1.dp else 0.dp,
-                                            color = if (isSel) palette.primary else palette.bg,
-                                            shape = RoundedCornerShape(10.dp),
-                                        )
-                                        .clickable(enabled = enabled, role = Role.Button) { selectedDay = iso }
-                                        .padding(vertical = 6.dp),
+                                    modifier =
+                                        Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(
+                                                when {
+                                                    isSel -> palette.primaryContainer
+                                                    enabled -> palette.surface2
+                                                    else -> palette.bg
+                                                },
+                                            ).border(
+                                                width = if (isSel) 1.dp else 0.dp,
+                                                color = if (isSel) palette.primary else palette.bg,
+                                                shape = RoundedCornerShape(10.dp),
+                                            ).clickable(enabled = enabled, role = Role.Button) { selectedDay = iso }
+                                            .padding(vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Text(
                                         text = "${date.dayOfMonth}",
-                                        color = when {
-                                            isSel -> palette.primary
-                                            enabled -> palette.text
-                                            else -> palette.textDisabled
-                                        },
+                                        color =
+                                            when {
+                                                isSel -> palette.primary
+                                                enabled -> palette.text
+                                                else -> palette.textDisabled
+                                            },
                                         fontSize = 13.sp,
                                         fontWeight = if (isSel || enabled) FontWeight.SemiBold else FontWeight.Normal,
                                         style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
                                     )
                                     Spacer(Modifier.height(2.dp))
                                     Box(
-                                        modifier = Modifier
-                                            .size(5.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if ((entry?.unseen ?: 0) > 0) palette.primary else palette.bg.copy(alpha = 0f),
-                                            ),
+                                        modifier =
+                                            Modifier
+                                                .size(5.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if ((entry?.unseen ?: 0) > 0) palette.primary else palette.bg.copy(alpha = 0f),
+                                                ),
                                     )
                                 }
                             }
@@ -747,11 +766,12 @@ fun WallDayJumpSheet(
 
             val selInfo = selectedDay?.let { dayMap[it] }
             Text(
-                text = if (selInfo != null) {
-                    "选中：${selInfo.day} · ${selInfo.totalCount} 帖" + if (selInfo.unseen > 0) " · 未看 ${selInfo.unseen}" else ""
-                } else {
-                    "请选择有更新的日期"
-                },
+                text =
+                    if (selInfo != null) {
+                        "选中：${selInfo.day} · ${selInfo.totalCount} 帖" + if (selInfo.unseen > 0) " · 未看 ${selInfo.unseen}" else ""
+                    } else {
+                        "请选择有更新的日期"
+                    },
                 color = palette.muted,
                 fontSize = 12.sp,
                 style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
@@ -767,9 +787,10 @@ fun WallDayJumpSheet(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.onPrimary),
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(46.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(46.dp),
             ) {
                 Text("跳到这一天", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
@@ -804,7 +825,10 @@ fun WallSearchScreen(
     var selectedTags by remember { mutableStateOf(currentFilter.tags) }
     var selectedAuthors by remember {
         mutableStateOf(
-            currentFilter.author.split(',', ' ', '，').filter { it.isNotBlank() }.toSet(),
+            currentFilter.author
+                .split(',', ' ', '，')
+                .filter { it.isNotBlank() }
+                .toSet(),
         )
     }
 
@@ -817,9 +841,10 @@ fun WallSearchScreen(
     LaunchedEffect(Unit) {
         val rawRecent = api.getPref("ui.wall_recent_searches")
         if (!rawRecent.isNullOrBlank()) {
-            recentSearches = runCatching {
-                ForHappyJson.decodeFromString(ListSerializer(String.serializer()), rawRecent)
-            }.getOrDefault(emptyList())
+            recentSearches =
+                runCatching {
+                    ForHappyJson.decodeFromString(ListSerializer(String.serializer()), rawRecent)
+                }.getOrDefault(emptyList())
         }
         delay(80L)
         runCatching { focusRequester.requestFocus() }
@@ -849,21 +874,23 @@ fun WallSearchScreen(
                 } else {
                     delay(260L)
                     loadingPosts = true
-                    postResults = api.fetchMemes(
-                        limit = 30,
-                        query = clean,
-                        nsfwModeParam = currentFilter.nsfwQueryValue(),
-                    )
+                    postResults =
+                        api.fetchMemes(
+                            limit = 30,
+                            query = clean,
+                            nsfwModeParam = currentFilter.nsfwQueryValue(),
+                        )
                     loadingPosts = false
                 }
             }
             "authors" -> {
                 delay(200L)
                 loadingAuthors = true
-                authorResults = api.fetchAuthors(
-                    query = clean,
-                    nsfwModeParam = currentFilter.nsfwQueryValue(),
-                )
+                authorResults =
+                    api.fetchAuthors(
+                        query = clean,
+                        nsfwModeParam = currentFilter.nsfwQueryValue(),
+                    )
                 loadingAuthors = false
             }
         }
@@ -876,388 +903,404 @@ fun WallSearchScreen(
         ConfigureFullscreenDialogWindow(darkStatusIcons = !palette.isDark)
         DialogBackOwnerScope {
             BackHandler(onBack = onDismiss)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.bg)
-                .navigationBarsPadding(),
-        ) {
-            Surface(color = palette.surface) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
-                    }
-                    Surface(
-                        color = palette.surface2,
-                        shape = RoundedCornerShape(999.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(40.dp)
-                            .then(
-                                if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
-                                    Modifier
-                                } else {
-                                    Modifier.border(
-                                        1.dp,
-                                        if (palette.isModernUi) palette.cardBorder else palette.line,
-                                        RoundedCornerShape(999.dp),
-                                    )
-                                },
-                            ),
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg)
+                        .navigationBarsPadding(),
+            ) {
+                Surface(color = palette.surface) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
+                        }
+                        Surface(
+                            color = palette.surface2,
+                            shape = RoundedCornerShape(999.dp),
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .height(40.dp)
+                                    .then(
+                                        if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
+                                            Modifier
+                                        } else {
+                                            Modifier.border(
+                                                1.dp,
+                                                if (palette.isModernUi) palette.cardBorder else palette.line,
+                                                RoundedCornerShape(999.dp),
+                                            )
+                                        },
+                                    ),
                         ) {
-                            Icon(Icons.Rounded.Search, contentDescription = null, tint = palette.muted, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        var searchFocused by remember { mutableStateOf(false) }
-                        val searchStyle = forHappyInputTextStyle(
-                            color = palette.text,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                        )
-                        BasicTextField(
-                            value = query,
-                            onValueChange = { query = it },
-                            singleLine = true,
-                            textStyle = searchStyle,
-                            cursorBrush = SolidColor(palette.primary),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(
-                                onSearch = {
-                                    keyboardController?.hide()
-                                    saveRecentSearch(query)
-                                    if (activeSegment == "posts" && query.isNotBlank()) {
-                                        onApplyFilter(currentFilter.copy(searchQuery = query.trim()))
-                                        onDismiss()
-                                    }
-                                },
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .focusRequester(focusRequester)
-                                .onFocusChanged { searchFocused = it.isFocused },
-                            decorationBox = { innerTextField ->
-                                ForHappyCaretAlignedBox(
-                                    isEmpty = query.isEmpty(),
-                                    isFocused = searchFocused,
-                                    placeholder = "搜索帖子、标签、发图人",
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(Icons.Rounded.Search, contentDescription = null, tint = palette.muted, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                var searchFocused by remember { mutableStateOf(false) }
+                                val searchStyle =
+                                    forHappyInputTextStyle(
+                                        color = palette.text,
+                                        fontSize = 14.sp,
+                                        lineHeight = 20.sp,
+                                    )
+                                BasicTextField(
+                                    value = query,
+                                    onValueChange = { query = it },
+                                    singleLine = true,
                                     textStyle = searchStyle,
-                                    placeholderColor = palette.muted,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    innerTextField = innerTextField,
+                                    cursorBrush = SolidColor(palette.primary),
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                    keyboardActions =
+                                        KeyboardActions(
+                                            onSearch = {
+                                                keyboardController?.hide()
+                                                saveRecentSearch(query)
+                                                if (activeSegment == "posts" && query.isNotBlank()) {
+                                                    onApplyFilter(currentFilter.copy(searchQuery = query.trim()))
+                                                    onDismiss()
+                                                }
+                                            },
+                                        ),
+                                    modifier =
+                                        Modifier
+                                            .weight(1f)
+                                            .focusRequester(focusRequester)
+                                            .onFocusChanged { searchFocused = it.isFocused },
+                                    decorationBox = { innerTextField ->
+                                        ForHappyCaretAlignedBox(
+                                            isEmpty = query.isEmpty(),
+                                            isFocused = searchFocused,
+                                            placeholder = "搜索帖子、标签、发图人",
+                                            textStyle = searchStyle,
+                                            placeholderColor = palette.muted,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            innerTextField = innerTextField,
+                                        )
+                                    },
                                 )
-                            },
-                        )
-                        if (query.isNotEmpty()) {
-                            IconButton(onClick = { query = "" }, modifier = Modifier.size(28.dp)) {
-                                Icon(Icons.Rounded.Close, contentDescription = "清空", tint = palette.muted, modifier = Modifier.size(16.dp))
+                                if (query.isNotEmpty()) {
+                                    IconButton(onClick = { query = "" }, modifier = Modifier.size(28.dp)) {
+                                        Icon(Icons.Rounded.Close, contentDescription = "清空", tint = palette.muted, modifier = Modifier.size(16.dp))
+                                    }
+                                }
                             }
                         }
                     }
                 }
-                }
-            }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(palette.surface)
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                listOf("posts" to "帖子", "tags" to "标签", "authors" to "发图人").forEach { (key, label) ->
-                    WallSheetPill(label = label, selected = activeSegment == key) {
-                        activeSegment = key
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(palette.surface)
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf("posts" to "帖子", "tags" to "标签", "authors" to "发图人").forEach { (key, label) ->
+                        WallSheetPill(label = label, selected = activeSegment == key) {
+                            activeSegment = key
+                        }
                     }
                 }
-            }
-            HorizontalDivider(
-                color = if (palette.isModernUi) palette.glassBorder else palette.line,
-                thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
-            )
+                HorizontalDivider(
+                    color = if (palette.isModernUi) palette.glassBorder else palette.line,
+                    thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
+                )
 
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                when (activeSegment) {
-                    "posts" -> {
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            if (query.isBlank()) {
-                                if (recentSearches.isNotEmpty()) {
-                                    item {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Text("最近搜索", color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                            Text(
-                                                text = "清空",
-                                                color = palette.primary,
-                                                fontSize = 12.sp,
-                                                modifier = Modifier.clickable(role = Role.Button) {
-                                                    recentSearches = emptyList()
-                                                    scope.launch { api.putPref("ui.wall_recent_searches", "[]") }
-                                                },
-                                            )
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    when (activeSegment) {
+                        "posts" -> {
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                if (query.isBlank()) {
+                                    if (recentSearches.isNotEmpty()) {
+                                        item {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Text("最近搜索", color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                                Text(
+                                                    text = "清空",
+                                                    color = palette.primary,
+                                                    fontSize = 12.sp,
+                                                    modifier =
+                                                        Modifier.clickable(role = Role.Button) {
+                                                            recentSearches = emptyList()
+                                                            scope.launch { api.putPref("ui.wall_recent_searches", "[]") }
+                                                        },
+                                                )
+                                            }
+                                            Spacer(Modifier.height(8.dp))
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                recentSearches.forEach { term ->
+                                                    WallSheetPill(label = term, selected = false) { query = term }
+                                                }
+                                            }
                                         }
+                                    }
+                                    item {
+                                        Text("热门标签", color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                         Spacer(Modifier.height(8.dp))
                                         FlowRow(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             verticalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            recentSearches.forEach { term ->
-                                                WallSheetPill(label = term, selected = false) { query = term }
+                                            popularTags.take(20).forEach { tag ->
+                                                WallSheetPill(label = "#${tag.tag}", selected = selectedTags.contains(tag.tag)) {
+                                                    onApplyFilter(currentFilter.copy(tags = setOf(tag.tag)))
+                                                    onDismiss()
+                                                }
                                             }
                                         }
                                     }
-                                }
-                                item {
-                                    Text("热门标签", color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                    Spacer(Modifier.height(8.dp))
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        popularTags.take(20).forEach { tag ->
-                                            WallSheetPill(label = "#${tag.tag}", selected = selectedTags.contains(tag.tag)) {
-                                                onApplyFilter(currentFilter.copy(tags = setOf(tag.tag)))
-                                                onDismiss()
-                                            }
+                                } else if (loadingPosts) {
+                                    item {
+                                        Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                                            CircularProgressIndicator(color = palette.primary)
                                         }
                                     }
-                                }
-                            } else if (loadingPosts) {
-                                item {
-                                    Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                                        CircularProgressIndicator(color = palette.primary)
+                                } else if (postResults.isEmpty()) {
+                                    item {
+                                        Text("没有找到与“$query”相关的帖子", color = palette.muted, fontSize = 13.sp)
                                     }
-                                }
-                            } else if (postResults.isEmpty()) {
-                                item {
-                                    Text("没有找到与“$query”相关的帖子", color = palette.muted, fontSize = 13.sp)
-                                }
-                            } else {
-                                item {
-                                    OutlinedButton(
-                                        onClick = {
-                                            saveRecentSearch(query)
-                                            onApplyFilter(currentFilter.copy(searchQuery = query.trim()))
-                                            onDismiss()
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Text("在图廊查看全部“${query.trim()}”结果")
-                                    }
-                                }
-                                items(postResults, key = { it.id }) { m ->
-                                    val thumbUrl = remember(m.id) { MediaUrlRewriter.rewriteMediaUrl(m.primaryImageUrl) }
-                                    val masked = currentFilter.shouldBlurMeme(m, blurAllEnabled)
-                                    Surface(
-                                        color = palette.surface,
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .border(1.dp, palette.line, RoundedCornerShape(12.dp))
-                                            .clickable(role = Role.Button) {
+                                } else {
+                                    item {
+                                        OutlinedButton(
+                                            onClick = {
                                                 saveRecentSearch(query)
-                                                onOpenMeme(m.id)
+                                                onApplyFilter(currentFilter.copy(searchQuery = query.trim()))
+                                                onDismiss()
                                             },
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(10.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.fillMaxWidth(),
                                         ) {
-                                            if (thumbUrl.isNotBlank()) {
-                                                AsyncImage(
-                                                    model = thumbUrl,
-                                                    imageLoader = api.imageLoader,
-                                                    contentDescription = m.safeLabel,
-                                                    contentScale = ContentScale.Crop,
-                                                    modifier = Modifier
-                                                        .size(56.dp)
-                                                        .clip(RoundedCornerShape(8.dp))
-                                                        .background(palette.surface2)
-                                                        .let { mod -> if (masked) mod.blur(18.dp) else mod },
-                                                )
-                                            }
-                                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                Text(m.safeLabel, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                                Text("@${m.authorDisplay}", color = palette.muted, fontSize = 12.sp)
+                                            Text("在图廊查看全部“${query.trim()}”结果")
+                                        }
+                                    }
+                                    items(postResults, key = { it.id }) { m ->
+                                        val thumbUrl = remember(m.id) { MediaUrlRewriter.rewriteMediaUrl(m.primaryImageUrl) }
+                                        val masked = currentFilter.shouldBlurMeme(m, blurAllEnabled)
+                                        Surface(
+                                            color = palette.surface,
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .border(1.dp, palette.line, RoundedCornerShape(12.dp))
+                                                    .clickable(role = Role.Button) {
+                                                        saveRecentSearch(query)
+                                                        onOpenMeme(m.id)
+                                                    },
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(10.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                if (thumbUrl.isNotBlank()) {
+                                                    AsyncImage(
+                                                        model = thumbUrl,
+                                                        imageLoader = api.imageLoader,
+                                                        contentDescription = m.safeLabel,
+                                                        contentScale = ContentScale.Crop,
+                                                        modifier =
+                                                            Modifier
+                                                                .size(56.dp)
+                                                                .clip(RoundedCornerShape(8.dp))
+                                                                .background(palette.surface2)
+                                                                .let { mod -> if (masked) mod.blur(18.dp) else mod },
+                                                    )
+                                                }
+                                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Text(m.safeLabel, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                    Text("@${m.authorDisplay}", color = palette.muted, fontSize = 12.sp)
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    "tags" -> {
-                        val needle = query.trim().removePrefix("#").lowercase()
-                        val shownTags = remember(popularTags, needle, selectedTags) {
-                            val base = (selectedTags.map { TagStatItem(tag = it) } + popularTags)
-                                .distinctBy { it.tag }
-                            if (needle.isBlank()) base else base.filter { it.tag.lowercase().contains(needle) }
-                        }
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            item {
-                                Surface(
-                                    color = palette.primaryContainer,
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable(role = Role.Button) { showSeriesDialog = true },
-                                ) {
+                        "tags" -> {
+                            val needle = query.trim().removePrefix("#").lowercase()
+                            val shownTags =
+                                remember(popularTags, needle, selectedTags) {
+                                    val base =
+                                        (selectedTags.map { TagStatItem(tag = it) } + popularTags)
+                                            .distinctBy { it.tag }
+                                    if (needle.isBlank()) base else base.filter { it.tag.lowercase().contains(needle) }
+                                }
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                item {
+                                    Surface(
+                                        color = palette.primaryContainer,
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .clickable(role = Role.Button) { showSeriesDialog = true },
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Icon(Icons.Rounded.CollectionsBookmark, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
+                                                Text("专题图集", color = palette.primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                            }
+                                            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = palette.primary)
+                                        }
+                                    }
+                                }
+                                items(shownTags, key = { it.tag }) { tag ->
+                                    val checked = selectedTags.contains(tag.tag)
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(palette.surface)
+                                                .clickable(role = Role.Button) {
+                                                    selectedTags = if (checked) selectedTags - tag.tag else selectedTags + tag.tag
+                                                }.padding(horizontal = 12.dp, vertical = 8.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Icon(Icons.Rounded.CollectionsBookmark, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
-                                            Text("专题图集", color = palette.primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                        }
-                                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = palette.primary)
-                                    }
-                                }
-                            }
-                            items(shownTags, key = { it.tag }) { tag ->
-                                val checked = selectedTags.contains(tag.tag)
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(palette.surface)
-                                        .clickable(role = Role.Button) {
-                                            selectedTags = if (checked) selectedTags - tag.tag else selectedTags + tag.tag
-                                        }
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Icon(
-                                            imageVector = if (checked) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank,
-                                            contentDescription = null,
-                                            tint = if (checked) palette.primary else palette.muted,
-                                        )
-                                        Text("#${tag.tag}", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                    }
-                                    if (tag.totalCount > 0) {
-                                        Text("${tag.totalCount}", color = palette.muted, fontSize = 12.sp, style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE))
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    "authors" -> {
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            if (loadingAuthors) {
-                                item {
-                                    Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                                        CircularProgressIndicator(color = palette.primary)
-                                    }
-                                }
-                            } else {
-                                items(authorResults, key = { it.username }) { author ->
-                                    val checked = selectedAuthors.any { it.equals(author.username, ignoreCase = true) }
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(palette.surface)
-                                            .clickable(role = Role.Button) {
-                                                selectedAuthors = if (checked) {
-                                                    selectedAuthors.filterNot { it.equals(author.username, ignoreCase = true) }.toSet()
-                                                } else {
-                                                    selectedAuthors + author.username
-                                                }
-                                            }
-                                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                             Icon(
                                                 imageVector = if (checked) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank,
                                                 contentDescription = null,
                                                 tint = if (checked) palette.primary else palette.muted,
                                             )
-                                            ForHappyAvatar(
-                                                username = author.displayName,
-                                                avatarUrl = author.avatar,
-                                                imageLoader = api.imageLoader,
-                                                size = 32.dp,
-                                            )
-                                            Column {
-                                                Text(author.displayName, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                                Text("@${author.username}", color = palette.muted, fontSize = 11.sp)
-                                            }
+                                            Text("#${tag.tag}", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                         }
-                                        Text("${author.posts} 帖", color = palette.muted, fontSize = 12.sp, style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE))
+                                        if (tag.totalCount > 0) {
+                                            Text("${tag.totalCount}", color = palette.muted, fontSize = 12.sp, style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        "authors" -> {
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                if (loadingAuthors) {
+                                    item {
+                                        Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                                            CircularProgressIndicator(color = palette.primary)
+                                        }
+                                    }
+                                } else {
+                                    items(authorResults, key = { it.username }) { author ->
+                                        val checked = selectedAuthors.any { it.equals(author.username, ignoreCase = true) }
+                                        Row(
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .background(palette.surface)
+                                                    .clickable(role = Role.Button) {
+                                                        selectedAuthors =
+                                                            if (checked) {
+                                                                selectedAuthors.filterNot { it.equals(author.username, ignoreCase = true) }.toSet()
+                                                            } else {
+                                                                selectedAuthors + author.username
+                                                            }
+                                                    }.padding(horizontal = 12.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                Icon(
+                                                    imageVector = if (checked) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank,
+                                                    contentDescription = null,
+                                                    tint = if (checked) palette.primary else palette.muted,
+                                                )
+                                                ForHappyAvatar(
+                                                    username = author.displayName,
+                                                    avatarUrl = author.avatar,
+                                                    imageLoader = api.imageLoader,
+                                                    size = 32.dp,
+                                                )
+                                                Column {
+                                                    Text(author.displayName, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                                    Text("@${author.username}", color = palette.muted, fontSize = 11.sp)
+                                                }
+                                            }
+                                            Text("${author.posts} 帖", color = palette.muted, fontSize = 12.sp, style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE))
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            if (activeSegment == "tags" || activeSegment == "authors") {
-                val totalSelected = selectedTags.size + selectedAuthors.size
-                Surface(color = palette.surface) {
-                    Button(
-                        onClick = {
-                            onApplyFilter(
-                                currentFilter.copy(
-                                    tags = selectedTags,
-                                    author = selectedAuthors.joinToString(","),
-                                ),
+                if (activeSegment == "tags" || activeSegment == "authors") {
+                    val totalSelected = selectedTags.size + selectedAuthors.size
+                    Surface(color = palette.surface) {
+                        Button(
+                            onClick = {
+                                onApplyFilter(
+                                    currentFilter.copy(
+                                        tags = selectedTags,
+                                        author = selectedAuthors.joinToString(","),
+                                    ),
+                                )
+                                onDismiss()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.onPrimary),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                                    .height(46.dp),
+                        ) {
+                            Text(
+                                text = if (totalSelected > 0) "用已选 $totalSelected 项筛选图廊" else "应用筛选（显示全部）",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
                             )
-                            onDismiss()
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.onPrimary),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
-                            .height(46.dp),
-                    ) {
-                        Text(
-                            text = if (totalSelected > 0) "用已选 $totalSelected 项筛选图廊" else "应用筛选（显示全部）",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                        }
                     }
                 }
             }
-        }
         }
     }
 
@@ -1298,21 +1341,23 @@ fun SeriesIndexDialog(
         if (currentFilter.unseenOnly) {
             seenTracker?.flushNow()
         }
-        seriesList = api.fetchSeriesList(
-            nsfwModeParam = currentFilter.nsfwQueryValue(),
-            unseenOnly = currentFilter.unseenOnly,
-        )
+        seriesList =
+            api.fetchSeriesList(
+                nsfwModeParam = currentFilter.nsfwQueryValue(),
+                unseenOnly = currentFilter.unseenOnly,
+            )
         loading = false
     }
 
-    val sortedSeries = remember(seriesList, sortKey) {
-        when (sortKey) {
-            "first" -> seriesList.sortedBy { it.firstAt }
-            "n" -> seriesList.sortedByDescending { it.n }
-            "likes" -> seriesList.sortedByDescending { it.likes }
-            else -> seriesList.sortedByDescending { it.lastAt }
+    val sortedSeries =
+        remember(seriesList, sortKey) {
+            when (sortKey) {
+                "first" -> seriesList.sortedBy { it.firstAt }
+                "n" -> seriesList.sortedByDescending { it.n }
+                "likes" -> seriesList.sortedByDescending { it.likes }
+                else -> seriesList.sortedByDescending { it.lastAt }
+            }
         }
-    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -1321,105 +1366,110 @@ fun SeriesIndexDialog(
         ConfigureFullscreenDialogWindow(darkStatusIcons = !palette.isDark)
         DialogBackOwnerScope {
             BackHandler(onBack = onDismiss)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.bg)
-                .navigationBarsPadding(),
-        ) {
-            Surface(color = palette.surface) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
-                    }
-                    Text("专题图集", color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(palette.surface)
-                    .padding(bottom = 8.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg)
+                        .navigationBarsPadding(),
             ) {
-                items(
-                    listOf("last" to "最近更新", "first" to "最早一期", "n" to "图最多", "likes" to "最受欢迎"),
-                ) { (k, label) ->
-                    WallSheetPill(label = label, selected = sortKey == k) { sortKey = k }
-                }
-            }
-            HorizontalDivider(
-                color = if (palette.isModernUi) palette.glassBorder else palette.line,
-                thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
-            )
-
-            if (loading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = palette.primary)
-                }
-            } else if (sortedSeries.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("暂无可用专题图集（可能需先登录）", color = palette.muted, fontSize = 14.sp)
-                }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    contentPadding = PaddingValues(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(sortedSeries, key = { it.name }) { s ->
-                        Surface(
-                            color = palette.surface,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
+                Surface(color = palette.surface) {
+                    Row(
+                        modifier =
+                            Modifier
                                 .fillMaxWidth()
-                                .border(1.dp, palette.line, RoundedCornerShape(12.dp))
-                                .clickable(role = Role.Button) { onSelectSeries(s.name) },
-                        ) {
-                            Column {
-                                val cover = s.covers.firstOrNull()
-                                val coverUrl = remember(cover) { MediaUrlRewriter.rewriteMediaUrl(cover?.src) }
-                                val blurCover = blurAllEnabled || (cover?.spoiler == true && currentFilter.nsfwMode != "show")
-                                if (coverUrl.isNotBlank()) {
-                                    AsyncImage(
-                                        model = coverUrl,
-                                        imageLoader = api.imageLoader,
-                                        contentDescription = s.name,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .aspectRatio(1.25f)
-                                            .background(palette.surface2)
-                                            .let { if (blurCover) it.blur(20.dp) else it },
-                                    )
-                                }
-                                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(s.name, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    s.desc?.takeIf { it.isNotBlank() }?.let { d ->
-                                        Text(d, color = palette.muted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                .statusBarsPadding()
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
+                        }
+                        Text("专题图集", color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                LazyRow(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(palette.surface)
+                            .padding(bottom = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(
+                        listOf("last" to "最近更新", "first" to "最早一期", "n" to "图最多", "likes" to "最受欢迎"),
+                    ) { (k, label) ->
+                        WallSheetPill(label = label, selected = sortKey == k) { sortKey = k }
+                    }
+                }
+                HorizontalDivider(
+                    color = if (palette.isModernUi) palette.glassBorder else palette.line,
+                    thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
+                )
+
+                if (loading) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = palette.primary)
+                    }
+                } else if (sortedSeries.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("暂无可用专题图集（可能需先登录）", color = palette.muted, fontSize = 14.sp)
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        contentPadding = PaddingValues(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        items(sortedSeries, key = { it.name }) { s ->
+                            Surface(
+                                color = palette.surface,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, palette.line, RoundedCornerShape(12.dp))
+                                        .clickable(role = Role.Button) { onSelectSeries(s.name) },
+                            ) {
+                                Column {
+                                    val cover = s.covers.firstOrNull()
+                                    val coverUrl = remember(cover) { MediaUrlRewriter.rewriteMediaUrl(cover?.src) }
+                                    val blurCover = blurAllEnabled || (cover?.spoiler == true && currentFilter.nsfwMode != "show")
+                                    if (coverUrl.isNotBlank()) {
+                                        AsyncImage(
+                                            model = coverUrl,
+                                            imageLoader = api.imageLoader,
+                                            contentDescription = s.name,
+                                            contentScale = ContentScale.Crop,
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .aspectRatio(1.25f)
+                                                    .background(palette.surface2)
+                                                    .let { if (blurCover) it.blur(20.dp) else it },
+                                        )
                                     }
-                                    Text(
-                                        text = "${s.n} 张" + if (s.likes > 0) " · ♡ ${s.likes}" else "",
-                                        color = palette.muted,
-                                        fontSize = 11.sp,
-                                        style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
-                                    )
+                                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(s.name, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        s.desc?.takeIf { it.isNotBlank() }?.let { d ->
+                                            Text(d, color = palette.muted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        Text(
+                                            text = "${s.n} 张" + if (s.likes > 0) " · ♡ ${s.likes}" else "",
+                                            color = palette.muted,
+                                            fontSize = 11.sp,
+                                            style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        }
         }
     }
 }
@@ -1482,11 +1532,12 @@ fun MemeQuickActionsSheet(
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (subMode) {
@@ -1536,14 +1587,14 @@ fun MemeQuickActionsSheet(
                         items(folders, key = { it.id }) { folder ->
                             val checked = meme.favFolders.contains(folder.id)
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(role = Role.Button) {
-                                        scope.launch {
-                                            api.toggleMemeFolderFav(meme.id, folder.id)?.let(onMemeUpdated)
-                                        }
-                                    }
-                                    .padding(vertical = 8.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable(role = Role.Button) {
+                                            scope.launch {
+                                                api.toggleMemeFolderFav(meme.id, folder.id)?.let(onMemeUpdated)
+                                            }
+                                        }.padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
@@ -1596,23 +1647,25 @@ fun MemeQuickActionsSheet(
                             Surface(
                                 color = palette.surface2,
                                 shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(role = Role.Button) {
-                                        scope.launch {
-                                            val body = buildString {
-                                                if (forwardNote.isNotBlank()) append(forwardNote.trim()).append('\n')
-                                                append("No.${meme.id}")
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable(role = Role.Button) {
+                                            scope.launch {
+                                                val body =
+                                                    buildString {
+                                                        if (forwardNote.isNotBlank()) append(forwardNote.trim()).append('\n')
+                                                        append("No.${meme.id}")
+                                                    }
+                                                api.sendChatMessage(grp.id, body, replyToId = null, retry = false).fold(
+                                                    onSuccess = {
+                                                        onStatusToast("已转发到「${grp.name}」")
+                                                        onDismiss()
+                                                    },
+                                                    onFailure = { onStatusToast(it.message ?: "转发失败") },
+                                                )
                                             }
-                                            api.sendChatMessage(grp.id, body, replyToId = null, retry = false).fold(
-                                                onSuccess = {
-                                                    onStatusToast("已转发到「${grp.name}」")
-                                                    onDismiss()
-                                                },
-                                                onFailure = { onStatusToast(it.message ?: "转发失败") },
-                                            )
-                                        }
-                                    },
+                                        },
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -1742,11 +1795,12 @@ fun MemeQuickActionsSheet(
                                 imageLoader = api.imageLoader,
                                 contentDescription = meme.safeLabel,
                                 contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(palette.surface2)
-                                    .let { if (blurThumbnail) it.blur(16.dp) else it },
+                                modifier =
+                                    Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(palette.surface2)
+                                        .let { if (blurThumbnail) it.blur(16.dp) else it },
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
@@ -1801,18 +1855,18 @@ fun MemeQuickActionsSheet(
                                         Surface(
                                             color = palette.surface2,
                                             shape = RoundedCornerShape(999.dp),
-                                            modifier = Modifier
-                                                .clickable(role = Role.Button) {
-                                                    if (me == null) {
-                                                        onRequireLogin()
-                                                    } else {
-                                                        scope.launch {
-                                                            api.reactToMeme(meme.id, emo)?.let(onMemeUpdated)
-                                                            onDismiss()
+                                            modifier =
+                                                Modifier
+                                                    .clickable(role = Role.Button) {
+                                                        if (me == null) {
+                                                            onRequireLogin()
+                                                        } else {
+                                                            scope.launch {
+                                                                api.reactToMeme(meme.id, emo)?.let(onMemeUpdated)
+                                                                onDismiss()
+                                                            }
                                                         }
-                                                    }
-                                                }
-                                                .padding(horizontal = 8.dp, vertical = 5.dp),
+                                                    }.padding(horizontal = 8.dp, vertical = 5.dp),
                                         ) {
                                             ReactionEmojiView(
                                                 emojiKey = emo,
@@ -1825,9 +1879,9 @@ fun MemeQuickActionsSheet(
                             }
                         }
                         HorizontalDivider(
-                color = if (palette.isModernUi) palette.glassBorder else palette.line,
-                thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
-            )
+                            color = if (palette.isModernUi) palette.glassBorder else palette.line,
+                            thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
+                        )
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1875,11 +1929,12 @@ fun MemeQuickActionsSheet(
                         }
                     }
 
-                    val saveUrl = remember(meme.id) {
-                        MediaUrlRewriter.rewriteMediaUrl(
-                            meme.mediaItems.firstOrNull()?.let { it.v ?: it.resolvedFullUrl } ?: meme.primaryImageUrl,
-                        )
-                    }
+                    val saveUrl =
+                        remember(meme.id) {
+                            MediaUrlRewriter.rewriteMediaUrl(
+                                meme.mediaItems.firstOrNull()?.let { it.v ?: it.resolvedFullUrl } ?: meme.primaryImageUrl,
+                            )
+                        }
                     if (saveUrl.isNotBlank() || !meme.sourceUrl.isNullOrBlank()) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (saveUrl.isNotBlank()) {
@@ -1912,9 +1967,9 @@ fun MemeQuickActionsSheet(
 
                     if (canManage) {
                         HorizontalDivider(
-                color = if (palette.isModernUi) palette.glassBorder else palette.line,
-                thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
-            )
+                            color = if (palette.isModernUi) palette.glassBorder else palette.line,
+                            thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             QuickActionButton(
                                 icon = Icons.Rounded.Edit,

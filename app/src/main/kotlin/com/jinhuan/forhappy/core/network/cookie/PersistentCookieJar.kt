@@ -28,11 +28,13 @@ class PersistentCookieJar(
     fun reloadFromDb() {
         memory.clear()
         for (row in store.loadAllCookiesBlocking()) {
-            val builder = Cookie.Builder()
-                .name(row.name)
-                .value(row.value)
-                .expiresAt(row.expiresAtMs)
-                .path(row.path)
+            val builder =
+                Cookie
+                    .Builder()
+                    .name(row.name)
+                    .value(row.value)
+                    .expiresAt(row.expiresAtMs)
+                    .path(row.path)
             if (row.hostOnly) builder.hostOnlyDomain(row.domain) else builder.domain(row.domain)
             if (row.secure) builder.secure()
             if (row.httpOnly) builder.httpOnly()
@@ -40,7 +42,10 @@ class PersistentCookieJar(
         }
     }
 
-    fun saveFromResponse(url: HttpUrl, setCookieHeaders: List<String>) {
+    fun saveFromResponse(
+        url: HttpUrl,
+        setCookieHeaders: List<String>,
+    ) {
         if (setCookieHeaders.isEmpty()) return
         val parsed = setCookieHeaders.mapNotNull { Cookie.parse(url, it) }
         if (parsed.isEmpty()) return
@@ -66,36 +71,41 @@ class PersistentCookieJar(
                 memory += CookieEntry(originHost, ck, originatedFromWebView = originatedFromWebView)
             }
             if (!expired && ck.persistent) {
-                toPersist += ForHappyDatabase.PersistedCookie(
-                    host = originHost,
-                    name = ck.name,
-                    value = ck.value,
-                    domain = ck.domain,
-                    path = ck.path,
-                    expiresAtMs = ck.expiresAt,
-                    secure = ck.secure,
-                    httpOnly = ck.httpOnly,
-                    hostOnly = ck.hostOnly,
-                )
+                toPersist +=
+                    ForHappyDatabase.PersistedCookie(
+                        host = originHost,
+                        name = ck.name,
+                        value = ck.value,
+                        domain = ck.domain,
+                        path = ck.path,
+                        expiresAtMs = ck.expiresAt,
+                        secure = ck.secure,
+                        httpOnly = ck.httpOnly,
+                        hostOnly = ck.hostOnly,
+                    )
             } else {
                 // Non-persistent session cookies stay in-memory only; remove any stale persisted row.
-                toPersist += ForHappyDatabase.PersistedCookie(
-                    host = originHost,
-                    name = ck.name,
-                    value = "",
-                    domain = ck.domain,
-                    path = ck.path,
-                    expiresAtMs = 0L,
-                    secure = ck.secure,
-                    httpOnly = ck.httpOnly,
-                    hostOnly = ck.hostOnly,
-                )
+                toPersist +=
+                    ForHappyDatabase.PersistedCookie(
+                        host = originHost,
+                        name = ck.name,
+                        value = "",
+                        domain = ck.domain,
+                        path = ck.path,
+                        expiresAtMs = 0L,
+                        secure = ck.secure,
+                        httpOnly = ck.httpOnly,
+                        hostOnly = ck.hostOnly,
+                    )
             }
         }
         store.upsertCookiesBlocking(toPersist)
     }
 
-    internal fun findCookieForHost(host: String, name: String): Cookie? {
+    internal fun findCookieForHost(
+        host: String,
+        name: String,
+    ): Cookie? {
         val now = System.currentTimeMillis()
         val lowerHost = host.lowercase()
         return memory
@@ -112,7 +122,10 @@ class PersistentCookieJar(
             }
     }
 
-    internal fun isWebViewOriginated(host: String, name: String): Boolean {
+    internal fun isWebViewOriginated(
+        host: String,
+        name: String,
+    ): Boolean {
         val now = System.currentTimeMillis()
         val lowerHost = host.lowercase()
         return memory
@@ -125,8 +138,7 @@ class PersistentCookieJar(
                 } else {
                     lowerHost == domain || lowerHost.endsWith(".$domain")
                 }
-            }
-            ?.originatedFromWebView
+            }?.originatedFromWebView
             ?: false
     }
 

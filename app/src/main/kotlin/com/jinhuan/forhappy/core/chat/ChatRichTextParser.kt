@@ -13,56 +13,101 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  * - Direct image links in body (`bodyImgUrl`) -> [ParsedBody.inlineImageUrls]
  */
 object ChatRichTextParser {
-    private val QUOTE_BLOCK_REGEX = Regex(
-        """\[quote(?:="([^"]*)")?]([\s\S]*?)\[/quote]""",
-    )
-    private val UNCLOSED_LEADING_QUOTE_REGEX = Regex(
-        """^\[quote="([^"]*)"]\s*\n?""",
-    )
-    private val DETAILS_BLOCK_REGEX = Regex(
-        """\[details(?:="([^"]*)")?]([\s\S]*?)\[/details]""",
-    )
-    private val FENCED_CODE_REGEX = Regex(
-        """(?m)^```[^\n]*\n([\s\S]*?)\n?```[ \t]*$""",
-    )
+    private val QUOTE_BLOCK_REGEX =
+        Regex(
+            """\[quote(?:="([^"]*)")?]([\s\S]*?)\[/quote]""",
+        )
+    private val UNCLOSED_LEADING_QUOTE_REGEX =
+        Regex(
+            """^\[quote="([^"]*)"]\s*\n?""",
+        )
+    private val DETAILS_BLOCK_REGEX =
+        Regex(
+            """\[details(?:="([^"]*)")?]([\s\S]*?)\[/details]""",
+        )
+    private val FENCED_CODE_REGEX =
+        Regex(
+            """(?m)^```[^\n]*\n([\s\S]*?)\n?```[ \t]*$""",
+        )
 
     // Order matters: URLs, Markdown links, inline code, spoilers, stickers, twemoji, styling, mentions, post refs, hashtags
-    private val INLINE_TOKEN_REGEX = Regex(
-        """`([^`\n]+)`|""" +
-            """\[([^\]\n]{1,120})]\((https?://[^\s)]+|/(?!/)[^\s)]*)\)|""" +
-            """~~([^~\n]{1,300})~~|""" +
-            """(?<!\*)\*\*(?!\s)([^*\n]{1,300}?)(?<!\s)\*\*(?!\*)|""" +
-            """\[spoiler]([^\n]*?)\[/spoiler]|""" +
-            """\[([a-z][a-z0-9_-]{0,31}):([a-z0-9_-]{1,48})]|""" +
-            """(?<![\w]):([a-z0-9_+-]{1,40}):(?![\w])|""" +
-            """https?://[^\s<>"'\])]+|""" +
-            """(?<![\w@.])@([A-Za-z0-9_][\w.-]{0,30}[\w])|""" +
-            """(?<![\w.])(?:No\.|no\.|NO\.)(\d{1,8})(?!\d)|""" +
-            """(?<![\w#&/=])#([^\s#<>\[\]，。、,.!！?？:：;；()（）"'*`~]{1,24})""",
-    )
+    private val INLINE_TOKEN_REGEX =
+        Regex(
+            """`([^`\n]+)`|""" +
+                """\[([^\]\n]{1,120})]\((https?://[^\s)]+|/(?!/)[^\s)]*)\)|""" +
+                """~~([^~\n]{1,300})~~|""" +
+                """(?<!\*)\*\*(?!\s)([^*\n]{1,300}?)(?<!\s)\*\*(?!\*)|""" +
+                """\[spoiler]([^\n]*?)\[/spoiler]|""" +
+                """\[([a-z][a-z0-9_-]{0,31}):([a-z0-9_-]{1,48})]|""" +
+                """(?<![\w]):([a-z0-9_+-]{1,40}):(?![\w])|""" +
+                """https?://[^\s<>"'\])]+|""" +
+                """(?<![\w@.])@([A-Za-z0-9_][\w.-]{0,30}[\w])|""" +
+                """(?<![\w.])(?:No\.|no\.|NO\.)(\d{1,8})(?!\d)|""" +
+                """(?<![\w#&/=])#([^\s#<>\[\]，。、,.!！?？:：;；()（）"'*`~]{1,24})""",
+        )
 
-    private val LINK_IMG_REGEX = Regex(
-        """https?://[^\s<>"')\]\n]+|(?<![\w/.])/img/[^\s<>"')\]\n]+""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val MEME_URL_REGEX = Regex(
-        """^https?://(?:cc\.)?52dmeme\.com/m/(\d+)/?(?:\?.*)?$""",
-        RegexOption.IGNORE_CASE,
-    )
+    private val LINK_IMG_REGEX =
+        Regex(
+            """https?://[^\s<>"')\]\n]+|(?<![\w/.])/img/[^\s<>"')\]\n]+""",
+            RegexOption.IGNORE_CASE,
+        )
+    private val MEME_URL_REGEX =
+        Regex(
+            """^https?://(?:cc\.)?52dmeme\.com/m/(\d+)/?(?:\?.*)?$""",
+            RegexOption.IGNORE_CASE,
+        )
 
     sealed interface Token {
-        data class PlainText(val text: String) : Token
-        data class Sticker(val pack: String, val name: String) : Token
-        data class Twemoji(val code: String) : Token
-        data class PostRef(val memeId: Long, val label: String) : Token
-        data class Hashtag(val tag: String) : Token
-        data class WebLink(val url: String) : Token
-        data class MarkdownLink(val label: String, val url: String) : Token
-        data class Mention(val username: String) : Token
-        data class Bold(val text: String) : Token
-        data class Strike(val text: String) : Token
-        data class InlineCode(val code: String) : Token
-        data class Spoiler(val text: String) : Token
+        data class PlainText(
+            val text: String,
+        ) : Token
+
+        data class Sticker(
+            val pack: String,
+            val name: String,
+        ) : Token
+
+        data class Twemoji(
+            val code: String,
+        ) : Token
+
+        data class PostRef(
+            val memeId: Long,
+            val label: String,
+        ) : Token
+
+        data class Hashtag(
+            val tag: String,
+        ) : Token
+
+        data class WebLink(
+            val url: String,
+        ) : Token
+
+        data class MarkdownLink(
+            val label: String,
+            val url: String,
+        ) : Token
+
+        data class Mention(
+            val username: String,
+        ) : Token
+
+        data class Bold(
+            val text: String,
+        ) : Token
+
+        data class Strike(
+            val text: String,
+        ) : Token
+
+        data class InlineCode(
+            val code: String,
+        ) : Token
+
+        data class Spoiler(
+            val text: String,
+        ) : Token
     }
 
     sealed interface Block {
@@ -74,10 +119,22 @@ object ChatRichTextParser {
             val bodyTokens: List<Token> = emptyList(),
         ) : Block
 
-        data class CodeBlock(val code: String) : Block
-        data class BlockQuote(val tokens: List<Token>) : Block
-        data class DetailsBlock(val summary: String, val bodyTokens: List<Token>) : Block
-        data class Paragraph(val tokens: List<Token>) : Block
+        data class CodeBlock(
+            val code: String,
+        ) : Block
+
+        data class BlockQuote(
+            val tokens: List<Token>,
+        ) : Block
+
+        data class DetailsBlock(
+            val summary: String,
+            val bodyTokens: List<Token>,
+        ) : Block
+
+        data class Paragraph(
+            val tokens: List<Token>,
+        ) : Block
     }
 
     data class ParsedBody(
@@ -104,13 +161,14 @@ object ChatRichTextParser {
                 val meta = parseQuoteMeta(uq.groupValues[1])
                 firstQuoteAuthor = meta.author
                 firstQuoteMsgId = meta.messageId
-                blocks += Block.QuoteBlock(
-                    author = meta.author,
-                    messageId = meta.messageId,
-                    memeId = meta.memeId,
-                    groupId = meta.groupId,
-                    bodyTokens = emptyList(),
-                )
+                blocks +=
+                    Block.QuoteBlock(
+                        author = meta.author,
+                        messageId = meta.messageId,
+                        memeId = meta.memeId,
+                        groupId = meta.groupId,
+                        bodyTokens = emptyList(),
+                    )
                 remaining = remaining.removeRange(uq.range)
             }
             val textNoQuote = remaining.trim('\n')
@@ -132,13 +190,14 @@ object ChatRichTextParser {
                     firstQuoteMsgId = meta.messageId
                 }
                 val innerTokens = tokenizeInline(qm.groupValues[2].trim())
-                blocks += Block.QuoteBlock(
-                    author = meta.author,
-                    messageId = meta.messageId,
-                    memeId = meta.memeId,
-                    groupId = meta.groupId,
-                    bodyTokens = innerTokens,
-                )
+                blocks +=
+                    Block.QuoteBlock(
+                        author = meta.author,
+                        messageId = meta.messageId,
+                        memeId = meta.memeId,
+                        groupId = meta.groupId,
+                        bodyTokens = innerTokens,
+                    )
                 cursor = qm.range.last + 1
             }
             if (cursor < remaining.length) {
@@ -339,7 +398,11 @@ object ChatRichTextParser {
     }
 
     fun extractInternalMemeId(url: String): Long? =
-        MEME_URL_REGEX.find(url.trim())?.groupValues?.getOrNull(1)?.toLongOrNull()
+        MEME_URL_REGEX
+            .find(url.trim())
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.toLongOrNull()
 
     private fun extractInlineImage(strippedBody: String): Pair<String, Boolean>? {
         for (m in LINK_IMG_REGEX.findAll(strippedBody)) {
@@ -349,12 +412,19 @@ object ChatRichTextParser {
             val host = parsed.host.lowercase()
             val path = parsed.encodedPath.lowercase()
             val sameOrigin = host == "52dmeme.com" || host == "cc.52dmeme.com" || host == "img.52dmeme.com"
-            val isLdHost = host == "linux.do" || host.endsWith(".linux.do") ||
-                host == "ldstatic.com" || host.endsWith(".ldstatic.com")
-            val isImg = path.endsWith(".png") || path.endsWith(".jpg") || path.endsWith(".jpeg") ||
-                path.endsWith(".gif") || path.endsWith(".webp") ||
-                (sameOrigin && path.startsWith("/img/")) ||
-                (isLdHost && (path.startsWith("/uploads/") || path.startsWith("/original/") || path.startsWith("/optimized/")))
+            val isLdHost =
+                host == "linux.do" ||
+                    host.endsWith(".linux.do") ||
+                    host == "ldstatic.com" ||
+                    host.endsWith(".ldstatic.com")
+            val isImg =
+                path.endsWith(".png") ||
+                    path.endsWith(".jpg") ||
+                    path.endsWith(".jpeg") ||
+                    path.endsWith(".gif") ||
+                    path.endsWith(".webp") ||
+                    (sameOrigin && path.startsWith("/img/")) ||
+                    (isLdHost && (path.startsWith("/uploads/") || path.startsWith("/original/") || path.startsWith("/optimized/")))
             if (isImg) {
                 val only = strippedBody.trim() == m.value.trim()
                 return rawCandidate to only
@@ -366,9 +436,10 @@ object ChatRichTextParser {
     fun stripQuotes(raw: String): String = QUOTE_BLOCK_REGEX.replace(raw, "").trim()
 
     private val PREVIEW_STICKER_REGEX = Regex("""\[([a-z][a-z0-9_-]{0,31}):([a-z0-9_-]{1,48})]""")
-    private val NOVEL_EXCERPT_REGEX = Regex(
-        """^\[novel-excerpt:v1:([a-z0-9-]{1,80}):([1-9]\d{0,5}):(paper|white|green|night)]\r?\n([^\r\n]{1,100})\r?\n([^\r\n]{1,120})\r?\n([\s\S]{1,1600})$""",
-    )
+    private val NOVEL_EXCERPT_REGEX =
+        Regex(
+            """^\[novel-excerpt:v1:([a-z0-9-]{1,80}):([1-9]\d{0,5}):(paper|white|green|night)]\r?\n([^\r\n]{1,100})\r?\n([^\r\n]{1,120})\r?\n([\s\S]{1,1600})$""",
+        )
 
     fun parseNovelExcerpt(raw: String): NovelExcerptSpec? {
         val m = NOVEL_EXCERPT_REGEX.matchEntire(raw.trim()) ?: return null
@@ -390,15 +461,30 @@ object ChatRichTextParser {
     }
 
     fun serializeNovelExcerpt(spec: NovelExcerptSpec): String {
-        val safeTheme = when (spec.theme) {
-            "paper", "white", "green", "night" -> spec.theme
-            else -> "paper"
-        }
-        val safeTitle = spec.title.replace("\r", " ").replace("\n", " ").trim().take(100)
-        val safeChapterTitle = spec.chapterTitle.replace("\r", " ").replace("\n", " ").trim().ifBlank {
-            "第 ${spec.chapter.coerceAtLeast(1)} 章"
-        }.take(120)
-        val safeExcerpt = spec.excerpt.replace("\r\n", "\n").trim().take(1600)
+        val safeTheme =
+            when (spec.theme) {
+                "paper", "white", "green", "night" -> spec.theme
+                else -> "paper"
+            }
+        val safeTitle =
+            spec.title
+                .replace("\r", " ")
+                .replace("\n", " ")
+                .trim()
+                .take(100)
+        val safeChapterTitle =
+            spec.chapterTitle
+                .replace("\r", " ")
+                .replace("\n", " ")
+                .trim()
+                .ifBlank {
+                    "第 ${spec.chapter.coerceAtLeast(1)} 章"
+                }.take(120)
+        val safeExcerpt =
+            spec.excerpt
+                .replace("\r\n", "\n")
+                .trim()
+                .take(1600)
         return "[novel-excerpt:v1:${spec.bookId.lowercase()}:${spec.chapter.coerceAtLeast(1)}:$safeTheme]\n$safeTitle\n$safeChapterTitle\n$safeExcerpt"
     }
 
