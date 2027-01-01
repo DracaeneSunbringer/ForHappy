@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -96,6 +97,7 @@ import com.jinhuan.forhappy.ui.components.BadgePill
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
 import com.jinhuan.forhappy.ui.components.ForHappyCaretAlignedBox
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
+import com.jinhuan.forhappy.ui.components.assignStableKeys
 import com.jinhuan.forhappy.ui.components.forHappyInputTextStyle
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
@@ -1174,12 +1176,26 @@ fun GuessRoomSheet(
                                     }
 
                                     if (leadersArr.isNullOrEmpty()) {
-                                        item {
+                                        item(key = "guess_leaders_empty", contentType = "empty") {
                                             Text("当前时段暂无上榜记录", color = palette.muted, fontSize = 13.sp)
                                         }
                                     } else {
-                                        items(leadersArr.size) { idx ->
-                                            val row = leadersArr[idx].jsonObject
+                                        val keyedLeaders =
+                                            assignStableKeys(leadersArr.toList()) { el ->
+                                                val obj = el.jsonObject
+                                                val uid = obj["user_id"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                                                val uname =
+                                                    obj["username"]?.jsonPrimitive?.contentOrNull
+                                                        ?: obj["name"]?.jsonPrimitive?.contentOrNull
+                                                        ?: ""
+                                                "leader_${statsMetric}_${uid}_$uname"
+                                            }
+                                        itemsIndexed(
+                                            items = keyedLeaders,
+                                            key = { _, keyed -> keyed.key },
+                                            contentType = { _, _ -> "guess_leader_row" },
+                                        ) { idx, keyed ->
+                                            val row = keyed.item.jsonObject
                                             val name =
                                                 row["name"]?.jsonPrimitive?.contentOrNull
                                                     ?: row["username"]?.jsonPrimitive?.contentOrNull
@@ -1251,8 +1267,23 @@ fun GuessRoomSheet(
                                 contentPadding = PaddingValues(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                items(queueArr.size) { idx ->
-                                    val item = queueArr[idx].jsonObject
+                                val keyedQueue =
+                                    assignStableKeys(queueArr.toList()) { el ->
+                                        val obj = el.jsonObject
+                                        val qid = obj["id"]?.jsonPrimitive?.longOrNull ?: 0L
+                                        val owner = obj["owner_name"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                                        if (qid > 0L) {
+                                            "queue_$qid"
+                                        } else {
+                                            "queue_${owner}_${obj["amount_cents"]?.jsonPrimitive?.contentOrNull.orEmpty()}"
+                                        }
+                                    }
+                                itemsIndexed(
+                                    items = keyedQueue,
+                                    key = { _, keyed -> keyed.key },
+                                    contentType = { _, _ -> "guess_queue_row" },
+                                ) { idx, keyed ->
+                                    val item = keyed.item.jsonObject
                                     val qid = item["id"]?.jsonPrimitive?.longOrNull ?: 0L
                                     val isMine = item["mine"]?.jsonPrimitive?.booleanOrNull == true
                                     val owner = item["owner_name"]?.jsonPrimitive?.contentOrNull ?: "群友"

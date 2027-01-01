@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -63,6 +64,7 @@ import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -75,7 +77,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -100,7 +101,11 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -141,7 +146,9 @@ import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
+import com.jinhuan.forhappy.ui.components.assignStableKeys
 import com.jinhuan.forhappy.ui.components.linkPreviewImageContentDescription
+import com.jinhuan.forhappy.ui.components.swapAdjacentItem
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
 import com.jinhuan.forhappy.ui.theme.TABULAR_FONT_FEATURE
@@ -1295,8 +1302,19 @@ fun ComposeWorkbench(
                                                 Text(pv.description, color = palette.text, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
                                             }
                                             if (pv.media.isNotEmpty()) {
+                                                val keyedPreviewMedia =
+                                                    remember(pv.media) {
+                                                        assignStableKeys(pv.media) { m ->
+                                                            "preview_${m.kind}_${m.url}_${m.poster.orEmpty()}"
+                                                        }
+                                                    }
                                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    itemsIndexed(pv.media) { index, m ->
+                                                    itemsIndexed(
+                                                        items = keyedPreviewMedia,
+                                                        key = { _, keyed -> keyed.key },
+                                                        contentType = { _, keyed -> "preview_${keyed.item.kind}" },
+                                                    ) { index, keyed ->
+                                                        val m = keyed.item
                                                         AsyncImage(
                                                             model = MediaUrlRewriter.rewriteMediaUrl(m.poster ?: m.url),
                                                             imageLoader = api.imageLoader,
@@ -1403,18 +1421,10 @@ fun ComposeWorkbench(
                                                                         val curIdx = curList.indexOfFirst { it.id == item.id }
                                                                         if (curIdx >= 0) {
                                                                             if (draggingAccumX > stepPx && curIdx < curList.lastIndex) {
-                                                                                val swapped = curList.toMutableList()
-                                                                                val tmp = swapped[curIdx]
-                                                                                swapped[curIdx] = swapped[curIdx + 1]
-                                                                                swapped[curIdx + 1] = tmp
-                                                                                trayItems = swapped
+                                                                                trayItems = swapAdjacentItem(curList, curIdx, 1)
                                                                                 draggingAccumX -= stepPx
                                                                             } else if (draggingAccumX < -stepPx && curIdx > 0) {
-                                                                                val swapped = curList.toMutableList()
-                                                                                val tmp = swapped[curIdx]
-                                                                                swapped[curIdx] = swapped[curIdx - 1]
-                                                                                swapped[curIdx - 1] = tmp
-                                                                                trayItems = swapped
+                                                                                trayItems = swapAdjacentItem(curList, curIdx, -1)
                                                                                 draggingAccumX += stepPx
                                                                             }
                                                                         }
@@ -1430,6 +1440,7 @@ fun ComposeWorkbench(
                                                                 )
                                                             },
                                                 ) {
+                                                    val canEditItem = item.postedMemeId == null && !publishing
                                                     Box(
                                                         modifier =
                                                             Modifier
@@ -1444,7 +1455,52 @@ fun ComposeWorkbench(
                                                                             else -> palette.line
                                                                         },
                                                                     shape = RoundedCornerShape(12.dp),
-                                                                ).clickable(enabled = item.postedMemeId == null && !publishing, role = Role.Button) {
+                                                                ).semantics {
+                                                                    stateDescription = "第 ${idx + 1} 项，共 ${trayItems.size} 项"
+                                                                    if (canEditItem) {
+                                                                        val actions = mutableListOf<CustomAccessibilityAction>()
+                                                                        if (idx > 0) {
+                                                                            actions +=
+                                                                                CustomAccessibilityAction("前移一位") {
+                                                                                    val curIdx = latestTray.indexOfFirst { it.id == item.id }
+                                                                                    if (curIdx > 0) {
+                                                                                        trayItems = swapAdjacentItem(latestTray, curIdx, -1)
+                                                                                        true
+                                                                                    } else {
+                                                                                        false
+                                                                                    }
+                                                                                }
+                                                                            actions +=
+                                                                                CustomAccessibilityAction("设为封面") {
+                                                                                    val curIdx = latestTray.indexOfFirst { it.id == item.id }
+                                                                                    if (curIdx > 0) {
+                                                                                        val list = latestTray.toMutableList()
+                                                                                        val moved = list.removeAt(curIdx)
+                                                                                        list.add(0, moved)
+                                                                                        trayItems = list
+                                                                                        true
+                                                                                    } else {
+                                                                                        false
+                                                                                    }
+                                                                                }
+                                                                        }
+                                                                        if (idx < trayItems.lastIndex) {
+                                                                            actions +=
+                                                                                CustomAccessibilityAction("后移一位") {
+                                                                                    val curIdx = latestTray.indexOfFirst { it.id == item.id }
+                                                                                    if (curIdx >= 0 && curIdx < latestTray.lastIndex) {
+                                                                                        trayItems = swapAdjacentItem(latestTray, curIdx, 1)
+                                                                                        true
+                                                                                    } else {
+                                                                                        false
+                                                                                    }
+                                                                                }
+                                                                        }
+                                                                        if (actions.isNotEmpty()) {
+                                                                            customActions = actions
+                                                                        }
+                                                                    }
+                                                                }.clickable(enabled = canEditItem, role = Role.Button) {
                                                                     activeCardMenuId = item.id
                                                                 },
                                                     ) {
@@ -1605,13 +1661,40 @@ fun ComposeWorkbench(
                                                             }
                                                             if (idx > 0) {
                                                                 DropdownMenuItem(
+                                                                    text = { Text("前移一位") },
+                                                                    onClick = {
+                                                                        activeCardMenuId = null
+                                                                        val curIdx = trayItems.indexOfFirst { it.id == item.id }
+                                                                        if (curIdx > 0) {
+                                                                            trayItems = swapAdjacentItem(trayItems, curIdx, -1)
+                                                                        }
+                                                                    },
+                                                                )
+                                                            }
+                                                            if (idx < trayItems.lastIndex) {
+                                                                DropdownMenuItem(
+                                                                    text = { Text("后移一位") },
+                                                                    onClick = {
+                                                                        activeCardMenuId = null
+                                                                        val curIdx = trayItems.indexOfFirst { it.id == item.id }
+                                                                        if (curIdx >= 0 && curIdx < trayItems.lastIndex) {
+                                                                            trayItems = swapAdjacentItem(trayItems, curIdx, 1)
+                                                                        }
+                                                                    },
+                                                                )
+                                                            }
+                                                            if (idx > 0) {
+                                                                DropdownMenuItem(
                                                                     text = { Text("设为封面") },
                                                                     onClick = {
                                                                         activeCardMenuId = null
-                                                                        val list = trayItems.toMutableList()
-                                                                        val moved = list.removeAt(idx)
-                                                                        list.add(0, moved)
-                                                                        trayItems = list
+                                                                        val curIdx = trayItems.indexOfFirst { it.id == item.id }
+                                                                        if (curIdx > 0) {
+                                                                            val list = trayItems.toMutableList()
+                                                                            val moved = list.removeAt(curIdx)
+                                                                            list.add(0, moved)
+                                                                            trayItems = list
+                                                                        }
                                                                     },
                                                                 )
                                                             }
@@ -1859,7 +1942,15 @@ fun ComposeWorkbench(
                     item(key = "switches_section") {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .toggleable(
+                                            value = spoiler,
+                                            role = Role.Checkbox,
+                                            onValueChange = { spoiler = it },
+                                        ).padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
@@ -1870,12 +1961,21 @@ fun ComposeWorkbench(
                                         Text("其他用户浏览时默认模糊", color = palette.muted, fontSize = 11.sp)
                                     }
                                 }
-                                Switch(checked = spoiler, onCheckedChange = { spoiler = it })
+                                Checkbox(checked = spoiler, onCheckedChange = null)
                             }
 
                             if (genre == ComposeGenre.IMAGE) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .toggleable(
+                                                value = aiOff,
+                                                enabled = aiToggleAllowed,
+                                                role = Role.Checkbox,
+                                                onValueChange = { aiOff = it },
+                                            ).padding(vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
@@ -1886,10 +1986,10 @@ fun ComposeWorkbench(
                                             Text(aiStatusNote, color = palette.muted, fontSize = 11.sp)
                                         }
                                     }
-                                    Switch(
+                                    Checkbox(
                                         checked = aiOff,
                                         enabled = aiToggleAllowed,
-                                        onCheckedChange = { aiOff = it },
+                                        onCheckedChange = null,
                                     )
                                 }
 

@@ -122,6 +122,7 @@ import com.jinhuan.forhappy.ui.components.ForHappyCountBadge
 import com.jinhuan.forhappy.ui.components.ForHappySearchField
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
 import com.jinhuan.forhappy.ui.components.TitleChipView
+import com.jinhuan.forhappy.ui.components.assignStableKeys
 import com.jinhuan.forhappy.ui.components.formatUnreadBadgeCount
 import com.jinhuan.forhappy.ui.components.messagePreviewThumbnailContentDescription
 import com.jinhuan.forhappy.ui.components.parseSafeHex
@@ -1133,11 +1134,19 @@ private fun GlobalMessagesSearchDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (matchingSessions.isNotEmpty()) {
-                        item {
+                        item(key = "header_matching_sessions", contentType = "section_header") {
                             Text("会话联系人", color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        items(matchingSessions.size) { idx ->
-                            val (grp, dm) = matchingSessions[idx]
+                        val keyedSessions =
+                            assignStableKeys(matchingSessions) { (grp, dm) ->
+                                if (grp != null) "sess_g_${grp.id}" else "sess_dm_${dm?.id ?: 0L}"
+                            }
+                        items(
+                            items = keyedSessions,
+                            key = { it.key },
+                            contentType = { if (it.item.first != null) "search_group_session" else "search_dm_session" },
+                        ) { keyed ->
+                            val (grp, dm) = keyed.item
                             Surface(
                                 color = palette.surface,
                                 shape = RoundedCornerShape(12.dp),
@@ -2028,7 +2037,7 @@ fun ChatHistorySearchDialog(
                             shape = CircleShape,
                             modifier =
                                 Modifier
-                                    .height(38.dp)
+                                    .heightIn(min = 38.dp)
                                     .border(
                                         1.dp,
                                         if (onlyImages) palette.primary else palette.line.copy(alpha = 0.7f),
@@ -2038,7 +2047,7 @@ fun ChatHistorySearchDialog(
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 12.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             ) {
                                 Text(
                                     text = "只看图",

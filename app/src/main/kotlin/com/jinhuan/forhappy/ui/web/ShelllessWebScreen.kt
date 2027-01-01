@@ -1095,7 +1095,15 @@ fun ShelllessWebScreen(
                                     )
                                     if (api != null && chatController != null || onOpenChatDrawer != null) {
                                         DropdownMenuItem(
-                                            text = { Text("💬 打开群聊抽屉") },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Rounded.Chat,
+                                                    contentDescription = null,
+                                                    tint = palette.primary,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            },
+                                            text = { Text("打开群聊抽屉") },
                                             onClick = {
                                                 showOverflowMenu = false
                                                 if (api != null && chatController != null) {

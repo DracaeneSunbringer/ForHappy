@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,8 +84,11 @@ import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
 import com.jinhuan.forhappy.ui.components.BadgePill
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
+import com.jinhuan.forhappy.ui.components.ListRowsSkeleton
 import com.jinhuan.forhappy.ui.components.ReactionEmojiView
 import com.jinhuan.forhappy.ui.components.forHappyHeading
+import com.jinhuan.forhappy.ui.components.prepareNotificationListItems
+import com.jinhuan.forhappy.ui.components.stableLazyKey
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
 import com.jinhuan.forhappy.ui.wall.ConfigureFullscreenDialogWindow
@@ -155,19 +157,17 @@ fun NotificationsSheet(
         }
     val pinnedNotices =
         remember(siteNotices, dismissedNoticeIds) {
-            siteNotices.filter { it.id !in dismissedNoticeIds && it.body.isNotBlank() }
+            siteNotices
+                .filter { it.id !in dismissedNoticeIds && it.body.isNotBlank() }
+                .distinctBy { it.id }
         }
     val filteredItems =
         remember(items, activeTab, onlyUnread) {
-            items
-                .filter { item ->
-                    val kindOk = activeTab.kinds == null || item.kind in activeTab.kinds
-                    val unreadOk = !onlyUnread || item.isUnread
-                    kindOk && unreadOk
-                }.sortedWith(
-                    compareByDescending<NotifItem> { it.isUnread }
-                        .thenByDescending { it.effectiveAtSec },
-                )
+            prepareNotificationListItems(
+                items = items,
+                activeKinds = activeTab.kinds,
+                onlyUnread = onlyUnread,
+            )
         }
 
     Dialog(
@@ -418,15 +418,22 @@ fun NotificationsSheet(
 
                     when {
                         loading && items.isEmpty() && pinnedNotices.isEmpty() -> {
-                            Box(
+                            ListRowsSkeleton(
+                                count = 7,
+                                showAvatar = true,
+                                showTrailing = true,
+                                contentPadding =
+                                    PaddingValues(
+                                        start = 14.dp,
+                                        top = 14.dp,
+                                        end = 14.dp,
+                                        bottom = 14.dp + navBottomPad,
+                                    ),
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
                                         .weight(1f),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                CircularProgressIndicator(color = palette.primary)
-                            }
+                            )
                         }
 
                         filteredItems.isEmpty() && pinnedNotices.isEmpty() -> {
@@ -466,7 +473,11 @@ fun NotificationsSheet(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 if (pinnedNotices.isNotEmpty() && (activeTab.id == "all" || activeTab.id == "system")) {
-                                    items(pinnedNotices, key = { "notice_${it.id}" }) { notice ->
+                                    items(
+                                        items = pinnedNotices,
+                                        key = { "notice_${it.id}" },
+                                        contentType = { "pinned_notice" },
+                                    ) { notice ->
                                         Surface(
                                             color = palette.highlight.copy(alpha = if (palette.isDark) 0.14f else 0.55f),
                                             shape = RoundedCornerShape(12.dp),
@@ -506,10 +517,11 @@ fun NotificationsSheet(
                                     }
                                 }
 
-                                itemsIndexed(
+                                items(
                                     items = filteredItems,
-                                    key = { idx, item -> "${idx}_${item.identityKey}" },
-                                ) { _, item ->
+                                    key = { item -> item.stableLazyKey() },
+                                    contentType = { item -> if (item.isSystemAlertKind()) "notif_system" else "notif_social" },
+                                ) { item ->
                                     NotificationRowCard(
                                         api = api,
                                         item = item,

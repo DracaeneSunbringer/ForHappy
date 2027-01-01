@@ -59,6 +59,7 @@ import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Image
@@ -149,6 +150,7 @@ import com.jinhuan.forhappy.ui.components.ForHappyBellIconButton
 import com.jinhuan.forhappy.ui.components.ForHappyIconAction
 import com.jinhuan.forhappy.ui.components.ReactionChip
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
+import com.jinhuan.forhappy.ui.components.WallFeedSkeleton
 import com.jinhuan.forhappy.ui.components.forHappyHeading
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
@@ -980,9 +982,20 @@ fun WallScreen(
                     },
         ) {
             if (loading && memes.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = palette.primary)
-                }
+                val skeletonColumns = if (filter.viewMode == "single" || filter.viewMode == "pager") 1 else 2
+                val skeletonTopClearance = statusTopPad + 52.dp + (if (activeNotice != null) 42.dp else 0.dp) + 10.dp
+                val skeletonBottomClearance = navBottomPad + 88.dp
+                WallFeedSkeleton(
+                    columns = skeletonColumns,
+                    contentPadding =
+                        PaddingValues(
+                            start = if (palette.isModernUi) (if (skeletonColumns == 1) 14.dp else 10.dp) else (if (skeletonColumns == 1) 12.dp else 8.dp),
+                            end = if (palette.isModernUi) (if (skeletonColumns == 1) 14.dp else 10.dp) else (if (skeletonColumns == 1) 12.dp else 8.dp),
+                            top = if (palette.isModernUi) skeletonTopClearance else 8.dp,
+                            bottom = if (palette.isModernUi) skeletonBottomClearance else 8.dp,
+                        ),
+                    modifier = Modifier.fillMaxSize(),
+                )
             } else if (memes.isEmpty()) {
                 PullToRefreshBox(
                     isRefreshing = refreshing,
@@ -1164,10 +1177,10 @@ fun WallScreen(
                                             modifier =
                                                 Modifier
                                                     .fillMaxWidth()
-                                                    .height(36.dp)
+                                                    .heightIn(min = 36.dp)
                                                     .clip(RoundedCornerShape(8.dp))
                                                     .clickable(role = Role.Button) { showDayJumpSheet = true }
-                                                    .padding(horizontal = 4.dp),
+                                                    .padding(horizontal = 4.dp, vertical = 6.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
@@ -2043,7 +2056,18 @@ private fun CleanMemeCard(
                                 .padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text("📝 文字帖", color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.EditNote,
+                                contentDescription = null,
+                                tint = palette.primary,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text("文字帖", color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
                         if (bodyPreview.isNotBlank()) {
                             Text(
                                 text = bodyPreview,

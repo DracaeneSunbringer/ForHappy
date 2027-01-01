@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -58,7 +60,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -123,9 +124,11 @@ import com.jinhuan.forhappy.core.model.countReplyUnits
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
 import com.jinhuan.forhappy.core.seen.LocalSeenTracker
+import com.jinhuan.forhappy.ui.components.DualGridSkeleton
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
 import com.jinhuan.forhappy.ui.components.ForHappyCaretAlignedBox
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
+import com.jinhuan.forhappy.ui.components.ListRowsSkeleton
 import com.jinhuan.forhappy.ui.components.ReactionEmojiView
 import com.jinhuan.forhappy.ui.components.forHappyInputTextStyle
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
@@ -923,7 +926,7 @@ fun WallSearchScreen(
                             modifier =
                                 Modifier
                                     .weight(1f)
-                                    .height(40.dp)
+                                    .heightIn(min = 40.dp)
                                     .then(
                                         if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
                                             Modifier
@@ -939,8 +942,8 @@ fun WallSearchScreen(
                             Row(
                                 modifier =
                                     Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 12.dp),
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(Icons.Rounded.Search, contentDescription = null, tint = palette.muted, modifier = Modifier.size(18.dp))
@@ -1072,10 +1075,14 @@ fun WallSearchScreen(
                                         }
                                     }
                                 } else if (searchState.loadingPosts) {
-                                    item {
-                                        Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                                            CircularProgressIndicator(color = palette.primary)
-                                        }
+                                    item(key = "search_posts_loading", contentType = "loading") {
+                                        ListRowsSkeleton(
+                                            count = 5,
+                                            showAvatar = true,
+                                            showTrailing = false,
+                                            contentPadding = PaddingValues(vertical = 4.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
                                     }
                                 } else if (searchState.postsError != null) {
                                     item {
@@ -1227,10 +1234,14 @@ fun WallSearchScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 if (searchState.loadingAuthors) {
-                                    item {
-                                        Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                                            CircularProgressIndicator(color = palette.primary)
-                                        }
+                                    item(key = "search_authors_loading", contentType = "loading") {
+                                        ListRowsSkeleton(
+                                            count = 6,
+                                            showAvatar = true,
+                                            showTrailing = true,
+                                            contentPadding = PaddingValues(vertical = 4.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
                                     }
                                 } else if (searchState.authorsError != null) {
                                     item {
@@ -1445,9 +1456,12 @@ fun SeriesIndexDialog(
                 )
 
                 if (loading) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = palette.primary)
-                    }
+                    DualGridSkeleton(
+                        rowCount = 4,
+                        mediaAspectRatio = 1.25f,
+                        contentPadding = PaddingValues(12.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 } else if (sortedSeries.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text("暂无可用专题图集（可能需先登录）", color = palette.muted, fontSize = 14.sp)
@@ -1604,8 +1618,8 @@ fun MemeQuickActionsSheet(
                         Button(
                             enabled = newFolderName.isNotBlank() && !isSubmitting,
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.height(40.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp),
+                            modifier = Modifier.heightIn(min = 40.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             onClick = {
                                 if (isSubmitting) return@Button
                                 val targetName = newFolderName.trim()
@@ -1804,12 +1818,20 @@ fun MemeQuickActionsSheet(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .toggleable(
+                                    value = editSpoiler,
+                                    role = Role.Checkbox,
+                                    onValueChange = { editSpoiler = it },
+                                ).padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("标为敏感内容", color = palette.text, fontSize = 14.sp)
-                        Switch(checked = editSpoiler, onCheckedChange = { editSpoiler = it })
+                        Checkbox(checked = editSpoiler, onCheckedChange = null)
                     }
                     Button(
                         enabled = !isSubmitting,

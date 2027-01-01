@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -108,6 +109,7 @@ import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
 import com.jinhuan.forhappy.ui.components.BadgePill
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
+import com.jinhuan.forhappy.ui.components.assignStableKeys
 import com.jinhuan.forhappy.ui.disguise.DisguiseSanitizer
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
@@ -2098,14 +2100,22 @@ fun GroupRedpackArchiveSheet(
                         }
                     }
                     if (stats.isEmpty()) {
-                        item {
+                        item(key = "redpack_stats_empty", contentType = "empty") {
                             Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                                 Text("这段时间暂无发包榜单数据", color = palette.muted, fontSize = 13.sp)
                             }
                         }
                     } else {
-                        items(stats.size) { idx ->
-                            val s = stats[idx]
+                        val keyedStats =
+                            assignStableKeys(stats) { s ->
+                                "rp_stat_${s.userId}_${s.username.ifBlank { s.displayName }}"
+                            }
+                        itemsIndexed(
+                            items = keyedStats,
+                            key = { _, keyed -> keyed.key },
+                            contentType = { _, _ -> "redpack_stat_row" },
+                        ) { idx, keyed ->
+                            val s = keyed.item
                             Surface(
                                 color = palette.surface,
                                 shape = RoundedCornerShape(12.dp),

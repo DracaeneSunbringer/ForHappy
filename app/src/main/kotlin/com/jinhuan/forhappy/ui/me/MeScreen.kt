@@ -34,14 +34,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.MonetizationOn
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -66,6 +71,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -98,6 +104,7 @@ import com.jinhuan.forhappy.core.update.UpdateStatus
 import com.jinhuan.forhappy.ui.components.BadgeArtIcon
 import com.jinhuan.forhappy.ui.components.BadgeChipView
 import com.jinhuan.forhappy.ui.components.BadgePill
+import com.jinhuan.forhappy.ui.components.DualGridSkeleton
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
 import com.jinhuan.forhappy.ui.components.ForHappyBellIconButton
 import com.jinhuan.forhappy.ui.components.ForHappySearchField
@@ -317,28 +324,28 @@ fun MeScreen(
                 }
 
             AssetGridCell(
-                emoji = "🪙",
+                icon = Icons.Rounded.MonetizationOn,
                 value = coinsVal,
                 label = "D币",
                 onClick = { if (me == null) onRequireLogin() else showWalletDialog = true },
                 modifier = Modifier.weight(1f),
             )
             AssetGridCell(
-                emoji = "🃏",
+                icon = Icons.Rounded.Style,
                 value = cardsVal,
                 label = "52B集卡",
                 onClick = { if (me == null) onRequireLogin() else showCardsDialog = true },
                 modifier = Modifier.weight(1f),
             )
             AssetGridCell(
-                emoji = "🎨",
+                icon = Icons.Rounded.Palette,
                 value = if (me != null && ownedBadges.isNotEmpty()) "${ownedBadges.size}枚" else "装扮",
                 label = "装扮与徽章",
                 onClick = { if (me == null) onRequireLogin() else showDecoDialog = true },
                 modifier = Modifier.weight(1f),
             )
             AssetGridCell(
-                emoji = "🎟",
+                icon = Icons.Rounded.ConfirmationNumber,
                 value = "邀请",
                 label = "邀请码",
                 onClick = { if (me == null) onRequireLogin() else showInvitesDialog = true },
@@ -881,16 +888,18 @@ fun MeScreen(
 
             // Stream Body
             if (me == null) {
-                item(key = "guest_stream") {
+                item(key = "guest_stream", contentType = "stream_guest") {
                     Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                         Text("登录后可在此查看收藏、喜欢、评论与浏览足迹", color = palette.muted, fontSize = 13.sp)
                     }
                 }
             } else if (streamLoading) {
-                item(key = "stream_loading") {
-                    Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = palette.primary)
-                    }
+                item(key = "stream_loading", contentType = "stream_loading") {
+                    DualGridSkeleton(
+                        rowCount = 3,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             } else if (streamError != null && streamItems.isEmpty()) {
                 item(key = "stream_error") {
@@ -906,13 +915,18 @@ fun MeScreen(
                     }
                 }
             } else if (streamItems.isEmpty()) {
-                item(key = "stream_empty") {
+                item(key = "stream_empty", contentType = "stream_empty") {
                     Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                         Text("该分类下暂时没有内容", color = palette.muted, fontSize = 13.sp)
                     }
                 }
             } else {
-                items(streamItems.chunked(2)) { pair ->
+                val streamRows = streamItems.distinctBy { it.id }.chunked(2)
+                items(
+                    items = streamRows,
+                    key = { pair -> pair.joinToString(prefix = "me_row_", separator = "_") { it.id.toString() } },
+                    contentType = { "me_stream_pair" },
+                ) { pair ->
                     Row(
                         modifier =
                             Modifier
@@ -1186,7 +1200,7 @@ fun MeScreen(
 
 @Composable
 private fun AssetGridCell(
-    emoji: String,
+    icon: ImageVector,
     value: String,
     label: String,
     onClick: () -> Unit,
@@ -1223,10 +1237,20 @@ private fun AssetGridCell(
                             .clip(CircleShape)
                             .background(palette.primaryContainer),
                 ) {
-                    Text(emoji, fontSize = 16.sp)
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = palette.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
             } else {
-                Text(emoji, fontSize = 16.sp)
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = palette.primary,
+                    modifier = Modifier.size(20.dp),
+                )
             }
             Text(
                 value,
@@ -1314,8 +1338,31 @@ private fun MeStreamCard(
                             ?: "No.${meme.id}"
                     ).trim()
                 Text(snippet, color = palette.text, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("♥ ${meme.likeCount.coerceAtLeast(meme.likes)} · 💬 ${meme.comments}", color = palette.muted, fontSize = 10.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Favorite,
+                            contentDescription = null,
+                            tint = palette.muted,
+                            modifier = Modifier.size(11.dp),
+                        )
+                        Text("${meme.likeCount.coerceAtLeast(meme.likes)}", color = palette.muted, fontSize = 10.sp)
+                        Text("·", color = palette.muted, fontSize = 10.sp)
+                        Icon(
+                            imageVector = Icons.Rounded.ChatBubbleOutline,
+                            contentDescription = null,
+                            tint = palette.muted,
+                            modifier = Modifier.size(11.dp),
+                        )
+                        Text("${meme.comments}", color = palette.muted, fontSize = 10.sp)
+                    }
                     meme.day?.let { Text(it, color = palette.muted, fontSize = 10.sp) }
                 }
             }

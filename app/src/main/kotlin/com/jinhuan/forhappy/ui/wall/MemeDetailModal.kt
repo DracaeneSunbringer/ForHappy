@@ -41,16 +41,19 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AddReaction
 import androidx.compose.material.icons.rounded.AlternateEmail
+import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EmojiEmotions
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -65,6 +68,7 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -75,7 +79,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -140,8 +143,10 @@ import com.jinhuan.forhappy.ui.components.BoostPillText
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
 import com.jinhuan.forhappy.ui.components.ForHappyIconAction
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
+import com.jinhuan.forhappy.ui.components.MemeDetailSkeleton
 import com.jinhuan.forhappy.ui.components.ReactionChip
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
+import com.jinhuan.forhappy.ui.components.assignStableKeys
 import com.jinhuan.forhappy.ui.components.boostPresetAccent
 import com.jinhuan.forhappy.ui.components.galleryTileContentDescription
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
@@ -463,9 +468,7 @@ fun MemeDetailModal(
                     val maxMediaHeight = maxHeight * 0.70f
 
                     if (loading) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = palette.primary)
-                        }
+                        MemeDetailSkeleton(modifier = Modifier.fillMaxSize())
                     } else if (item == null) {
                         Box(
                             modifier =
@@ -1006,7 +1009,7 @@ fun MemeDetailModal(
                                                     modifier =
                                                         Modifier
                                                             .weight(1f)
-                                                            .height(38.dp)
+                                                            .heightIn(min = 38.dp)
                                                             .clickable(role = Role.Button) {
                                                                 if (me == null) {
                                                                     onRequireLogin()
@@ -1018,8 +1021,8 @@ fun MemeDetailModal(
                                                     Box(
                                                         modifier =
                                                             Modifier
-                                                                .fillMaxSize()
-                                                                .padding(horizontal = 14.dp),
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 14.dp, vertical = 8.dp),
                                                         contentAlignment = Alignment.CenterStart,
                                                     ) {
                                                         Text("说点什么…", color = palette.muted, fontSize = 13.sp)
@@ -1072,11 +1075,11 @@ fun MemeDetailModal(
                                                     shape = RoundedCornerShape(999.dp),
                                                     modifier =
                                                         Modifier
-                                                            .height(34.dp)
+                                                            .heightIn(min = 34.dp)
                                                             .clickable(role = Role.Button) { if (me == null) onRequireLogin() else showBoostSheet = true },
                                                 ) {
                                                     Box(
-                                                        modifier = Modifier.padding(horizontal = 9.dp),
+                                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                                                         contentAlignment = Alignment.Center,
                                                     ) {
                                                         Text("「」", color = palette.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -1138,8 +1141,13 @@ fun MemeDetailModal(
                                                                 .distinct()
                                                                 .take(10)
                                                         }
+                                                    val mentionItems = remember(candidates) { (candidates + "欢欢").distinct() }
                                                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                        items(candidates + listOf("欢欢")) { uname ->
+                                                        items(
+                                                            items = mentionItems,
+                                                            key = { "mention_$it" },
+                                                            contentType = { "mention_candidate" },
+                                                        ) { uname ->
                                                             WallSheetPill(label = "@$uname", selected = false) {
                                                                 commentDraft += "@$uname "
                                                                 showMentionSuggestions = false
@@ -1220,8 +1228,8 @@ fun MemeDetailModal(
                                                     Button(
                                                         enabled = commentDraft.isNotBlank() && !postingComment,
                                                         shape = RoundedCornerShape(12.dp),
-                                                        modifier = Modifier.height(38.dp),
-                                                        contentPadding = PaddingValues(horizontal = 14.dp),
+                                                        modifier = Modifier.heightIn(min = 38.dp),
+                                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                                         colors =
                                                             ButtonDefaults.buttonColors(
                                                                 containerColor = palette.primary,
@@ -1476,8 +1484,21 @@ fun MemeDetailModal(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text("助推与回应名单", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                val keyedReplies =
+                    remember(who.replies) {
+                        assignStableKeys(who.replies) { e ->
+                            "who_reply_${e.username.ifBlank { e.displayName }}_${e.text.orEmpty()}"
+                        }
+                    }
+                val keyedReactions =
+                    remember(who.resolvedReactions) {
+                        assignStableKeys(who.resolvedReactions) { e ->
+                            "who_react_${e.username.ifBlank { e.displayName }}_${e.emoji.orEmpty()}"
+                        }
+                    }
                 LazyColumn(modifier = Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(who.replies) { entry ->
+                    items(keyedReplies, key = { it.key }, contentType = { "who_reply" }) { keyed ->
+                        val entry = keyed.item
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1488,7 +1509,8 @@ fun MemeDetailModal(
                             entry.text?.let { BoostPillText(text = it, imageLoader = api.imageLoader, fontSize = 12.sp) }
                         }
                     }
-                    items(who.resolvedReactions) { entry ->
+                    items(keyedReactions, key = { it.key }, contentType = { "who_reaction" }) { keyed ->
+                        val entry = keyed.item
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1620,6 +1642,12 @@ private fun DetailMediaStage(
                 .background(Color.Black.copy(alpha = 0.06f)),
     ) {
         if (meme.layout == "grid" && mediaItems.size > 1) {
+            val keyedMedia =
+                remember(mediaItems) {
+                    assignStableKeys(mediaItems) { m ->
+                        "gallery_${m.k.orEmpty()}_${m.resolvedFullUrl}_${m.resolvedThumbOrUrl}"
+                    }
+                }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 modifier =
@@ -1630,8 +1658,12 @@ private fun DetailMediaStage(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                items(mediaItems.size) { idx ->
-                    val item = mediaItems[idx]
+                itemsIndexed(
+                    items = keyedMedia,
+                    key = { _, keyed -> keyed.key },
+                    contentType = { _, keyed -> "gallery_${keyed.item.k.orEmpty()}" },
+                ) { idx, keyed ->
+                    val item = keyed.item
                     val url = MediaUrlRewriter.rewriteMediaUrl(item.resolvedThumbOrUrl)
                     val tileDescription =
                         galleryTileContentDescription(
@@ -2024,7 +2056,19 @@ private fun EmbeddedPuzzleCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("🎁 奖励：$rw", color = palette.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CardGiftcard,
+                                contentDescription = null,
+                                tint = palette.primary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text("奖励：$rw", color = palette.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
                         TextButton(onClick = { onCopyReward(rw) }) { Text("复制") }
                     }
                 }
@@ -2053,8 +2097,8 @@ private fun EmbeddedPuzzleCard(
                     Button(
                         enabled = !submitting && answerDraft.isNotBlank(),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.height(40.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp),
+                        modifier = Modifier.heightIn(min = 40.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         onClick = {
                             if (me == null) {
                                 onRequireLogin()
@@ -2175,8 +2219,8 @@ private fun QuickBoostComposerSheet(
                 Button(
                     enabled = !busy && units in 1..BOOST_MAX_LEN,
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(40.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp),
+                    modifier = Modifier.heightIn(min = 40.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                     onClick = { submitBoost(draft) },
                 ) {
                     Text("发送")
@@ -2594,12 +2638,20 @@ fun ComposeMemeModal(
                     )
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .toggleable(
+                                    value = spoiler,
+                                    role = Role.Checkbox,
+                                    onValueChange = { spoiler = it },
+                                ).padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("标为慎点 / NSFW（默认模糊）", color = palette.muted, fontSize = 13.sp)
-                        Switch(checked = spoiler, onCheckedChange = { spoiler = it })
+                        Checkbox(checked = spoiler, onCheckedChange = null)
                     }
 
                     if (!statusText.isNullOrBlank()) {

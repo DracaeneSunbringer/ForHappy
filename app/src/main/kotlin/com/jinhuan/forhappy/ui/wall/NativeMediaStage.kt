@@ -19,6 +19,7 @@ import androidx.activity.findViewTreeOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -50,6 +51,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AddReaction
@@ -59,9 +62,13 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.ZoomIn
+import androidx.compose.material.icons.rounded.ZoomOut
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,6 +81,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -85,8 +93,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -116,7 +131,12 @@ import com.jinhuan.forhappy.core.model.MemeMediaItem
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
 import com.jinhuan.forhappy.core.seen.LocalSeenTracker
+import com.jinhuan.forhappy.ui.components.AccessibleStepperControls
+import com.jinhuan.forhappy.ui.components.ForHappyIconAction
+import com.jinhuan.forhappy.ui.components.clampImagePanOffsets
 import com.jinhuan.forhappy.ui.components.fullscreenImageContentDescription
+import com.jinhuan.forhappy.ui.components.stepClampedFloat
+import com.jinhuan.forhappy.ui.components.stepImagePanOffsets
 import com.jinhuan.forhappy.ui.theme.LocalBossKeyActive
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
 import com.jinhuan.forhappy.ui.theme.LocalPrivacyStealthConfig
@@ -1074,9 +1094,15 @@ fun ImmersiveMediaStage(
     val pagerState = rememberPagerState(initialPage = safeInitial, pageCount = { mediaItems.size })
     var showHud by remember { mutableStateOf(true) }
     var currentZoom by remember { mutableFloatStateOf(1f) }
+    var activeZoomController by remember { mutableStateOf<ZoomableImageController?>(null) }
     var showOriginal by remember { mutableStateOf(false) }
     var pendingBlurAllOrigConfirm by remember { mutableStateOf(false) }
     var toastMsg by remember { mutableStateOf<String?>(null) }
+    val stageFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        runCatching { stageFocusRequester.requestFocus() }
+    }
 
     LaunchedEffect(pagerState.currentPage, forceBlurAll) {
         showOriginal = false
@@ -1130,7 +1156,71 @@ fun ImmersiveMediaStage(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .background(Color.Black),
+                        .background(Color.Black)
+                        .focusRequester(stageFocusRequester)
+                        .focusable()
+                        .onPreviewKeyEvent { keyEvent ->
+                            if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            val ctrl = activeZoomController
+                            when (keyEvent.key) {
+                                Key.Escape -> {
+                                    showOriginal = false
+                                    onDismiss()
+                                    true
+                                }
+                                Key.Plus, Key.Equals, Key.NumPadAdd -> {
+                                    ctrl?.zoomBy(0.5f)
+                                    ctrl != null
+                                }
+                                Key.Minus, Key.NumPadSubtract -> {
+                                    ctrl?.zoomBy(-0.5f)
+                                    ctrl != null
+                                }
+                                Key.Zero, Key.NumPad0 -> {
+                                    ctrl?.reset()
+                                    ctrl != null
+                                }
+                                Key.DirectionLeft -> {
+                                    if (ctrl != null && currentZoom > 1.02f) {
+                                        ctrl.panByStep(directionX = 1f, directionY = 0f)
+                                        true
+                                    } else if (pagerState.currentPage > 0) {
+                                        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                                Key.DirectionRight -> {
+                                    if (ctrl != null && currentZoom > 1.02f) {
+                                        ctrl.panByStep(directionX = -1f, directionY = 0f)
+                                        true
+                                    } else if (pagerState.currentPage < mediaItems.lastIndex) {
+                                        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                                Key.DirectionUp -> {
+                                    if (ctrl != null && currentZoom > 1.02f) {
+                                        ctrl.panByStep(directionX = 0f, directionY = 1f)
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                                Key.DirectionDown -> {
+                                    if (ctrl != null && currentZoom > 1.02f) {
+                                        ctrl.panByStep(directionX = 0f, directionY = -1f)
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+                                else -> false
+                            }
+                        },
             ) {
                 HorizontalPager(
                     state = pagerState,
@@ -1178,10 +1268,23 @@ fun ImmersiveMediaStage(
                                     totalCount = mediaItems.size,
                                     titleOrCaption = meme?.title?.takeIf { it.isNotBlank() } ?: meme?.caption,
                                 )
+                            val pageZoomController = remember(pageUrl) { ZoomableImageController() }
+                            DisposableEffect(isCurrent, pageZoomController) {
+                                if (isCurrent) {
+                                    activeZoomController = pageZoomController
+                                    currentZoom = pageZoomController.scale
+                                }
+                                onDispose {
+                                    if (activeZoomController === pageZoomController) {
+                                        activeZoomController = null
+                                    }
+                                }
+                            }
                             ZoomableImagePage(
                                 imageUrl = pageUrl,
                                 api = api,
                                 contentDescription = fullscreenDescription,
+                                controller = pageZoomController,
                                 onTap = { showHud = !showHud },
                                 onZoomChanged = { if (isCurrent) currentZoom = it },
                                 onDismiss = {
@@ -1308,6 +1411,101 @@ fun ImmersiveMediaStage(
                             }
                         }
 
+                        activeZoomController?.let { zoomCtrl ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Surface(
+                                    color = Color.Black.copy(alpha = 0.64f),
+                                    shape = RoundedCornerShape(999.dp),
+                                    modifier =
+                                        Modifier.border(
+                                            width = 1.dp,
+                                            color = Color.White.copy(alpha = 0.22f),
+                                            shape = RoundedCornerShape(999.dp),
+                                        ),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        AccessibleStepperControls(
+                                            onDecrement = { zoomCtrl.zoomBy(-0.5f) },
+                                            onIncrement = { zoomCtrl.zoomBy(0.5f) },
+                                            decrementLabel = "缩小",
+                                            incrementLabel = "放大",
+                                            canDecrement = currentZoom > 1.02f,
+                                            canIncrement = currentZoom < 4.99f,
+                                            decrementIcon = Icons.Rounded.ZoomOut,
+                                            incrementIcon = Icons.Rounded.ZoomIn,
+                                            valueLabel = String.format(Locale.US, "%.1fx", currentZoom),
+                                            onReset = { zoomCtrl.reset() },
+                                            resetLabel = "复位 1x",
+                                            canReset = currentZoom > 1.02f,
+                                            compact = true,
+                                            minTargetSize = 36.dp,
+                                            containerColor = Color.White.copy(alpha = 0.14f),
+                                            contentColor = Color.White,
+                                            disabledContentColor = Color.White.copy(alpha = 0.35f),
+                                            borderColor = Color.White.copy(alpha = 0.2f),
+                                            iconSize = 18.dp,
+                                        )
+
+                                        if (currentZoom > 1.02f) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                            ) {
+                                                ForHappyIconAction(
+                                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                                    contentDescription = "向左平移",
+                                                    tint = Color.White,
+                                                    iconSize = 20.dp,
+                                                    compact = true,
+                                                    minTargetSize = 36.dp,
+                                                    containerColor = Color.White.copy(alpha = 0.14f),
+                                                    onClick = { zoomCtrl.panByStep(directionX = 1f, directionY = 0f) },
+                                                )
+                                                ForHappyIconAction(
+                                                    imageVector = Icons.Rounded.KeyboardArrowUp,
+                                                    contentDescription = "向上平移",
+                                                    tint = Color.White,
+                                                    iconSize = 20.dp,
+                                                    compact = true,
+                                                    minTargetSize = 36.dp,
+                                                    containerColor = Color.White.copy(alpha = 0.14f),
+                                                    onClick = { zoomCtrl.panByStep(directionX = 0f, directionY = 1f) },
+                                                )
+                                                ForHappyIconAction(
+                                                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                                                    contentDescription = "向下平移",
+                                                    tint = Color.White,
+                                                    iconSize = 20.dp,
+                                                    compact = true,
+                                                    minTargetSize = 36.dp,
+                                                    containerColor = Color.White.copy(alpha = 0.14f),
+                                                    onClick = { zoomCtrl.panByStep(directionX = 0f, directionY = -1f) },
+                                                )
+                                                ForHappyIconAction(
+                                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                                    contentDescription = "向右平移",
+                                                    tint = Color.White,
+                                                    iconSize = 20.dp,
+                                                    compact = true,
+                                                    minTargetSize = 36.dp,
+                                                    containerColor = Color.White.copy(alpha = 0.14f),
+                                                    onClick = { zoomCtrl.panByStep(directionX = -1f, directionY = 0f) },
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         if (meme != null) {
                             Surface(
                                 color = Color.Black.copy(alpha = 0.62f),
@@ -1407,11 +1605,57 @@ fun ImmersiveMediaStage(
     }
 }
 
+@Stable
+private class ZoomableImageController {
+    var scale by mutableFloatStateOf(1f)
+    var offsetX by mutableFloatStateOf(0f)
+    var offsetY by mutableFloatStateOf(0f)
+    var viewport by mutableStateOf(IntSize.Zero)
+
+    fun zoomBy(delta: Float) {
+        val nextScale = stepClampedFloat(scale, delta, 1f, 5f)
+        if (nextScale <= 1.01f) {
+            reset()
+        } else {
+            scale = nextScale
+            val (cx, cy) = clampImagePanOffsets(nextScale, offsetX, offsetY, viewport.width, viewport.height)
+            offsetX = cx
+            offsetY = cy
+        }
+    }
+
+    fun reset() {
+        scale = 1f
+        offsetX = 0f
+        offsetY = 0f
+    }
+
+    fun panByStep(
+        directionX: Float,
+        directionY: Float,
+    ) {
+        if (scale <= 1.02f) return
+        val (cx, cy) =
+            stepImagePanOffsets(
+                scale = scale,
+                currentX = offsetX,
+                currentY = offsetY,
+                directionX = directionX,
+                directionY = directionY,
+                viewportWidth = viewport.width,
+                viewportHeight = viewport.height,
+            )
+        offsetX = cx
+        offsetY = cy
+    }
+}
+
 @Composable
 private fun ZoomableImagePage(
     imageUrl: String,
     api: ForHappyApiClient,
     contentDescription: String,
+    controller: ZoomableImageController = remember(imageUrl) { ZoomableImageController() },
     onTap: () -> Unit,
     onZoomChanged: (Float) -> Unit,
     onDismiss: () -> Unit,
@@ -1420,83 +1664,71 @@ private fun ZoomableImagePage(
     val pullThresholdPx = with(density) { 120.dp.toPx() }
     val edgeZonePx = with(density) { 24.dp.toPx() }
 
-    var scale by remember(imageUrl) { mutableFloatStateOf(1f) }
-    var offsetX by remember(imageUrl) { mutableFloatStateOf(0f) }
-    var offsetY by remember(imageUrl) { mutableFloatStateOf(0f) }
     var pullDismissY by remember(imageUrl) { mutableFloatStateOf(0f) }
-    var viewport by remember { mutableStateOf(IntSize.Zero) }
 
-    LaunchedEffect(scale) { onZoomChanged(scale) }
+    LaunchedEffect(controller.scale) { onZoomChanged(controller.scale) }
 
     fun clampOffsets(
         newScale: Float,
         candX: Float,
         candY: Float,
         size: IntSize,
-    ): Pair<Float, Float> {
-        val maxX = ((size.width * (newScale - 1f)) / 2f).coerceAtLeast(0f)
-        val maxY = ((size.height * (newScale - 1f)) / 2f).coerceAtLeast(0f)
-        return candX.coerceIn(-maxX, maxX) to candY.coerceIn(-maxY, maxY)
-    }
+    ): Pair<Float, Float> = clampImagePanOffsets(newScale, candX, candY, size.width, size.height)
 
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = (1f - (pullDismissY / (pullThresholdPx * 3f))).coerceIn(0.45f, 1f)))
-                .onSizeChanged { viewport = it }
-                .pointerInput(imageUrl) {
+                .onSizeChanged { controller.viewport = it }
+                .pointerInput(imageUrl, controller) {
                     detectTapGestures(
                         onTap = { onTap() },
                         onDoubleTap = { tapOffset ->
-                            if (scale > 1.15f) {
-                                scale = 1f
-                                offsetX = 0f
-                                offsetY = 0f
+                            if (controller.scale > 1.15f) {
+                                controller.reset()
                             } else {
                                 val target = 2.5f
-                                val rawX = (viewport.width / 2f - tapOffset.x) * (target - 1f)
-                                val rawY = (viewport.height / 2f - tapOffset.y) * (target - 1f)
-                                val (cx, cy) = clampOffsets(target, rawX, rawY, viewport)
-                                scale = target
-                                offsetX = cx
-                                offsetY = cy
+                                val rawX = (controller.viewport.width / 2f - tapOffset.x) * (target - 1f)
+                                val rawY = (controller.viewport.height / 2f - tapOffset.y) * (target - 1f)
+                                val (cx, cy) = clampOffsets(target, rawX, rawY, controller.viewport)
+                                controller.scale = target
+                                controller.offsetX = cx
+                                controller.offsetY = cy
                             }
                         },
                     )
-                }.pointerInput(imageUrl) {
+                }.pointerInput(imageUrl, controller) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        val startedNearEdge = down.position.x < edgeZonePx || down.position.x > (viewport.width - edgeZonePx)
+                        val startedNearEdge = down.position.x < edgeZonePx || down.position.x > (controller.viewport.width - edgeZonePx)
                         do {
                             val event = awaitPointerEvent()
                             val pressed = event.changes.count { it.pressed }
                             if (pressed >= 2) {
                                 val zoom = event.calculateZoom()
                                 val pan = event.calculatePan()
-                                val nextScale = (scale * zoom).coerceIn(1f, 5f)
-                                scale = nextScale
+                                val nextScale = (controller.scale * zoom).coerceIn(1f, 5f)
+                                controller.scale = nextScale
                                 pullDismissY = 0f
                                 if (nextScale <= 1.01f) {
-                                    scale = 1f
-                                    offsetX = 0f
-                                    offsetY = 0f
+                                    controller.reset()
                                 } else {
-                                    val (cx, cy) = clampOffsets(nextScale, offsetX + pan.x, offsetY + pan.y, viewport)
-                                    offsetX = cx
-                                    offsetY = cy
+                                    val (cx, cy) = clampOffsets(nextScale, controller.offsetX + pan.x, controller.offsetY + pan.y, controller.viewport)
+                                    controller.offsetX = cx
+                                    controller.offsetY = cy
                                 }
                                 event.changes.forEach { it.consume() }
                             } else if (pressed == 1) {
                                 val pan = event.calculatePan()
-                                if (scale > 1.02f && !startedNearEdge) {
-                                    val (cx, cy) = clampOffsets(scale, offsetX + pan.x, offsetY + pan.y, viewport)
-                                    offsetX = cx
-                                    offsetY = cy
+                                if (controller.scale > 1.02f && !startedNearEdge) {
+                                    val (cx, cy) = clampOffsets(controller.scale, controller.offsetX + pan.x, controller.offsetY + pan.y, controller.viewport)
+                                    controller.offsetX = cx
+                                    controller.offsetY = cy
                                     if (pan.x != 0f || pan.y != 0f) {
                                         event.changes.forEach { it.consume() }
                                     }
-                                } else if (scale <= 1.02f && !startedNearEdge && abs(pan.y) > abs(pan.x) * 1.2f && (pullDismissY > 0f || pan.y > 0f)) {
+                                } else if (controller.scale <= 1.02f && !startedNearEdge && abs(pan.y) > abs(pan.x) * 1.2f && (pullDismissY > 0f || pan.y > 0f)) {
                                     pullDismissY = (pullDismissY + pan.y).coerceAtLeast(0f)
                                     if (pan.y != 0f) {
                                         event.changes.forEach { it.consume() }
@@ -1505,7 +1737,7 @@ private fun ZoomableImagePage(
                             }
                         } while (event.changes.any { it.pressed })
 
-                        if (pullDismissY > pullThresholdPx && scale <= 1.02f) {
+                        if (pullDismissY > pullThresholdPx && controller.scale <= 1.02f) {
                             onDismiss()
                         } else {
                             pullDismissY = 0f
@@ -1523,10 +1755,10 @@ private fun ZoomableImagePage(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                        translationX = offsetX
-                        translationY = offsetY + pullDismissY
+                        scaleX = controller.scale
+                        scaleY = controller.scale
+                        translationX = controller.offsetX
+                        translationY = controller.offsetY + pullDismissY
                     },
         )
     }
