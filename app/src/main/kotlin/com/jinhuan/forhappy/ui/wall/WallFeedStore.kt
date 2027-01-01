@@ -70,12 +70,22 @@ data class WallDaysRequest(
 
 interface WallFeedDataSource {
     suspend fun fetchMemesPage(request: WallFeedPageRequest): Result<MemesPageResponse>
+
     suspend fun fetchDays(request: WallDaysRequest): DaysResponse?
+
     suspend fun toggleLike(memeId: Long): JsonObject?
+
     suspend fun flushSeen(): Boolean = true
+
     fun guestSeenSnapshot(): List<Long> = emptyList()
+
     fun ingestFetchedMemes(items: List<MemeItem>) {}
-    fun isSeen(memeId: Long, seenAt: Long?): Boolean = false
+
+    fun isSeen(
+        memeId: Long,
+        seenAt: Long?,
+    ): Boolean = false
+
     fun resetDayDeltaCounter() {}
 }
 
@@ -126,8 +136,10 @@ class ApiWallFeedDataSource(
         seenTracker?.ingestFetchedMemes(items)
     }
 
-    override fun isSeen(memeId: Long, seenAt: Long?): Boolean =
-        seenTracker?.isSeen(memeId, seenAt) == true
+    override fun isSeen(
+        memeId: Long,
+        seenAt: Long?,
+    ): Boolean = seenTracker?.isSeen(memeId, seenAt) == true
 
     override fun resetDayDeltaCounter() {
         seenTracker?.resetDayDeltaCounter()
@@ -173,111 +185,117 @@ class WallFeedStore(
             )
         }
 
-        reloadJob = scope.launch {
-            val flushOk = dataSource.flushSeen()
-            if (generation != requestGeneration) return@launch
+        reloadJob =
+            scope.launch {
+                val flushOk = dataSource.flushSeen()
+                if (generation != requestGeneration) return@launch
 
-            val guestSnap = if (!isLoggedIn && filter.unseenOnly) {
-                dataSource.guestSeenSnapshot()
-            } else {
-                emptyList()
-            }
-            val useFlatPage = filter.fromDay == null && filter.focusMemeId == null
-            val tagsCsv = filter.tags.takeIf { it.isNotEmpty() }?.joinToString(",")
-            val q = filter.searchQuery.trim().ifBlank { null }
-            val author = filter.author.trim().ifBlank { null }
-            val series = filter.series.trim().ifBlank { null }
-            val nsfwParam = filter.nsfwQueryValue()
+                val guestSnap =
+                    if (!isLoggedIn && filter.unseenOnly) {
+                        dataSource.guestSeenSnapshot()
+                    } else {
+                        emptyList()
+                    }
+                val useFlatPage = filter.fromDay == null && filter.focusMemeId == null
+                val tagsCsv = filter.tags.takeIf { it.isNotEmpty() }?.joinToString(",")
+                val q = filter.searchQuery.trim().ifBlank { null }
+                val author = filter.author.trim().ifBlank { null }
+                val series = filter.series.trim().ifBlank { null }
+                val nsfwParam = filter.nsfwQueryValue()
 
-            val pageDef = async {
-                dataSource.fetchMemesPage(
-                    WallFeedPageRequest(
-                        limit = 40,
-                        offset = 0,
-                        page = if (useFlatPage) 1 else null,
-                        day = filter.fromDay,
-                        focus = filter.focusMemeId,
-                        tag = tagsCsv,
-                        query = q,
-                        series = series,
-                        sort = filter.sort,
-                        unseenOnly = filter.unseenOnly,
-                        beforeAnchor = null,
-                        guestSeenIds = guestSnap,
-                        textFilter = filter.textFilter,
-                        nsfwModeParam = nsfwParam,
-                        author = author,
-                    ),
-                )
-            }
-            val daysDef = async {
-                if (filter.isByDay) {
-                    dataSource.fetchDays(
-                        WallDaysRequest(
-                            limitDays = 45,
-                            fromDay = filter.fromDay,
-                            tag = tagsCsv,
-                            search = q,
-                            sort = filter.sort,
-                            unseenOnly = filter.unseenOnly,
-                            guestSeenIds = guestSnap,
-                            textFilter = filter.textFilter,
-                            nsfwModeParam = nsfwParam,
-                            author = author,
-                        ),
-                    )
-                } else {
-                    null
+                val pageDef =
+                    async {
+                        dataSource.fetchMemesPage(
+                            WallFeedPageRequest(
+                                limit = 40,
+                                offset = 0,
+                                page = if (useFlatPage) 1 else null,
+                                day = filter.fromDay,
+                                focus = filter.focusMemeId,
+                                tag = tagsCsv,
+                                query = q,
+                                series = series,
+                                sort = filter.sort,
+                                unseenOnly = filter.unseenOnly,
+                                beforeAnchor = null,
+                                guestSeenIds = guestSnap,
+                                textFilter = filter.textFilter,
+                                nsfwModeParam = nsfwParam,
+                                author = author,
+                            ),
+                        )
+                    }
+                val daysDef =
+                    async {
+                        if (filter.isByDay) {
+                            dataSource.fetchDays(
+                                WallDaysRequest(
+                                    limitDays = 45,
+                                    fromDay = filter.fromDay,
+                                    tag = tagsCsv,
+                                    search = q,
+                                    sort = filter.sort,
+                                    unseenOnly = filter.unseenOnly,
+                                    guestSeenIds = guestSnap,
+                                    textFilter = filter.textFilter,
+                                    nsfwModeParam = nsfwParam,
+                                    author = author,
+                                ),
+                            )
+                        } else {
+                            null
+                        }
+                    }
+
+                val pageResult = pageDef.await()
+                val daysResp = daysDef.await()
+                if (generation != requestGeneration) return@launch
+
+                val page =
+                    pageResult.getOrElse { err ->
+                        val errMsg = err.message?.takeIf { it.isNotBlank() } ?: "加载失败，请重试"
+                        val hadLoadedPosts = _state.value.memes.isNotEmpty()
+                        _state.update { cur ->
+                            cur.copy(
+                                loading = false,
+                                refreshing = false,
+                                feedError = errMsg,
+                            )
+                        }
+                        if (hadLoadedPosts) {
+                            _toastMessages.tryEmit(errMsg)
+                        }
+                        return@launch
+                    }
+
+                if (daysResp != null && flushOk) {
+                    dataSource.resetDayDeltaCounter()
                 }
-            }
+                dataSource.ingestFetchedMemes(page.items)
+                val filtered =
+                    if (filter.unseenOnly) {
+                        page.items.filter { !dataSource.isSeen(it.id, it.seenAt) }
+                    } else {
+                        page.items
+                    }
 
-            val pageResult = pageDef.await()
-            val daysResp = daysDef.await()
-            if (generation != requestGeneration) return@launch
-
-            val page = pageResult.getOrElse { err ->
-                val errMsg = err.message?.takeIf { it.isNotBlank() } ?: "加载失败，请重试"
-                val hadLoadedPosts = _state.value.memes.isNotEmpty()
                 _state.update { cur ->
                     cur.copy(
+                        memes = filtered,
+                        daysMeta = daysResp?.days ?: cur.daysMeta,
                         loading = false,
                         refreshing = false,
-                        feedError = errMsg,
+                        loadingMore = false,
+                        hasMore = page.more,
+                        fetchOffset = page.offset + page.items.size,
+                        currentPage = 1,
+                        unseenAnchor = page.anchor,
+                        feedError = null,
+                        loadMoreError = null,
                     )
                 }
-                if (hadLoadedPosts) {
-                    _toastMessages.tryEmit(errMsg)
-                }
-                return@launch
+                onLoaded?.invoke(filtered)
             }
-
-            if (daysResp != null && flushOk) {
-                dataSource.resetDayDeltaCounter()
-            }
-            dataSource.ingestFetchedMemes(page.items)
-            val filtered = if (filter.unseenOnly) {
-                page.items.filter { !dataSource.isSeen(it.id, it.seenAt) }
-            } else {
-                page.items
-            }
-
-            _state.update { cur ->
-                cur.copy(
-                    memes = filtered,
-                    daysMeta = daysResp?.days ?: cur.daysMeta,
-                    loading = false,
-                    refreshing = false,
-                    loadingMore = false,
-                    hasMore = page.more,
-                    fetchOffset = page.offset + page.items.size,
-                    currentPage = 1,
-                    unseenAnchor = page.anchor,
-                    feedError = null,
-                    loadMoreError = null,
-                )
-            }
-            onLoaded?.invoke(filtered)
-        }
     }
 
     fun loadMore() {
@@ -291,100 +309,109 @@ class WallFeedStore(
 
         _state.update { it.copy(loadingMore = true, loadMoreError = null) }
 
-        loadMoreJob = scope.launch {
-            if (filter.unseenOnly) {
-                dataSource.flushSeen()
-                if (generation != requestGeneration) return@launch
-            }
-            val guestSnap = if (!isLoggedIn && filter.unseenOnly) {
-                dataSource.guestSeenSnapshot()
-            } else {
-                emptyList()
-            }
-            val useFlatPage = filter.fromDay == null && filter.focusMemeId == null
-            val tagsCsv = filter.tags.takeIf { it.isNotEmpty() }?.joinToString(",")
-            val q = filter.searchQuery.trim().ifBlank { null }
-            val author = filter.author.trim().ifBlank { null }
-            val series = filter.series.trim().ifBlank { null }
-            val nsfwParam = filter.nsfwQueryValue()
-            val existingIds = _state.value.memes.asSequence().map { it.id }.toHashSet()
-
-            var nextOffset = _state.value.fetchOffset
-            var nextPageNumber = _state.value.currentPage
-            var nextAnchor = _state.value.unseenAnchor
-            var nextHasMore = _state.value.hasMore
-            var hops = 0
-            val accAppended = mutableListOf<MemeItem>()
-
-            while (hops < 3 && accAppended.isEmpty() && nextHasMore) {
-                hops += 1
-                val reqPage = if (useFlatPage) nextPageNumber + 1 else null
-                val res = dataSource.fetchMemesPage(
-                    WallFeedPageRequest(
-                        limit = 30,
-                        offset = nextOffset,
-                        page = reqPage,
-                        day = filter.fromDay,
-                        focus = null,
-                        tag = tagsCsv,
-                        query = q,
-                        series = series,
-                        sort = filter.sort,
-                        unseenOnly = filter.unseenOnly,
-                        beforeAnchor = nextAnchor,
-                        guestSeenIds = guestSnap,
-                        textFilter = filter.textFilter,
-                        nsfwModeParam = nsfwParam,
-                        author = author,
-                    ),
-                )
-                if (generation != requestGeneration) return@launch
-
-                val page = res.getOrElse { err ->
-                    val errMsg = err.message?.takeIf { it.isNotBlank() } ?: "加载更多失败，请重试"
-                    _state.update { cur ->
-                        cur.copy(
-                            memes = if (accAppended.isNotEmpty()) cur.memes + accAppended else cur.memes,
-                            fetchOffset = nextOffset,
-                            currentPage = nextPageNumber,
-                            unseenAnchor = nextAnchor,
-                            hasMore = true,
-                            loadingMore = false,
-                            loadMoreError = errMsg,
-                        )
+        loadMoreJob =
+            scope.launch {
+                if (filter.unseenOnly) {
+                    dataSource.flushSeen()
+                    if (generation != requestGeneration) return@launch
+                }
+                val guestSnap =
+                    if (!isLoggedIn && filter.unseenOnly) {
+                        dataSource.guestSeenSnapshot()
+                    } else {
+                        emptyList()
                     }
-                    return@launch
+                val useFlatPage = filter.fromDay == null && filter.focusMemeId == null
+                val tagsCsv = filter.tags.takeIf { it.isNotEmpty() }?.joinToString(",")
+                val q = filter.searchQuery.trim().ifBlank { null }
+                val author = filter.author.trim().ifBlank { null }
+                val series = filter.series.trim().ifBlank { null }
+                val nsfwParam = filter.nsfwQueryValue()
+                val existingIds =
+                    _state.value.memes
+                        .asSequence()
+                        .map { it.id }
+                        .toHashSet()
+
+                var nextOffset = _state.value.fetchOffset
+                var nextPageNumber = _state.value.currentPage
+                var nextAnchor = _state.value.unseenAnchor
+                var nextHasMore = _state.value.hasMore
+                var hops = 0
+                val accAppended = mutableListOf<MemeItem>()
+
+                while (hops < 3 && accAppended.isEmpty() && nextHasMore) {
+                    hops += 1
+                    val reqPage = if (useFlatPage) nextPageNumber + 1 else null
+                    val res =
+                        dataSource.fetchMemesPage(
+                            WallFeedPageRequest(
+                                limit = 30,
+                                offset = nextOffset,
+                                page = reqPage,
+                                day = filter.fromDay,
+                                focus = null,
+                                tag = tagsCsv,
+                                query = q,
+                                series = series,
+                                sort = filter.sort,
+                                unseenOnly = filter.unseenOnly,
+                                beforeAnchor = nextAnchor,
+                                guestSeenIds = guestSnap,
+                                textFilter = filter.textFilter,
+                                nsfwModeParam = nsfwParam,
+                                author = author,
+                            ),
+                        )
+                    if (generation != requestGeneration) return@launch
+
+                    val page =
+                        res.getOrElse { err ->
+                            val errMsg = err.message?.takeIf { it.isNotBlank() } ?: "加载更多失败，请重试"
+                            _state.update { cur ->
+                                cur.copy(
+                                    memes = if (accAppended.isNotEmpty()) cur.memes + accAppended else cur.memes,
+                                    fetchOffset = nextOffset,
+                                    currentPage = nextPageNumber,
+                                    unseenAnchor = nextAnchor,
+                                    hasMore = true,
+                                    loadingMore = false,
+                                    loadMoreError = errMsg,
+                                )
+                            }
+                            return@launch
+                        }
+
+                    if (useFlatPage) {
+                        nextPageNumber += 1
+                    }
+                    if (nextAnchor == null && page.anchor != null) {
+                        nextAnchor = page.anchor
+                    }
+                    dataSource.ingestFetchedMemes(page.items)
+                    val batch =
+                        page.items.filter { existingIds.add(it.id) }.let { list ->
+                            if (filter.unseenOnly) list.filter { !dataSource.isSeen(it.id, it.seenAt) } else list
+                        }
+                    accAppended.addAll(batch)
+                    nextOffset = page.offset + page.items.size
+                    nextHasMore = page.more && page.items.isNotEmpty()
                 }
 
-                if (useFlatPage) {
-                    nextPageNumber += 1
+                if (generation != requestGeneration) return@launch
+
+                _state.update { cur ->
+                    cur.copy(
+                        memes = if (accAppended.isNotEmpty()) cur.memes + accAppended else cur.memes,
+                        fetchOffset = nextOffset,
+                        currentPage = nextPageNumber,
+                        unseenAnchor = nextAnchor,
+                        hasMore = nextHasMore,
+                        loadingMore = false,
+                        loadMoreError = null,
+                    )
                 }
-                if (nextAnchor == null && page.anchor != null) {
-                    nextAnchor = page.anchor
-                }
-                dataSource.ingestFetchedMemes(page.items)
-                val batch = page.items.filter { existingIds.add(it.id) }.let { list ->
-                    if (filter.unseenOnly) list.filter { !dataSource.isSeen(it.id, it.seenAt) } else list
-                }
-                accAppended.addAll(batch)
-                nextOffset = page.offset + page.items.size
-                nextHasMore = page.more && page.items.isNotEmpty()
             }
-
-            if (generation != requestGeneration) return@launch
-
-            _state.update { cur ->
-                cur.copy(
-                    memes = if (accAppended.isNotEmpty()) cur.memes + accAppended else cur.memes,
-                    fetchOffset = nextOffset,
-                    currentPage = nextPageNumber,
-                    unseenAnchor = nextAnchor,
-                    hasMore = nextHasMore,
-                    loadingMore = false,
-                    loadMoreError = null,
-                )
-            }
-        }
     }
 
     fun toggleLike(memeId: Long) {
@@ -401,17 +428,18 @@ class WallFeedStore(
 
         _state.update { cur ->
             cur.copy(
-                memes = cur.memes.map { item ->
-                    if (item.id == memeId) {
-                        item.copy(
-                            liked = optimisticLiked,
-                            likes = optimisticLikes,
-                            likeCount = optimisticLikeCount,
-                        )
-                    } else {
-                        item
-                    }
-                },
+                memes =
+                    cur.memes.map { item ->
+                        if (item.id == memeId) {
+                            item.copy(
+                                liked = optimisticLiked,
+                                likes = optimisticLikes,
+                                likeCount = optimisticLikeCount,
+                            )
+                        } else {
+                            item
+                        }
+                    },
             )
         }
 
@@ -421,38 +449,41 @@ class WallFeedStore(
                 if (res == null) {
                     _state.update { cur ->
                         cur.copy(
-                            memes = cur.memes.map { item ->
-                                if (item.id == memeId) {
-                                    item.copy(
-                                        liked = previous.liked,
-                                        likes = previous.likes,
-                                        likeCount = previous.likeCount,
-                                    )
-                                } else {
-                                    item
-                                }
-                            },
-                        )
-                    }
-                    _toastMessages.tryEmit("点赞失败，请重试")
-                } else {
-                    val serverLiked = res["liked"]?.jsonPrimitive?.booleanOrNull
-                    val serverLikes = res["likes"]?.jsonPrimitive?.intOrNull
-                        ?: res["like_count"]?.jsonPrimitive?.intOrNull
-                    if (serverLiked != null || serverLikes != null) {
-                        _state.update { cur ->
-                            cur.copy(
-                                memes = cur.memes.map { item ->
+                            memes =
+                                cur.memes.map { item ->
                                     if (item.id == memeId) {
                                         item.copy(
-                                            liked = serverLiked ?: item.liked,
-                                            likes = serverLikes ?: item.likes,
-                                            likeCount = serverLikes ?: item.likeCount,
+                                            liked = previous.liked,
+                                            likes = previous.likes,
+                                            likeCount = previous.likeCount,
                                         )
                                     } else {
                                         item
                                     }
                                 },
+                        )
+                    }
+                    _toastMessages.tryEmit("点赞失败，请重试")
+                } else {
+                    val serverLiked = res["liked"]?.jsonPrimitive?.booleanOrNull
+                    val serverLikes =
+                        res["likes"]?.jsonPrimitive?.intOrNull
+                            ?: res["like_count"]?.jsonPrimitive?.intOrNull
+                    if (serverLiked != null || serverLikes != null) {
+                        _state.update { cur ->
+                            cur.copy(
+                                memes =
+                                    cur.memes.map { item ->
+                                        if (item.id == memeId) {
+                                            item.copy(
+                                                liked = serverLiked ?: item.liked,
+                                                likes = serverLikes ?: item.likes,
+                                                likeCount = serverLikes ?: item.likeCount,
+                                            )
+                                        } else {
+                                            item
+                                        }
+                                    },
                             )
                         }
                     }

@@ -10,7 +10,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WebSecurityPoliciesTest {
-
     @Test
     fun trustedBridgeOriginAllowsOnlyHttps52dmemeAndCcOrigins() {
         assertTrue(WebSecurityPolicies.isTrustedBridgeOrigin("https://52dmeme.com"))
@@ -189,11 +188,12 @@ class WebSecurityPoliciesTest {
             "weixin://dl/business/",
             "alipays://platformapi/startapp",
         ).forEach { blockedUrl ->
-            val decision = WebSecurityPolicies.evaluateWebNavigation(
-                urlString = blockedUrl,
-                isForMainFrame = true,
-                hasGesture = true,
-            )
+            val decision =
+                WebSecurityPolicies.evaluateWebNavigation(
+                    urlString = blockedUrl,
+                    isForMainFrame = true,
+                    hasGesture = true,
+                )
             assertEquals("Expected $blockedUrl to be blocked", WebSecurityPolicies.WebNavigationDecision.BLOCK, decision)
         }
 

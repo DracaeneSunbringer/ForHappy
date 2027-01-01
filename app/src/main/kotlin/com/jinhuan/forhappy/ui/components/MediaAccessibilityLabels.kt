@@ -10,14 +10,17 @@ import com.jinhuan.forhappy.R
  * and avoids leaking hidden content when blur privacy is enabled.
  */
 object MediaAccessibilityLabels {
-
     private const val MAX_SNIPPET_LENGTH = 32
 
-    fun sanitizeSnippet(raw: String?, maxLength: Int = MAX_SNIPPET_LENGTH): String? {
-        val collapsed = raw
-            ?.replace(Regex("\\s+"), " ")
-            ?.trim()
-            .orEmpty()
+    fun sanitizeSnippet(
+        raw: String?,
+        maxLength: Int = MAX_SNIPPET_LENGTH,
+    ): String? {
+        val collapsed =
+            raw
+                ?.replace(Regex("\\s+"), " ")
+                ?.trim()
+                .orEmpty()
         if (collapsed.isEmpty()) return null
         return if (collapsed.length <= maxLength) {
             collapsed
@@ -186,7 +189,10 @@ fun messagePreviewThumbnailContentDescription(authorLabel: String?): String {
 }
 
 @Composable
-fun linkPreviewImageContentDescription(index: Int, totalCount: Int): String {
+fun linkPreviewImageContentDescription(
+    index: Int,
+    totalCount: Int,
+): String {
     val safeTotal = totalCount.coerceAtLeast(1)
     if (safeTotal <= 1) return stringResource(R.string.cd_link_preview_image)
     val safeOneBased = (index + 1).coerceIn(1, safeTotal)
@@ -194,7 +200,10 @@ fun linkPreviewImageContentDescription(index: Int, totalCount: Int): String {
 }
 
 @Composable
-fun profileCardImageContentDescription(imageCount: Int, isBlurred: Boolean): String {
+fun profileCardImageContentDescription(
+    imageCount: Int,
+    isBlurred: Boolean,
+): String {
     val safeCount = imageCount.coerceAtLeast(1)
     return when {
         isBlurred && safeCount > 1 -> stringResource(R.string.cd_profile_card_image_blurred_multi, safeCount)

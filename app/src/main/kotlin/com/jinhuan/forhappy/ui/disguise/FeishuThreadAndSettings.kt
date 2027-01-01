@@ -1,13 +1,10 @@
 package com.jinhuan.forhappy.ui.disguise
 
-import androidx.compose.ui.semantics.Role
-
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
-import com.jinhuan.forhappy.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -33,7 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -61,7 +57,6 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.OpenInFull
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -97,6 +92,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -107,6 +103,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.jinhuan.forhappy.BuildConfig
+import com.jinhuan.forhappy.R
 import com.jinhuan.forhappy.core.compose.ComposeTrayItem
 import com.jinhuan.forhappy.core.model.AppDisguiseMode
 import com.jinhuan.forhappy.core.model.AppIconAlias
@@ -126,8 +123,6 @@ import com.jinhuan.forhappy.ui.components.RichChatBodyView
 import com.jinhuan.forhappy.ui.components.forHappyInputTextStyle
 import com.jinhuan.forhappy.ui.theme.LocalBossKeyActive
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
-import com.jinhuan.forhappy.ui.theme.LocalPrivacyStealthConfig
-import com.jinhuan.forhappy.ui.wall.ImmersiveMediaStage
 import com.jinhuan.forhappy.ui.wall.NativeVideoPlayer
 import com.jinhuan.forhappy.ui.wall.saveMediaToSystemGallery
 import kotlinx.coroutines.Dispatchers
@@ -198,13 +193,14 @@ internal fun rememberFeishuColors(): FeishuThemePalette {
     }
 }
 
-internal val FEISHU_WORK_QUICK_PHRASES: List<String> = listOf(
-    "收到，已阅",
-    "同意，按这个推进",
-    "辛苦了，点赞",
-    "已对齐",
-    "+1",
-)
+internal val FEISHU_WORK_QUICK_PHRASES: List<String> =
+    listOf(
+        "收到，已阅",
+        "同意，按这个推进",
+        "辛苦了，点赞",
+        "已对齐",
+        "+1",
+    )
 
 /**
  * Official Feishu paper-bird vector mark (`FS_MARK` viewBox `0 0 32 32`).
@@ -225,22 +221,24 @@ internal fun FeishuBrandMark(
             size = Size(w, h),
             cornerRadius = CornerRadius(8f * sx, 8f * sy),
         )
-        val wingPath = Path().apply {
-            moveTo(7f * sx, 15.5f * sy)
-            lineTo(24.5f * sx, 8f * sy)
-            lineTo(20.3f * sx, 24.3f * sy)
-            lineTo(14.9f * sx, 19.9f * sy)
-            lineTo(11.5f * sx, 23.0f * sy)
-            lineTo(11.8f * sx, 18.0f * sy)
-            close()
-        }
+        val wingPath =
+            Path().apply {
+                moveTo(7f * sx, 15.5f * sy)
+                lineTo(24.5f * sx, 8f * sy)
+                lineTo(20.3f * sx, 24.3f * sy)
+                lineTo(14.9f * sx, 19.9f * sy)
+                lineTo(11.5f * sx, 23.0f * sy)
+                lineTo(11.8f * sx, 18.0f * sy)
+                close()
+            }
         drawPath(path = wingPath, color = Color.White)
-        val foldPath = Path().apply {
-            moveTo(11.8f * sx, 18.0f * sy)
-            lineTo(20.5f * sx, 10.7f * sy)
-            lineTo(14.5f * sx, 19.1f * sy)
-            close()
-        }
+        val foldPath =
+            Path().apply {
+                moveTo(11.8f * sx, 18.0f * sy)
+                lineTo(20.5f * sx, 10.7f * sy)
+                lineTo(14.5f * sx, 19.1f * sy)
+                close()
+            }
         drawPath(path = foldPath, color = Color(0xFFC2D4FF))
     }
 }
@@ -256,14 +254,15 @@ internal fun FeishuGroupMosaicAvatar(
     size: Dp = 46.dp,
     modifier: Modifier = Modifier,
 ) {
-    val members = remember(seedKey) {
-        val baseHash = abs(seedKey.hashCode()).toLong()
-        (0..3).map { idx ->
-            val name = FeishuDisguiseHelpers.imFake(baseHash + idx * 131L + 7L)
-            val surname = name.take(1).ifBlank { "同" }
-            surname to FeishuDisguiseHelpers.imColor("$seedKey#$idx#$name")
+    val members =
+        remember(seedKey) {
+            val baseHash = abs(seedKey.hashCode()).toLong()
+            (0..3).map { idx ->
+                val name = FeishuDisguiseHelpers.imFake(baseHash + idx * 131L + 7L)
+                val surname = name.take(1).ifBlank { "同" }
+                surname to FeishuDisguiseHelpers.imColor("$seedKey#$idx#$name")
+            }
         }
-    }
     val outerRadius = size * 0.22f
     val pad = size * 0.07f
     val gap = size * 0.045f
@@ -272,11 +271,12 @@ internal fun FeishuGroupMosaicAvatar(
     val fontSp = (cellSize.value * 0.54f).coerceIn(8f, 12f).sp
 
     Box(
-        modifier = modifier
-            .size(size)
-            .clip(RoundedCornerShape(outerRadius))
-            .background(fc.reactionBg)
-            .padding(pad),
+        modifier =
+            modifier
+                .size(size)
+                .clip(RoundedCornerShape(outerRadius))
+                .background(fc.reactionBg)
+                .padding(pad),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             for (row in 0..1) {
@@ -284,10 +284,11 @@ internal fun FeishuGroupMosaicAvatar(
                     for (col in 0..1) {
                         val (ch, bg) = members[row * 2 + col]
                         Box(
-                            modifier = Modifier
-                                .size(cellSize)
-                                .clip(RoundedCornerShape(cellRadius))
-                                .background(bg),
+                            modifier =
+                                Modifier
+                                    .size(cellSize)
+                                    .clip(RoundedCornerShape(cellRadius))
+                                    .background(bg),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -306,24 +307,29 @@ internal fun FeishuGroupMosaicAvatar(
 }
 
 @DrawableRes
-fun AppIconAlias.previewDrawableRes(): Int = when (this) {
-    AppIconAlias.JINHUAN -> R.drawable.ic_launcher_jinhuan
-    AppIconAlias.JINHUAN_JADE -> R.drawable.ic_launcher_jade
-    AppIconAlias.JINHUAN_LIGHT -> R.drawable.ic_launcher_light
-    AppIconAlias.JINHUAN_OBSIDIAN -> R.drawable.ic_launcher_obsidian
-    AppIconAlias.FEISHU -> R.drawable.ic_launcher_feishu
-    AppIconAlias.DOCS -> R.drawable.ic_launcher_docs
-}
+fun AppIconAlias.previewDrawableRes(): Int =
+    when (this) {
+        AppIconAlias.JINHUAN -> R.drawable.ic_launcher_jinhuan
+        AppIconAlias.JINHUAN_JADE -> R.drawable.ic_launcher_jade
+        AppIconAlias.JINHUAN_LIGHT -> R.drawable.ic_launcher_light
+        AppIconAlias.JINHUAN_OBSIDIAN -> R.drawable.ic_launcher_obsidian
+        AppIconAlias.FEISHU -> R.drawable.ic_launcher_feishu
+        AppIconAlias.DOCS -> R.drawable.ic_launcher_docs
+    }
 
-fun applyLauncherIconAlias(context: Context, selected: AppIconAlias) {
+fun applyLauncherIconAlias(
+    context: Context,
+    selected: AppIconAlias,
+) {
     val pm = context.packageManager
     val pkg = context.packageName
     for (alias in AppIconAlias.entries) {
-        val state = if (alias == selected) {
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        } else {
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-        }
+        val state =
+            if (alias == selected) {
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            } else {
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            }
         runCatching {
             pm.setComponentEnabledSetting(
                 ComponentName(pkg, alias.aliasClass),
@@ -334,20 +340,26 @@ fun applyLauncherIconAlias(context: Context, selected: AppIconAlias) {
     }
 }
 
-internal fun safeIconAliasTitle(alias: AppIconAlias): String = when (alias) {
-    AppIconAlias.JINHUAN -> "标准棱镜"
-    AppIconAlias.JINHUAN_JADE -> "标准松青"
-    AppIconAlias.JINHUAN_LIGHT -> "标准雾白"
-    AppIconAlias.JINHUAN_OBSIDIAN -> "标准曜石"
-    AppIconAlias.FEISHU -> "飞书文档"
-    AppIconAlias.DOCS -> "协作文档"
-}
+internal fun safeIconAliasTitle(alias: AppIconAlias): String =
+    when (alias) {
+        AppIconAlias.JINHUAN -> "标准棱镜"
+        AppIconAlias.JINHUAN_JADE -> "标准松青"
+        AppIconAlias.JINHUAN_LIGHT -> "标准雾白"
+        AppIconAlias.JINHUAN_OBSIDIAN -> "标准曜石"
+        AppIconAlias.FEISHU -> "飞书文档"
+        AppIconAlias.DOCS -> "协作文档"
+    }
 
-internal fun feishuSafeAuthor(seedId: Long, rawAuthor: String?, aliasEnabled: Boolean): String {
-    val cleanRaw = DisguiseSanitizer.sanitizeSummaryForDisguise(
-        rawAuthor.orEmpty().ifBlank { "同事" },
-        AppDisguiseMode.FEISHU,
-    )
+internal fun feishuSafeAuthor(
+    seedId: Long,
+    rawAuthor: String?,
+    aliasEnabled: Boolean,
+): String {
+    val cleanRaw =
+        DisguiseSanitizer.sanitizeSummaryForDisguise(
+            rawAuthor.orEmpty().ifBlank { "同事" },
+            AppDisguiseMode.FEISHU,
+        )
     return DisguiseSanitizer.mapColleagueName(seedId, cleanRaw, aliasEnabled)
 }
 
@@ -357,16 +369,18 @@ internal fun feishuSafeAuthor(seedId: Long, rawAuthor: String?, aliasEnabled: Bo
  * instead of repeating fake placeholder sentences on every photo.
  */
 internal fun feishuMemeOptionalText(meme: MemeItem): String? {
-    val candidates = listOfNotNull(meme.content, meme.text, meme.caption, meme.body, meme.title)
-        .map { it.trim() }
-        .filter { it.isNotBlank() }
+    val candidates =
+        listOfNotNull(meme.content, meme.text, meme.caption, meme.body, meme.title)
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
     val raw = candidates.firstOrNull() ?: return if (meme.mediaItems.isEmpty()) DisguiseSanitizer.workPlaceholder(meme.id) else null
-    if (meme.mediaItems.isNotEmpty() && (
+    if (meme.mediaItems.isNotEmpty() &&
+        (
             raw.startsWith("工作同步截图") ||
                 raw.startsWith("佬友素材分享") ||
                 raw == "分享一张图" ||
                 raw == "无题"
-            )
+        )
     ) {
         return null
     }
@@ -375,9 +389,7 @@ internal fun feishuMemeOptionalText(meme: MemeItem): String? {
         ?: if (meme.mediaItems.isEmpty()) DisguiseSanitizer.workPlaceholder(meme.id) else null
 }
 
-internal fun feishuMemePrimaryText(meme: MemeItem): String {
-    return feishuMemeOptionalText(meme) ?: "[图片]"
-}
+internal fun feishuMemePrimaryText(meme: MemeItem): String = feishuMemeOptionalText(meme) ?: "[图片]"
 
 /**
  * Shared media upload + publish pipeline for both Feishu work-group messages and
@@ -399,41 +411,48 @@ internal suspend fun disguiseUploadAndPublish(
         if (trimmed.isBlank()) {
             return Result.failure(IllegalArgumentException("请输入内容或添加图片"))
         }
-        return api.createMeme(
-            title = trimmed.take(48),
-            content = trimmed,
-            tags = tags,
-            spoiler = spoiler,
-            uploadedKey = null,
-        ).map { listOf(it) }
+        return api
+            .createMeme(
+                title = trimmed.take(48),
+                content = trimmed,
+                tags = tags,
+                spoiler = spoiler,
+                uploadedKey = null,
+            ).map { listOf(it) }
     }
 
     val uploadedPairs = mutableListOf<Pair<String, String?>>()
     for (item in stagedItems) {
         val mainPath = item.maskedFilePath ?: item.localFilePath
         if (mainPath.isNullOrBlank()) continue
-        val mainBytes = withContext(Dispatchers.IO) {
-            runCatching { File(mainPath).readBytes() }.getOrNull()
-        } ?: return Result.failure(IllegalStateException("读取本地媒体失败：${item.fileName}"))
-        val mainUpload = api.uploadMediaBytes(
-            bytes = mainBytes,
-            fileName = item.fileName,
-            mimeType = item.mimeType,
-            forWhat = "meme",
-        )
+        val mainBytes =
+            withContext(Dispatchers.IO) {
+                runCatching { File(mainPath).readBytes() }.getOrNull()
+            } ?: return Result.failure(IllegalStateException("读取本地媒体失败：${item.fileName}"))
+        val mainUpload =
+            api.uploadMediaBytes(
+                bytes = mainBytes,
+                fileName = item.fileName,
+                mimeType = item.mimeType,
+                forWhat = "meme",
+            )
         val mainKey = mainUpload.getOrElse { return Result.failure(it) }.key
         var origKey: String? = null
         if (item.keepOriginalUnmasked && item.isMasked && !item.localFilePath.isNullOrBlank() && item.localFilePath != mainPath) {
-            val origBytes = withContext(Dispatchers.IO) {
-                runCatching { File(item.localFilePath).readBytes() }.getOrNull()
-            }
+            val origBytes =
+                withContext(Dispatchers.IO) {
+                    runCatching { File(item.localFilePath).readBytes() }.getOrNull()
+                }
             if (origBytes != null) {
-                origKey = api.uploadMediaBytes(
-                    bytes = origBytes,
-                    fileName = "orig_${item.fileName}",
-                    mimeType = item.mimeType,
-                    forWhat = "meme",
-                ).getOrNull()?.key
+                origKey =
+                    api
+                        .uploadMediaBytes(
+                            bytes = origBytes,
+                            fileName = "orig_${item.fileName}",
+                            mimeType = item.mimeType,
+                            forWhat = "meme",
+                        ).getOrNull()
+                        ?.key
             }
         }
         uploadedPairs.add(mainKey to origKey)
@@ -443,50 +462,55 @@ internal suspend fun disguiseUploadAndPublish(
         return Result.failure(IllegalStateException("没有可上传的媒体文件"))
     }
 
-    val title = trimmed.takeIf { it.isNotBlank() }?.take(60)
-        ?: "$fallbackTitlePrefix（${uploadedPairs.size}P）"
+    val title =
+        trimmed.takeIf { it.isNotBlank() }?.take(60)
+            ?: "$fallbackTitlePrefix（${uploadedPairs.size}P）"
 
     return if (mergeAll || uploadedPairs.size == 1) {
-        val itemsArray = JsonArray(
-            uploadedPairs.map { (k, orig) ->
-                buildJsonObject {
-                    put("key", JsonPrimitive(k))
-                    if (!orig.isNullOrBlank()) put("orig", JsonPrimitive(orig))
-                }
-            },
-        )
-        api.createMemeFull(
-            kind = null,
-            title = title,
-            content = trimmed,
-            tags = tags,
-            spoiler = spoiler,
-            aiOff = false,
-            layout = "carousel",
-            items = itemsArray,
-        ).map { listOf(it) }
-    } else {
-        val ids = mutableListOf<Long>()
-        for ((index, pair) in uploadedPairs.withIndex()) {
-            val singleArray = JsonArray(
-                listOf(
+        val itemsArray =
+            JsonArray(
+                uploadedPairs.map { (k, orig) ->
                     buildJsonObject {
-                        put("key", JsonPrimitive(pair.first))
-                        if (!pair.second.isNullOrBlank()) put("orig", JsonPrimitive(pair.second))
-                    },
-                ),
+                        put("key", JsonPrimitive(k))
+                        if (!orig.isNullOrBlank()) put("orig", JsonPrimitive(orig))
+                    }
+                },
             )
-            val perTitle = if (trimmed.isNotBlank()) "${trimmed.take(40)} (${index + 1}/${uploadedPairs.size})" else "$fallbackTitlePrefix ${index + 1}"
-            val res = api.createMemeFull(
+        api
+            .createMemeFull(
                 kind = null,
-                title = perTitle,
+                title = title,
                 content = trimmed,
                 tags = tags,
                 spoiler = spoiler,
                 aiOff = false,
                 layout = "carousel",
-                items = singleArray,
-            )
+                items = itemsArray,
+            ).map { listOf(it) }
+    } else {
+        val ids = mutableListOf<Long>()
+        for ((index, pair) in uploadedPairs.withIndex()) {
+            val singleArray =
+                JsonArray(
+                    listOf(
+                        buildJsonObject {
+                            put("key", JsonPrimitive(pair.first))
+                            if (!pair.second.isNullOrBlank()) put("orig", JsonPrimitive(pair.second))
+                        },
+                    ),
+                )
+            val perTitle = if (trimmed.isNotBlank()) "${trimmed.take(40)} (${index + 1}/${uploadedPairs.size})" else "$fallbackTitlePrefix ${index + 1}"
+            val res =
+                api.createMemeFull(
+                    kind = null,
+                    title = perTitle,
+                    content = trimmed,
+                    tags = tags,
+                    spoiler = spoiler,
+                    aiOff = false,
+                    layout = "carousel",
+                    items = singleArray,
+                )
             val id = res.getOrElse { return Result.failure(it) }
             ids.add(id)
         }
@@ -523,36 +547,40 @@ internal fun DisguiseMediaStrip(
         val videoUrl = remember(single) { single.v?.takeIf { it.isNotBlank() }?.let { MediaUrlRewriter.rewriteMediaUrl(it) } }
         val w = single.w ?: 0
         val h = single.h ?: 0
-        val aspect = remember(w, h, compactImMode) {
-            if (w > 0 && h > 0) {
-                (w.toFloat() / h.toFloat()).coerceIn(if (compactImMode) 0.62f else 0.65f, 1.80f)
-            } else {
-                if (compactImMode) 1.15f else 1.35f
+        val aspect =
+            remember(w, h, compactImMode) {
+                if (w > 0 && h > 0) {
+                    (w.toFloat() / h.toFloat()).coerceIn(if (compactImMode) 0.62f else 0.65f, 1.80f)
+                } else {
+                    if (compactImMode) 1.15f else 1.35f
+                }
             }
-        }
-        val corner = when {
-            compactImMode -> 10.dp
-            discourseLightbox -> 6.dp
-            else -> 8.dp
-        }
-        val sizeMod = if (compactImMode) {
-            val preferredWidth = if (aspect < 0.85f) 168.dp else 216.dp
-            Modifier
-                .width(preferredWidth)
-                .aspectRatio(aspect)
-                .heightIn(max = 236.dp)
-        } else {
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(aspect)
-                .heightIn(max = 268.dp)
-        }
+        val corner =
+            when {
+                compactImMode -> 10.dp
+                discourseLightbox -> 6.dp
+                else -> 8.dp
+            }
+        val sizeMod =
+            if (compactImMode) {
+                val preferredWidth = if (aspect < 0.85f) 168.dp else 216.dp
+                Modifier
+                    .width(preferredWidth)
+                    .aspectRatio(aspect)
+                    .heightIn(max = 236.dp)
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(aspect)
+                    .heightIn(max = 268.dp)
+            }
         Box(
-            modifier = modifier
-                .then(sizeMod)
-                .clip(RoundedCornerShape(corner))
-                .border(0.5.dp, Color.Black.copy(alpha = 0.08f), RoundedCornerShape(corner))
-                .background(Color(0xFF1F2329).copy(alpha = 0.06f)),
+            modifier =
+                modifier
+                    .then(sizeMod)
+                    .clip(RoundedCornerShape(corner))
+                    .border(0.5.dp, Color.Black.copy(alpha = 0.08f), RoundedCornerShape(corner))
+                    .background(Color(0xFF1F2329).copy(alpha = 0.06f)),
             contentAlignment = Alignment.Center,
         ) {
             if (single.isVideo && !videoUrl.isNullOrBlank()) {
@@ -588,12 +616,13 @@ internal fun DisguiseMediaStrip(
                     contentDescription = "附件图片",
                     contentScale = ContentScale.Crop,
                     onSuccess = { onMediaLoaded() },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(if (isBlurred) Modifier.blur(22.dp) else Modifier)
-                        .clickable(role = Role.Button) {
-                            if (isBlurred) onRevealItem() else onOpenViewer(items, 0)
-                        },
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .then(if (isBlurred) Modifier.blur(22.dp) else Modifier)
+                            .clickable(role = Role.Button) {
+                                if (isBlurred) onRevealItem() else onOpenViewer(items, 0)
+                            },
                 )
                 if (isBlurred) {
                     Surface(
@@ -613,12 +642,13 @@ internal fun DisguiseMediaStrip(
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
-                                style = TextStyle(
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                ),
+                                style =
+                                    TextStyle(
+                                        fontSize = 11.sp,
+                                        lineHeight = 14.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                    ),
                             )
                         }
                     }
@@ -627,9 +657,10 @@ internal fun DisguiseMediaStrip(
                         Surface(
                             color = Color.Black.copy(alpha = 0.52f),
                             shape = RoundedCornerShape(4.dp),
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(6.dp),
+                            modifier =
+                                Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(6.dp),
                         ) {
                             Text(
                                 text = if (single.isLive) "LIVE" else "GIF",
@@ -641,13 +672,14 @@ internal fun DisguiseMediaStrip(
                         }
                     }
                     if (discourseLightbox) {
-                        val dimLabel = if (w > 0 && h > 0) "${w}×${h}" else "原图预览"
+                        val dimLabel = if (w > 0 && h > 0) "$w×$h" else "原图预览"
                         Row(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .background(Color.Black.copy(alpha = 0.62f))
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .background(Color.Black.copy(alpha = 0.62f))
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
@@ -680,10 +712,11 @@ internal fun DisguiseMediaStrip(
         val gridWidth = if (cols == 2) 196.dp else 216.dp
         val extraCount = (items.size - 9).coerceAtLeast(0)
         Column(
-            modifier = modifier
-                .width(gridWidth)
-                .clip(RoundedCornerShape(10.dp))
-                .border(0.5.dp, Color.Black.copy(alpha = 0.08f), RoundedCornerShape(10.dp)),
+            modifier =
+                modifier
+                    .width(gridWidth)
+                    .clip(RoundedCornerShape(10.dp))
+                    .border(0.5.dp, Color.Black.copy(alpha = 0.08f), RoundedCornerShape(10.dp)),
             verticalArrangement = Arrangement.spacedBy(2.5.dp),
         ) {
             shown.chunked(cols).forEachIndexed { rIdx, rowList ->
@@ -695,10 +728,11 @@ internal fun DisguiseMediaStrip(
                         val flatIdx = rIdx * cols + cIdx
                         val url = remember(item) { MediaUrlRewriter.rewriteMediaUrl(item.resolvedThumbOrUrl) }
                         Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .background(Color(0xFF1F2329).copy(alpha = 0.07f)),
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .aspectRatio(1f)
+                                    .background(Color(0xFF1F2329).copy(alpha = 0.07f)),
                             contentAlignment = Alignment.Center,
                         ) {
                             AsyncImage(
@@ -707,12 +741,13 @@ internal fun DisguiseMediaStrip(
                                 contentDescription = "附件图片 ${flatIdx + 1}",
                                 contentScale = ContentScale.Crop,
                                 onSuccess = { if (flatIdx == 0) onMediaLoaded() },
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .then(if (isBlurred) Modifier.blur(18.dp) else Modifier)
-                                    .clickable(role = Role.Button) {
-                                        if (isBlurred) onRevealItem() else onOpenViewer(items, flatIdx)
-                                    },
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .then(if (isBlurred) Modifier.blur(18.dp) else Modifier)
+                                        .clickable(role = Role.Button) {
+                                            if (isBlurred) onRevealItem() else onOpenViewer(items, flatIdx)
+                                        },
                             )
                             if (isBlurred && flatIdx == 0) {
                                 Text(
@@ -721,22 +756,25 @@ internal fun DisguiseMediaStrip(
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis,
-                                    style = TextStyle(
-                                        fontSize = 10.sp,
-                                        lineHeight = 13.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                    ),
-                                    modifier = Modifier
-                                        .padding(horizontal = 4.dp)
-                                        .background(Color.Black.copy(alpha = 0.56f), RoundedCornerShape(999.dp))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    style =
+                                        TextStyle(
+                                            fontSize = 10.sp,
+                                            lineHeight = 13.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                        ),
+                                    modifier =
+                                        Modifier
+                                            .padding(horizontal = 4.dp)
+                                            .background(Color.Black.copy(alpha = 0.56f), RoundedCornerShape(999.dp))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp),
                                 )
                             } else if (!isBlurred && flatIdx == shown.lastIndex && extraCount > 0) {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(Color.Black.copy(alpha = 0.48f)),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxSize()
+                                            .background(Color.Black.copy(alpha = 0.48f)),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
@@ -764,11 +802,12 @@ internal fun DisguiseMediaStrip(
                 val url = remember(item) { MediaUrlRewriter.rewriteMediaUrl(item.resolvedThumbOrUrl) }
                 val cellCorner = if (discourseLightbox) 6.dp else 8.dp
                 Box(
-                    modifier = Modifier
-                        .size(width = 136.dp, height = 118.dp)
-                        .clip(RoundedCornerShape(cellCorner))
-                        .border(0.5.dp, Color.Black.copy(alpha = 0.08f), RoundedCornerShape(cellCorner))
-                        .background(Color(0xFF1F2329).copy(alpha = 0.08f)),
+                    modifier =
+                        Modifier
+                            .size(width = 136.dp, height = 118.dp)
+                            .clip(RoundedCornerShape(cellCorner))
+                            .border(0.5.dp, Color.Black.copy(alpha = 0.08f), RoundedCornerShape(cellCorner))
+                            .background(Color(0xFF1F2329).copy(alpha = 0.08f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     AsyncImage(
@@ -777,12 +816,13 @@ internal fun DisguiseMediaStrip(
                         contentDescription = "附件图片 ${idx + 1}",
                         contentScale = ContentScale.Crop,
                         onSuccess = { if (idx == 0) onMediaLoaded() },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(if (isBlurred) Modifier.blur(20.dp) else Modifier)
-                            .clickable(role = Role.Button) {
-                                if (isBlurred) onRevealItem() else onOpenViewer(items, idx)
-                            },
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .then(if (isBlurred) Modifier.blur(20.dp) else Modifier)
+                                .clickable(role = Role.Button) {
+                                    if (isBlurred) onRevealItem() else onOpenViewer(items, idx)
+                                },
                     )
                     if (isBlurred) {
                         Text(
@@ -791,16 +831,18 @@ internal fun DisguiseMediaStrip(
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
-                            style = TextStyle(
-                                fontSize = 10.sp,
-                                lineHeight = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                            ),
-                            modifier = Modifier
-                                .padding(horizontal = 4.dp)
-                                .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                            style =
+                                TextStyle(
+                                    fontSize = 10.sp,
+                                    lineHeight = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                ),
+                            modifier =
+                                Modifier
+                                    .padding(horizontal = 4.dp)
+                                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
+                                    .padding(horizontal = 7.dp, vertical = 2.dp),
                         )
                     } else if (idx == 0) {
                         Text(
@@ -808,14 +850,14 @@ internal fun DisguiseMediaStrip(
                             color = Color.White,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(4.dp)
-                                .background(
-                                    if (discourseLightbox) Color.Black.copy(alpha = 0.65f) else accentColor.copy(alpha = 0.85f),
-                                    RoundedCornerShape(4.dp),
-                                )
-                                .padding(horizontal = 5.dp, vertical = 1.dp),
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(4.dp)
+                                    .background(
+                                        if (discourseLightbox) Color.Black.copy(alpha = 0.65f) else accentColor.copy(alpha = 0.85f),
+                                        RoundedCornerShape(4.dp),
+                                    ).padding(horizontal = 5.dp, vertical = 1.dp),
                         )
                     }
                 }
@@ -854,18 +896,20 @@ internal fun DisguiseStagedMediaStrip(
             contentPadding = PaddingValues(horizontal = 12.dp),
         ) {
             itemsIndexed(items, key = { _, it -> it.id }) { idx, item ->
-                val thumbModel: Any? = when {
-                    !item.posterLocalPath.isNullOrBlank() -> File(item.posterLocalPath)
-                    !item.maskedFilePath.isNullOrBlank() -> File(item.maskedFilePath)
-                    !item.localFilePath.isNullOrBlank() -> File(item.localFilePath)
-                    else -> item.keptRemoteUrl
-                }
+                val thumbModel: Any? =
+                    when {
+                        !item.posterLocalPath.isNullOrBlank() -> File(item.posterLocalPath)
+                        !item.maskedFilePath.isNullOrBlank() -> File(item.maskedFilePath)
+                        !item.localFilePath.isNullOrBlank() -> File(item.localFilePath)
+                        else -> item.keptRemoteUrl
+                    }
                 Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .border(1.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                        .clickable(role = Role.Button) { onEditMask(idx) },
+                    modifier =
+                        Modifier
+                            .size(64.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .border(1.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                            .clickable(role = Role.Button) { onEditMask(idx) },
                 ) {
                     AsyncImage(
                         model = thumbModel,
@@ -882,17 +926,19 @@ internal fun DisguiseStagedMediaStrip(
                         compact = true,
                         minTargetSize = 24.dp,
                         containerColor = Color.Black.copy(alpha = 0.65f),
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(2.dp),
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(2.dp),
                         onClick = { onRemoveItem(item.id) },
                     )
                     Surface(
                         color = if (item.isMasked) accentColor else Color.Black.copy(alpha = 0.6f),
                         shape = RoundedCornerShape(4.dp),
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(3.dp),
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(3.dp),
                     ) {
                         Text(
                             text = if (item.isMasked) "已打码" else "点击打码",
@@ -906,10 +952,11 @@ internal fun DisguiseStagedMediaStrip(
             }
         }
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -918,29 +965,32 @@ internal fun DisguiseStagedMediaStrip(
                     selected = mergeAll,
                     onClick = { onToggleMerge(true) },
                     label = { Text(mergeLabel, fontSize = 11.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = accentColor.copy(alpha = 0.14f),
-                        selectedLabelColor = accentColor,
-                    ),
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = accentColor.copy(alpha = 0.14f),
+                            selectedLabelColor = accentColor,
+                        ),
                 )
                 FilterChip(
                     selected = !mergeAll,
                     onClick = { onToggleMerge(false) },
                     label = { Text(soloLabel, fontSize = 11.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = accentColor.copy(alpha = 0.14f),
-                        selectedLabelColor = accentColor,
-                    ),
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = accentColor.copy(alpha = 0.14f),
+                            selectedLabelColor = accentColor,
+                        ),
                 )
             }
             FilterChip(
                 selected = spoiler,
                 onClick = { onToggleSpoiler(!spoiler) },
                 label = { Text(spoilerLabel, fontSize = 11.sp) },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = accentColor.copy(alpha = 0.14f),
-                    selectedLabelColor = accentColor,
-                ),
+                colors =
+                    FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = accentColor.copy(alpha = 0.14f),
+                        selectedLabelColor = accentColor,
+                    ),
             )
         }
     }
@@ -973,28 +1023,31 @@ internal fun FeishuWorkGroupInputBar(
     Surface(
         color = fc.card,
         tonalElevation = 2.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .imePadding()
-            .navigationBarsPadding(),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .navigationBarsPadding(),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             HorizontalDivider(color = fc.line)
             if (quotedMeme != null) {
                 val replyTarget = feishuSafeAuthor(quotedMeme.authorId ?: quotedMeme.id, quotedMeme.authorName ?: quotedMeme.authorUsername, aliasEnabled)
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(fc.surfaceMuted)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(fc.surfaceMuted)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Box(
-                        modifier = Modifier
-                            .width(2.5.dp)
-                            .height(16.dp)
-                            .background(fc.blue, RoundedCornerShape(2.dp)),
+                        modifier =
+                            Modifier
+                                .width(2.5.dp)
+                                .height(16.dp)
+                                .background(fc.blue, RoundedCornerShape(2.dp)),
                     )
                     Text(
                         text = "回复 $replyTarget：${feishuMemePrimaryText(quotedMeme)}",
@@ -1036,10 +1089,11 @@ internal fun FeishuWorkGroupInputBar(
 
             if (showEmojiDrawer) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(fc.surfaceMuted)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(fc.surfaceMuted)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(
@@ -1050,9 +1104,10 @@ internal fun FeishuWorkGroupInputBar(
                             Surface(
                                 color = fc.card,
                                 shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable(role = Role.Button) { onInsertPhrase(emoji) },
+                                modifier =
+                                    Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable(role = Role.Button) { onInsertPhrase(emoji) },
                             ) {
                                 Text(
                                     text = emoji,
@@ -1063,9 +1118,10 @@ internal fun FeishuWorkGroupInputBar(
                         }
                     }
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         FEISHU_WORK_QUICK_PHRASES.forEach { phrase ->
@@ -1073,9 +1129,10 @@ internal fun FeishuWorkGroupInputBar(
                                 color = fc.card,
                                 shape = RoundedCornerShape(999.dp),
                                 border = BorderStroke(1.dp, fc.line),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .clickable(role = Role.Button) { onInsertPhrase(phrase) },
+                                modifier =
+                                    Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .clickable(role = Role.Button) { onInsertPhrase(phrase) },
                             ) {
                                 Text(
                                     text = phrase,
@@ -1090,18 +1147,20 @@ internal fun FeishuWorkGroupInputBar(
             }
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .border(1.4.dp, fc.subText.copy(alpha = 0.78f), CircleShape)
-                        .clickable(role = Role.Button) { onToggleEmojiDrawer() },
+                    modifier =
+                        Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .border(1.4.dp, fc.subText.copy(alpha = 0.78f), CircleShape)
+                            .clickable(role = Role.Button) { onToggleEmojiDrawer() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -1113,22 +1172,24 @@ internal fun FeishuWorkGroupInputBar(
                 }
 
                 var inputFocused by remember { mutableStateOf(false) }
-                val inputStyle = forHappyInputTextStyle(
-                    color = fc.text,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                )
+                val inputStyle =
+                    forHappyInputTextStyle(
+                        color = fc.text,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                    )
                 BasicTextField(
                     value = text,
                     onValueChange = onTextChange,
                     textStyle = inputStyle,
                     cursorBrush = SolidColor(fc.blue),
                     maxLines = 4,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(fc.surfaceMuted)
-                        .onFocusChanged { inputFocused = it.isFocused },
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(fc.surfaceMuted)
+                            .onFocusChanged { inputFocused = it.isFocused },
                     decorationBox = { innerTextField ->
                         ForHappyCaretAlignedBox(
                             isEmpty = text.isEmpty(),
@@ -1136,9 +1197,10 @@ internal fun FeishuWorkGroupInputBar(
                             placeholder = if (quotedMeme != null) "输入回复内容…" else "发送给 $groupTitle",
                             textStyle = inputStyle,
                             placeholderColor = fc.muted,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 11.dp, vertical = 8.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 11.dp, vertical = 8.dp),
                             contentAlignment = Alignment.CenterStart,
                             innerTextField = innerTextField,
                         )
@@ -1162,10 +1224,11 @@ internal fun FeishuWorkGroupInputBar(
                     Surface(
                         color = fc.blue,
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier
-                            .height(32.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(role = Role.Button) { onSend() },
+                        modifier =
+                            Modifier
+                                .height(32.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(role = Role.Button) { onSend() },
                     ) {
                         Box(
                             modifier = Modifier.padding(horizontal = 12.dp),
@@ -1225,10 +1288,11 @@ internal fun FeishuMemeMessageActionSheet(
         dragHandle = null,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
@@ -1239,13 +1303,14 @@ internal fun FeishuMemeMessageActionSheet(
                     Surface(
                         color = fc.surfaceMuted,
                         shape = CircleShape,
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button) {
-                                onReactEmoji(emoji)
-                                onDismiss()
-                            },
+                        modifier =
+                            Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .clickable(role = Role.Button) {
+                                    onReactEmoji(emoji)
+                                    onDismiss()
+                                },
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(emoji, fontSize = 18.sp)
@@ -1265,12 +1330,13 @@ internal fun FeishuMemeMessageActionSheet(
                     Surface(
                         color = fc.surfaceMuted,
                         shape = RoundedCornerShape(999.dp),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .clickable(role = Role.Button) {
-                                onQuickBoost(phrase)
-                                onDismiss()
-                            },
+                        modifier =
+                            Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable(role = Role.Button) {
+                                    onQuickBoost(phrase)
+                                    onDismiss()
+                                },
                     ) {
                         Text(
                             text = phrase,
@@ -1291,12 +1357,13 @@ internal fun FeishuMemeMessageActionSheet(
                     onValueChange = { if (it.length <= 24) boostInput = it },
                     placeholder = { Text("自定义短评（不超过24字）", fontSize = 13.sp, color = fc.muted) },
                     singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = fc.blue,
-                        unfocusedBorderColor = fc.line,
-                        focusedTextColor = fc.text,
-                        unfocusedTextColor = fc.text,
-                    ),
+                    colors =
+                        OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = fc.blue,
+                            unfocusedBorderColor = fc.line,
+                            focusedTextColor = fc.text,
+                            unfocusedTextColor = fc.text,
+                        ),
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(
@@ -1339,7 +1406,11 @@ internal fun FeishuMemeMessageActionSheet(
                     onDismiss()
                 },
             )
-            val firstMedia = meme.mediaItems.firstOrNull()?.resolvedFullUrl?.takeIf { it.isNotBlank() }
+            val firstMedia =
+                meme.mediaItems
+                    .firstOrNull()
+                    ?.resolvedFullUrl
+                    ?.takeIf { it.isNotBlank() }
             if (firstMedia != null) {
                 FeishuActionSheetRow(
                     icon = Icons.Rounded.Download,
@@ -1379,11 +1450,12 @@ private fun FeishuActionSheetRow(
     onClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick, role = Role.Button)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onClick, role = Role.Button)
+                .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -1441,18 +1513,20 @@ internal fun FeishuThreadScreen(
     val rootAvatarColor = FeishuDisguiseHelpers.imColor(rootAuthor)
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(fc.bg)
-            .statusBarsPadding(),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(fc.bg)
+                .statusBarsPadding(),
     ) {
         Surface(color = fc.card, modifier = Modifier.fillMaxWidth()) {
             Column {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .padding(horizontal = 6.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = onClose) {
@@ -1479,9 +1553,10 @@ internal fun FeishuThreadScreen(
         }
 
         LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -1501,10 +1576,11 @@ internal fun FeishuThreadScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(rootAvatarColor),
+                                modifier =
+                                    Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(rootAvatarColor),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
@@ -1563,9 +1639,10 @@ internal fun FeishuThreadScreen(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            val quickReactSet = rootMeme.reactions.ifEmpty {
-                                listOf(ChatReaction(emoji = "👍", count = 0))
-                            }
+                            val quickReactSet =
+                                rootMeme.reactions.ifEmpty {
+                                    listOf(ChatReaction(emoji = "👍", count = 0))
+                                }
                             quickReactSet.forEach { reaction ->
                                 ReactionChip(
                                     emojiKey = reaction.emoji,
@@ -1580,9 +1657,10 @@ internal fun FeishuThreadScreen(
                                     Surface(
                                         color = fc.surfaceMuted,
                                         shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(999.dp))
-                                            .clickable(role = Role.Button) { onReactMeme(rootMeme, emoji) },
+                                        modifier =
+                                            Modifier
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .clickable(role = Role.Button) { onReactMeme(rootMeme, emoji) },
                                     ) {
                                         Text(
                                             text = emoji,
@@ -1624,20 +1702,22 @@ internal fun FeishuThreadScreen(
                 Surface(
                     color = fc.card,
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(role = Role.Button) { replyToComment = comment },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(role = Role.Button) { replyToComment = comment },
                 ) {
                     Row(
                         modifier = Modifier.padding(12.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(cmColor),
+                            modifier =
+                                Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(cmColor),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -1666,10 +1746,11 @@ internal fun FeishuThreadScreen(
                                     fontSize = 11.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(fc.surfaceMuted, RoundedCornerShape(4.dp))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .background(fc.surfaceMuted, RoundedCornerShape(4.dp))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp),
                                 )
                             }
                             RichChatBodyView(
@@ -1687,20 +1768,22 @@ internal fun FeishuThreadScreen(
         Surface(
             color = fc.card,
             tonalElevation = 2.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .imePadding()
-                .navigationBarsPadding(),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .navigationBarsPadding(),
         ) {
             Column {
                 HorizontalDivider(color = fc.line)
                 replyToComment?.let { target ->
                     val name = feishuSafeAuthor(target.userId, target.displayAuthor, aliasEnabled)
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(fc.surfaceMuted)
-                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .background(fc.surfaceMuted)
+                                .padding(horizontal = 12.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -1722,48 +1805,53 @@ internal fun FeishuThreadScreen(
                 }
                 if (showEmojiRow) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(fc.surfaceMuted)
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .background(fc.surfaceMuted)
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         DisguiseSanitizer.SAFE_DISGUISE_EMOJIS.forEach { emoji ->
                             Text(
                                 text = emoji,
                                 fontSize = 18.sp,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .clickable(role = Role.Button) { draftReply += emoji }
-                                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                                modifier =
+                                    Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable(role = Role.Button) { draftReply += emoji }
+                                        .padding(horizontal = 4.dp, vertical = 2.dp),
                             )
                         }
                     }
                 }
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     var replyFocused by remember { mutableStateOf(false) }
-                    val replyStyle = forHappyInputTextStyle(
-                        color = fc.text,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                    )
+                    val replyStyle =
+                        forHappyInputTextStyle(
+                            color = fc.text,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp,
+                        )
                     BasicTextField(
                         value = draftReply,
                         onValueChange = { draftReply = it },
                         textStyle = replyStyle,
                         cursorBrush = SolidColor(fc.blue),
                         maxLines = 4,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(fc.surfaceMuted)
-                            .onFocusChanged { replyFocused = it.isFocused },
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(fc.surfaceMuted)
+                                .onFocusChanged { replyFocused = it.isFocused },
                         decorationBox = { innerTextField ->
                             ForHappyCaretAlignedBox(
                                 isEmpty = draftReply.isEmpty(),
@@ -1771,9 +1859,10 @@ internal fun FeishuThreadScreen(
                                 placeholder = "回复话题…",
                                 textStyle = replyStyle,
                                 placeholderColor = fc.muted,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.CenterStart,
                                 innerTextField = innerTextField,
                             )
@@ -1790,36 +1879,39 @@ internal fun FeishuThreadScreen(
                     Surface(
                         color = if (canSend) fc.blue else fc.surfaceMuted,
                         shape = CircleShape,
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .clickable(enabled = canSend, role = Role.Button) {
-                                sending = true
-                                feedbackMsg = null
-                                val payloadText = draftReply.trim()
-                                val parentId = replyToComment?.id
-                                scope.launch {
-                                    val result = api.postMemeCommentFull(
-                                        memeId = rootMeme.id,
-                                        body = payloadText,
-                                        replyToId = parentId,
-                                    )
-                                    sending = false
-                                    result.fold(
-                                        onSuccess = {
-                                            draftReply = ""
-                                            replyToComment = null
-                                            reloadComments()
-                                        },
-                                        onFailure = { err ->
-                                            feedbackMsg = DisguiseSanitizer.sanitizeSummaryForDisguise(
-                                                err.message ?: "回复发送失败，请确认已登录账号",
-                                                AppDisguiseMode.FEISHU,
+                        modifier =
+                            Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .clickable(enabled = canSend, role = Role.Button) {
+                                    sending = true
+                                    feedbackMsg = null
+                                    val payloadText = draftReply.trim()
+                                    val parentId = replyToComment?.id
+                                    scope.launch {
+                                        val result =
+                                            api.postMemeCommentFull(
+                                                memeId = rootMeme.id,
+                                                body = payloadText,
+                                                replyToId = parentId,
                                             )
-                                        },
-                                    )
-                                }
-                            },
+                                        sending = false
+                                        result.fold(
+                                            onSuccess = {
+                                                draftReply = ""
+                                                replyToComment = null
+                                                reloadComments()
+                                            },
+                                            onFailure = { err ->
+                                                feedbackMsg =
+                                                    DisguiseSanitizer.sanitizeSummaryForDisguise(
+                                                        err.message ?: "回复发送失败，请确认已登录账号",
+                                                        AppDisguiseMode.FEISHU,
+                                                    )
+                                            },
+                                        )
+                                    }
+                                },
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -1868,18 +1960,19 @@ internal fun FeishuSettingsOverlay(
     var showBossPreview by remember { mutableStateOf(false) }
 
     fun navigateUp() {
-        page = when (page) {
-            FeishuSettingsPage.ROOT -> {
-                onClose()
-                return
+        page =
+            when (page) {
+                FeishuSettingsPage.ROOT -> {
+                    onClose()
+                    return
+                }
+                FeishuSettingsPage.INTERFACE_STYLE -> FeishuSettingsPage.GENERAL
+                FeishuSettingsPage.GENERAL,
+                FeishuSettingsPage.PRIVACY,
+                FeishuSettingsPage.NOTIFICATIONS,
+                FeishuSettingsPage.ABOUT,
+                -> FeishuSettingsPage.ROOT
             }
-            FeishuSettingsPage.INTERFACE_STYLE -> FeishuSettingsPage.GENERAL
-            FeishuSettingsPage.GENERAL,
-            FeishuSettingsPage.PRIVACY,
-            FeishuSettingsPage.NOTIFICATIONS,
-            FeishuSettingsPage.ABOUT,
-            -> FeishuSettingsPage.ROOT
-        }
     }
 
     BackHandler(enabled = !showBossPreview) { navigateUp() }
@@ -1897,29 +1990,32 @@ internal fun FeishuSettingsOverlay(
         return
     }
 
-    val title = when (page) {
-        FeishuSettingsPage.ROOT -> "设置"
-        FeishuSettingsPage.GENERAL -> "通用"
-        FeishuSettingsPage.INTERFACE_STYLE -> "界面风格"
-        FeishuSettingsPage.PRIVACY -> "隐私与安全"
-        FeishuSettingsPage.NOTIFICATIONS -> "消息通知"
-        FeishuSettingsPage.ABOUT -> "关于"
-    }
+    val title =
+        when (page) {
+            FeishuSettingsPage.ROOT -> "设置"
+            FeishuSettingsPage.GENERAL -> "通用"
+            FeishuSettingsPage.INTERFACE_STYLE -> "界面风格"
+            FeishuSettingsPage.PRIVACY -> "隐私与安全"
+            FeishuSettingsPage.NOTIFICATIONS -> "消息通知"
+            FeishuSettingsPage.ABOUT -> "关于"
+        }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(fc.bg)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(fc.bg)
+                .statusBarsPadding()
+                .navigationBarsPadding(),
     ) {
         Surface(color = fc.card, modifier = Modifier.fillMaxWidth()) {
             Column {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .padding(horizontal = 6.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = ::navigateUp) {
@@ -1932,10 +2028,11 @@ internal fun FeishuSettingsOverlay(
         }
 
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 12.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (page) {
@@ -1978,20 +2075,22 @@ internal fun FeishuSettingsOverlay(
                         ) {
                             Text("外观模式", color = fc.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             Text("调整工作区亮暗配色方案", color = fc.muted, fontSize = 12.sp)
-                            val neutralThemes = listOf(
-                                AppThemeMode.FOLLOW_SYSTEM to "跟随系统",
-                                AppThemeMode.WARM_PAPER_LIGHT to "浅色模式",
-                                AppThemeMode.PINE_NIGHT_DARK to "深色模式",
-                            )
+                            val neutralThemes =
+                                listOf(
+                                    AppThemeMode.FOLLOW_SYSTEM to "跟随系统",
+                                    AppThemeMode.WARM_PAPER_LIGHT to "浅色模式",
+                                    AppThemeMode.PINE_NIGHT_DARK to "深色模式",
+                                )
                             neutralThemes.forEach { (mode, label) ->
                                 val selected = themeMode == mode
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(if (selected) fc.blue.copy(alpha = 0.08f) else Color.Transparent)
-                                        .clickable(role = Role.Button) { onChangeTheme(mode) }
-                                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (selected) fc.blue.copy(alpha = 0.08f) else Color.Transparent)
+                                            .clickable(role = Role.Button) { onChangeTheme(mode) }
+                                            .padding(horizontal = 10.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
@@ -2144,10 +2243,11 @@ internal fun FeishuSettingsOverlay(
                                             onUpdatePrivacyConfig(privacyConfig.copy(bossVolumeShortcut = mode))
                                         },
                                         label = { Text(mode.label, fontSize = 12.sp) },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = fc.blue,
-                                            selectedLabelColor = Color.White,
-                                        ),
+                                        colors =
+                                            FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = fc.blue,
+                                                selectedLabelColor = Color.White,
+                                            ),
                                     )
                                 }
                             }
@@ -2165,10 +2265,11 @@ internal fun FeishuSettingsOverlay(
                                             onChangeIconAlias(alias)
                                         },
                                         label = { Text(safeIconAliasTitle(alias), fontSize = 12.sp) },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = fc.blue,
-                                            selectedLabelColor = Color.White,
-                                        ),
+                                        colors =
+                                            FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = fc.blue,
+                                                selectedLabelColor = Color.White,
+                                            ),
                                     )
                                 }
                             }
@@ -2217,9 +2318,10 @@ internal fun FeishuSettingsOverlay(
                 FeishuSettingsPage.ABOUT -> {
                     Surface(color = fc.card, modifier = Modifier.fillMaxWidth()) {
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(20.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(20.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
@@ -2255,10 +2357,11 @@ private fun FeishuSettingsNavRow(
     onClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick, role = Role.Button)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick, role = Role.Button)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -2282,10 +2385,11 @@ private fun FeishuStyleChoiceRow(
     onClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick, role = Role.Button)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick, role = Role.Button)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -2312,10 +2416,11 @@ private fun FeishuSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button) { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { onCheckedChange(!checked) }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

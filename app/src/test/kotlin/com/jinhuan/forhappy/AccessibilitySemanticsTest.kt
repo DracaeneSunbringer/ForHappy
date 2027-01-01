@@ -15,7 +15,6 @@ import org.junit.Test
 import java.io.File
 
 class AccessibilitySemanticsTest {
-
     @Test
     fun `formatTabUnreadStateDescription covers mentions counts dots and idle states`() {
         assertEquals("", formatTabUnreadStateDescription())
@@ -68,10 +67,11 @@ class AccessibilitySemanticsTest {
 
     @Test
     fun `UI sources contain zero unroled clickable modifiers and zero sub-24dp direct icon clickables`() {
-        val uiRoot = listOf(
-            File("src/main/kotlin/com/jinhuan/forhappy/ui"),
-            File("app/src/main/kotlin/com/jinhuan/forhappy/ui"),
-        ).firstOrNull { it.exists() && it.isDirectory }
+        val uiRoot =
+            listOf(
+                File("src/main/kotlin/com/jinhuan/forhappy/ui"),
+                File("app/src/main/kotlin/com/jinhuan/forhappy/ui"),
+            ).firstOrNull { it.exists() && it.isDirectory }
         if (uiRoot == null) return
 
         val clickableRegex = Regex("""\.(combinedClickable|clickable)\s*[({]""")
@@ -79,7 +79,8 @@ class AccessibilitySemanticsTest {
         val unroledViolations = mutableListOf<String>()
         val undersizedViolations = mutableListOf<String>()
 
-        uiRoot.walkTopDown()
+        uiRoot
+            .walkTopDown()
             .filter { it.isFile && it.extension == "kt" }
             .forEach { file ->
                 val lines = file.readLines()
@@ -92,7 +93,13 @@ class AccessibilitySemanticsTest {
                             unroledViolations += "${file.name}:${idx + 1}: $trimmed"
                         }
                         val prevWindow = lines.subList(maxOf(0, idx - 3), idx + 1).joinToString("\n")
-                        val lastSize = sizeRegex.findAll(prevWindow).lastOrNull()?.groupValues?.get(1)?.toFloatOrNull()
+                        val lastSize =
+                            sizeRegex
+                                .findAll(prevWindow)
+                                .lastOrNull()
+                                ?.groupValues
+                                ?.get(1)
+                                ?.toFloatOrNull()
                         if (lastSize != null && lastSize < 24f) {
                             undersizedViolations += "${file.name}:${idx + 1} (${lastSize}dp): $trimmed"
                         }

@@ -162,7 +162,8 @@ impl UpstreamPool {
         let ips = if edge_pin::is_covered_host(host) {
             if let Some(winner) = self.edge_pin.current_winner() {
                 vec![winner]
-            } else if let Some(winner) = self.selector.wait_for_winner(Duration::from_secs(4)).await {
+            } else if let Some(winner) = self.selector.wait_for_winner(Duration::from_secs(4)).await
+            {
                 vec![winner]
             } else {
                 self.external_dns.resolve(host).await
@@ -170,7 +171,9 @@ impl UpstreamPool {
         } else {
             self.external_dns.resolve(host).await
         };
-        ips.into_iter().filter(|ip| crate::doh::is_public_ip(*ip)).collect()
+        ips.into_iter()
+            .filter(|ip| crate::doh::is_public_ip(*ip))
+            .collect()
     }
 
     async fn dial_single(&self, key: &PoolKey) -> Result<DialedSender, String> {

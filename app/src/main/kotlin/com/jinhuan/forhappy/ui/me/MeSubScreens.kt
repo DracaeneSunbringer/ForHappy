@@ -1,7 +1,5 @@
 package com.jinhuan.forhappy.ui.me
 
-import androidx.compose.ui.semantics.Role
-
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -11,8 +9,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.res.stringResource
-import com.jinhuan.forhappy.R
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -39,8 +34,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -87,8 +80,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
@@ -97,6 +93,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import coil3.compose.AsyncImage
+import com.jinhuan.forhappy.R
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.cosmetics.BadgeAndCosmeticRegistry
 import com.jinhuan.forhappy.core.cosmetics.ChatBubbleCosmetics
@@ -104,8 +103,6 @@ import com.jinhuan.forhappy.core.cosmetics.OwnedBadgeItem
 import com.jinhuan.forhappy.core.model.DecoConfig
 import com.jinhuan.forhappy.core.model.HbKeyStatus
 import com.jinhuan.forhappy.core.model.MeUser
-import androidx.compose.ui.layout.ContentScale
-import coil3.compose.AsyncImage
 import com.jinhuan.forhappy.core.model.Owner52bCard
 import com.jinhuan.forhappy.core.model.Owner52bPack
 import com.jinhuan.forhappy.core.model.WalletLedgerRow
@@ -115,6 +112,7 @@ import com.jinhuan.forhappy.core.model.walletKindDisplayLabel
 import com.jinhuan.forhappy.core.navigation.StealthExemptionGate
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
+import com.jinhuan.forhappy.core.util.HexAlphaOrder
 import com.jinhuan.forhappy.ui.chat.SelectiveCosmeticBlockDialog
 import com.jinhuan.forhappy.ui.components.BadgeArtIcon
 import com.jinhuan.forhappy.ui.components.BadgeChipView
@@ -139,39 +137,37 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
-import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
-import com.jinhuan.forhappy.core.util.HexAlphaOrder
-import com.jinhuan.forhappy.core.util.parseHexColorOrNull as parseSharedHexColorOrNull
 import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
+import com.jinhuan.forhappy.core.util.parseHexColorOrNull as parseSharedHexColorOrNull
 
 const val KV_DECO_CLEAN = "deco.clean.v2"
 
-fun parseDecoConfig(deco: JsonElement?, localCleanRaw: String? = null): DecoConfig {
-    return BadgeAndCosmeticRegistry.parseServerDecoConfig(deco, localCleanRaw)
-}
+fun parseDecoConfig(
+    deco: JsonElement?,
+    localCleanRaw: String? = null,
+): DecoConfig = BadgeAndCosmeticRegistry.parseServerDecoConfig(deco, localCleanRaw)
 
-fun extractBadgeLabels(badges: JsonElement?): List<String> {
-    return BadgeAndCosmeticRegistry.parseOwnedBadges(badges).map { item ->
+fun extractBadgeLabels(badges: JsonElement?): List<String> =
+    BadgeAndCosmeticRegistry.parseOwnedBadges(badges).map { item ->
         if (item.levelText.isNotBlank()) "${item.meta.name} ${item.levelText}" else item.meta.name
     }
-}
 
-fun parseHexColor(hex: String, fallback: Color): Color =
+fun parseHexColor(
+    hex: String,
+    fallback: Color,
+): Color =
     parseSharedHexColorOrNull(
         raw = hex,
         alphaOrder = HexAlphaOrder.ANDROID_ARGB,
@@ -197,39 +193,42 @@ fun ProfileEditDialog(
     var saving by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf<String?>(null) }
 
-    val pickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        avatarUri = uri
-        saving = true
-        statusText = "正在上传头像…"
-        scope.launch {
-            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-            val bytes = withContext(Dispatchers.IO) {
-                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            }
-            if (bytes == null || bytes.isEmpty()) {
+    val pickerLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            avatarUri = uri
+            saving = true
+            statusText = "正在上传头像…"
+            scope.launch {
+                val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+                val bytes =
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    }
+                if (bytes == null || bytes.isEmpty()) {
+                    saving = false
+                    statusText = "读取所选图片失败"
+                    return@launch
+                }
+                val res =
+                    api.uploadMediaBytes(
+                        bytes = bytes,
+                        fileName = "avatar_${System.currentTimeMillis()}.jpg",
+                        mimeType = mime,
+                        forWhat = "avatar",
+                    )
                 saving = false
-                statusText = "读取所选图片失败"
-                return@launch
+                res.fold(
+                    onSuccess = { up ->
+                        uploadedAvatarKey = up.key
+                        statusText = "新头像已上传，点击保存生效"
+                    },
+                    onFailure = { err ->
+                        statusText = err.message ?: "头像上传失败"
+                    },
+                )
             }
-            val res = api.uploadMediaBytes(
-                bytes = bytes,
-                fileName = "avatar_${System.currentTimeMillis()}.jpg",
-                mimeType = mime,
-                forWhat = "avatar",
-            )
-            saving = false
-            res.fold(
-                onSuccess = { up ->
-                    uploadedAvatarKey = up.key
-                    statusText = "新头像已上传，点击保存生效"
-                },
-                onFailure = { err ->
-                    statusText = err.message ?: "头像上传失败"
-                },
-            )
         }
-    }
 
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
@@ -311,16 +310,17 @@ fun ProfileEditDialog(
     )
 }
 
-private val WALLET_FILTER_GROUPS = listOf(
-    "all" to "全部",
-    "income" to "收入",
-    "expense" to "支出",
-    "redpack" to "红包",
-    "guess" to "猜词",
-    "card" to "抽卡",
-    "farm" to "农场",
-    "other" to "其他",
-)
+private val WALLET_FILTER_GROUPS =
+    listOf(
+        "all" to "全部",
+        "income" to "收入",
+        "expense" to "支出",
+        "redpack" to "红包",
+        "guess" to "猜词",
+        "card" to "抽卡",
+        "farm" to "农场",
+        "other" to "其他",
+    )
 
 private fun walletRowGroup(kind: String): String {
     val k = kind.lowercase()
@@ -370,32 +370,38 @@ fun WalletDetailDialog(
         hbStatus = api.fetchHbKeyStatus()
     }
 
-    val monthStartSec = remember {
-        Calendar.getInstance().apply {
-            set(Calendar.DAY_OF_MONTH, 1)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis / 1000L
-    }
-    val monthIncome = remember(rows, monthStartSec) {
-        rows.filter { it.createdAt >= monthStartSec && it.delta > 0 }.sumOf { it.delta }.toLong()
-    }
-    val monthExpense = remember(rows, monthStartSec) {
-        rows.filter { it.createdAt >= monthStartSec && it.delta < 0 }.sumOf { -it.delta }.toLong()
-    }
+    val monthStartSec =
+        remember {
+            Calendar
+                .getInstance()
+                .apply {
+                    set(Calendar.DAY_OF_MONTH, 1)
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }.timeInMillis / 1000L
+        }
+    val monthIncome =
+        remember(rows, monthStartSec) {
+            rows.filter { it.createdAt >= monthStartSec && it.delta > 0 }.sumOf { it.delta }.toLong()
+        }
+    val monthExpense =
+        remember(rows, monthStartSec) {
+            rows.filter { it.createdAt >= monthStartSec && it.delta < 0 }.sumOf { -it.delta }.toLong()
+        }
 
-    val filteredRows = remember(rows, activeFilter) {
-        rows.filter { row ->
-            when (activeFilter) {
-                "all" -> true
-                "income" -> row.delta > 0.0
-                "expense" -> row.delta < 0.0
-                else -> walletRowGroup(row.kind) == activeFilter
+    val filteredRows =
+        remember(rows, activeFilter) {
+            rows.filter { row ->
+                when (activeFilter) {
+                    "all" -> true
+                    "income" -> row.delta > 0.0
+                    "expense" -> row.delta < 0.0
+                    else -> walletRowGroup(row.kind) == activeFilter
+                }
             }
         }
-    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -403,332 +409,339 @@ fun WalletDetailDialog(
     ) {
         ConfigureFullscreenDialogWindow(darkStatusIcons = !palette.isDark)
         DialogBackOwnerScope {
-        val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.bg),
-        ) {
-            Surface(color = palette.surface) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .height(ForHappyDimens.topBarHeight)
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
-                    }
-                    Text(
-                        "D 币钱包与密钥",
-                        color = palette.text,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedButton(
-                        onClick = { showWealthRank = true },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    ) {
-                        Icon(Icons.Rounded.EmojiEvents, contentDescription = null, modifier = Modifier.size(15.dp), tint = palette.gold)
-                        Spacer(Modifier.width(4.dp))
-                        Text("财富榜", fontSize = 12.sp)
-                    }
-                }
-            }
-            HorizontalDivider(
-                color = if (palette.isModernUi) palette.glassBorder else palette.line,
-                thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
-            )
-
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = 14.dp,
-                    top = 14.dp,
-                    end = 14.dp,
-                    bottom = 14.dp + navBottomPad,
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+            val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg),
             ) {
-                bannerText?.let { msg ->
-                    item(key = "banner") {
-                        Surface(
-                            color = palette.primary.copy(alpha = 0.12f),
-                            shape = RoundedCornerShape(10.dp),
-                        ) {
-                            Text(msg, color = palette.primary, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(10.dp))
-                        }
-                    }
-                }
-
-                // Balance Card
-                item(key = "balance") {
-                    Surface(
-                        color = palette.surface,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(
-                                if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
-                                    Modifier
-                                } else {
-                                    Modifier.border(
-                                        1.dp,
-                                        if (palette.isModernUi) palette.cardBorder else palette.line,
-                                        RoundedCornerShape(16.dp),
-                                    )
-                                },
-                            ),
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("当前余额", color = palette.muted, fontSize = 12.sp)
-                            Text(
-                                "${NumberFormat.getNumberInstance(Locale.CHINA).format(wallet?.resolvedCoins ?: 0L)} D币",
-                                color = palette.gold,
-                                fontSize = 26.sp,
-                                fontWeight = FontWeight.Bold,
-                                style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
-                            )
-                            Text(
-                                "本月已加载流水：+$monthIncome / -$monthExpense D币",
-                                color = palette.muted,
-                                fontSize = 12.sp,
-                            )
-                        }
-                    }
-                }
-
-                // 8-group ledger filter
-                item(key = "filters") {
+                Surface(color = palette.surface) {
                     Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .height(ForHappyDimens.topBarHeight)
+                                .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        WALLET_FILTER_GROUPS.forEach { (id, label) ->
-                            FilterChip(
-                                selected = activeFilter == id,
-                                onClick = { activeFilter = id },
-                                label = { Text(label, fontSize = 12.sp) },
-                            )
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
+                        }
+                        Text(
+                            "D 币钱包与密钥",
+                            color = palette.text,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedButton(
+                            onClick = { showWealthRank = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        ) {
+                            Icon(Icons.Rounded.EmojiEvents, contentDescription = null, modifier = Modifier.size(15.dp), tint = palette.gold)
+                            Spacer(Modifier.width(4.dp))
+                            Text("财富榜", fontSize = 12.sp)
                         }
                     }
                 }
+                HorizontalDivider(
+                    color = if (palette.isModernUi) palette.glassBorder else palette.line,
+                    thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
+                )
 
-                // Redpack key management
-                item(key = "hb_key") {
-                    Surface(
-                        color = palette.surface,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(
-                                if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
-                                    Modifier
-                                } else {
-                                    Modifier.border(
-                                        1.dp,
-                                        if (palette.isModernUi) palette.cardBorder else palette.line,
-                                        RoundedCornerShape(16.dp),
-                                    )
-                                },
-                            ),
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            val hasHbKey = !hbStatus.keyId.isNullOrBlank()
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(Icons.Rounded.Key, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
-                                Text("红包站密钥", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                BadgePill(
-                                    text = when {
-                                        !hbStatus.bound -> "未绑定 LINUX DO"
-                                        hasHbKey -> "已生效"
-                                        else -> "未签发"
-                                    },
-                                    containerColor = if (hasHbKey) palette.primary.copy(alpha = 0.14f) else palette.surface2,
-                                    contentColor = if (hasHbKey) palette.primary else palette.muted,
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding =
+                        PaddingValues(
+                            start = 14.dp,
+                            top = 14.dp,
+                            end = 14.dp,
+                            bottom = 14.dp + navBottomPad,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    bannerText?.let { msg ->
+                        item(key = "banner") {
+                            Surface(
+                                color = palette.primary.copy(alpha = 0.12f),
+                                shape = RoundedCornerShape(10.dp),
+                            ) {
+                                Text(msg, color = palette.primary, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(10.dp))
+                            }
+                        }
+                    }
+
+                    // Balance Card
+                    item(key = "balance") {
+                        Surface(
+                            color = palette.surface,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .then(
+                                        if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
+                                            Modifier
+                                        } else {
+                                            Modifier.border(
+                                                1.dp,
+                                                if (palette.isModernUi) palette.cardBorder else palette.line,
+                                                RoundedCornerShape(16.dp),
+                                            )
+                                        },
+                                    ),
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("当前余额", color = palette.muted, fontSize = 12.sp)
+                                Text(
+                                    "${NumberFormat.getNumberInstance(Locale.CHINA).format(wallet?.resolvedCoins ?: 0L)} D币",
+                                    color = palette.gold,
+                                    fontSize = 26.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
+                                )
+                                Text(
+                                    "本月已加载流水：+$monthIncome / -$monthExpense D币",
+                                    color = palette.muted,
+                                    fontSize = 12.sp,
                                 )
                             }
-                            if (!hbStatus.bound) {
-                                Text(
-                                    text = "需先在账号安全绑定 LINUX DO，才可生成红包站密钥并使用 D 币发红包。",
-                                    color = palette.muted,
-                                    fontSize = 12.sp,
+                        }
+                    }
+
+                    // 8-group ledger filter
+                    item(key = "filters") {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            WALLET_FILTER_GROUPS.forEach { (id, label) ->
+                                FilterChip(
+                                    selected = activeFilter == id,
+                                    onClick = { activeFilter = id },
+                                    label = { Text(label, fontSize = 12.sp) },
                                 )
-                                OutlinedButton(
-                                    onClick = {
-                                        onDismiss()
-                                        onOpenWebRoute("/me/account", "账号安全")
-                                    },
-                                ) {
-                                    Text("前往账号安全绑定 →", fontSize = 12.sp)
+                            }
+                        }
+                    }
+
+                    // Redpack key management
+                    item(key = "hb_key") {
+                        Surface(
+                            color = palette.surface,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .then(
+                                        if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
+                                            Modifier
+                                        } else {
+                                            Modifier.border(
+                                                1.dp,
+                                                if (palette.isModernUi) palette.cardBorder else palette.line,
+                                                RoundedCornerShape(16.dp),
+                                            )
+                                        },
+                                    ),
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val hasHbKey = !hbStatus.keyId.isNullOrBlank()
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Icon(Icons.Rounded.Key, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
+                                    Text("红包站密钥", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                    BadgePill(
+                                        text =
+                                            when {
+                                                !hbStatus.bound -> "未绑定 LINUX DO"
+                                                hasHbKey -> "已生效"
+                                                else -> "未签发"
+                                            },
+                                        containerColor = if (hasHbKey) palette.primary.copy(alpha = 0.14f) else palette.surface2,
+                                        contentColor = if (hasHbKey) palette.primary else palette.muted,
+                                    )
                                 }
-                            } else if (hasHbKey) {
-                                Text(
-                                    text = "密钥 ID：${hbStatus.keyId ?: "--"}",
-                                    color = palette.muted,
-                                    fontSize = 12.sp,
-                                )
-                                hbRevealedPlain?.let { plain ->
-                                    Surface(color = palette.surface2, shape = RoundedCornerShape(8.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Text(plain, color = palette.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                                            IconButton(
-                                                onClick = {
-                                                    clipboard.setText(AnnotatedString(plain))
-                                                    bannerText = "密钥已复制到剪贴板"
-                                                },
-                                                modifier = Modifier.size(28.dp),
+                                if (!hbStatus.bound) {
+                                    Text(
+                                        text = "需先在账号安全绑定 LINUX DO，才可生成红包站密钥并使用 D 币发红包。",
+                                        color = palette.muted,
+                                        fontSize = 12.sp,
+                                    )
+                                    OutlinedButton(
+                                        onClick = {
+                                            onDismiss()
+                                            onOpenWebRoute("/me/account", "账号安全")
+                                        },
+                                    ) {
+                                        Text("前往账号安全绑定 →", fontSize = 12.sp)
+                                    }
+                                } else if (hasHbKey) {
+                                    Text(
+                                        text = "密钥 ID：${hbStatus.keyId ?: "--"}",
+                                        color = palette.muted,
+                                        fontSize = 12.sp,
+                                    )
+                                    hbRevealedPlain?.let { plain ->
+                                        Surface(color = palette.surface2, shape = RoundedCornerShape(8.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
                                             ) {
-                                                Icon(Icons.Rounded.ContentCopy, contentDescription = "复制", tint = palette.primary, modifier = Modifier.size(16.dp))
+                                                Text(plain, color = palette.text, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                                IconButton(
+                                                    onClick = {
+                                                        clipboard.setText(AnnotatedString(plain))
+                                                        bannerText = "密钥已复制到剪贴板"
+                                                    },
+                                                    modifier = Modifier.size(28.dp),
+                                                ) {
+                                                    Icon(Icons.Rounded.ContentCopy, contentDescription = "复制", tint = palette.primary, modifier = Modifier.size(16.dp))
+                                                }
                                             }
                                         }
                                     }
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(
+                                            enabled = !hbBusy,
+                                            onClick = {
+                                                if (hbRevealedPlain != null) {
+                                                    hbRevealedPlain = null
+                                                    return@OutlinedButton
+                                                }
+                                                hbBusy = true
+                                                scope.launch {
+                                                    val res = api.postHbKeyAction("reveal", hbStatus.keyId)
+                                                    hbBusy = false
+                                                    res.fold(
+                                                        onSuccess = { st ->
+                                                            hbStatus = st
+                                                            hbRevealedPlain = st.revealedKey
+                                                            if (st.revealedKey.isNullOrBlank()) bannerText = "服务端未返回明文密钥"
+                                                        },
+                                                        onFailure = { bannerText = it.message },
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(15.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(if (hbRevealedPlain != null) "隐藏明文" else "查看明文", fontSize = 12.sp)
+                                        }
+                                        OutlinedButton(
+                                            enabled = !hbBusy,
+                                            onClick = { confirmRevokeKey = true },
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Text("收回密钥", color = palette.danger, fontSize = 12.sp)
+                                        }
+                                    }
+                                } else {
+                                    Text(
+                                        text = "把密钥填入 lafish 的红包站，即可用钱包里的 D 币发红包。有人领到时从你的钱包扣款。",
+                                        color = palette.muted,
+                                        fontSize = 12.sp,
+                                    )
+                                    Button(
                                         enabled = !hbBusy,
                                         onClick = {
-                                            if (hbRevealedPlain != null) {
-                                                hbRevealedPlain = null
-                                                return@OutlinedButton
-                                            }
                                             hbBusy = true
                                             scope.launch {
-                                                val res = api.postHbKeyAction("reveal", hbStatus.keyId)
+                                                val res = api.postHbKeyAction("issue")
                                                 hbBusy = false
                                                 res.fold(
                                                     onSuccess = { st ->
                                                         hbStatus = st
                                                         hbRevealedPlain = st.revealedKey
-                                                        if (st.revealedKey.isNullOrBlank()) bannerText = "服务端未返回明文密钥"
+                                                        bannerText = "新密钥已生成，请妥善保存"
                                                     },
                                                     onFailure = { bannerText = it.message },
                                                 )
                                             }
                                         },
-                                        modifier = Modifier.weight(1f),
                                     ) {
-                                        Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(15.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(if (hbRevealedPlain != null) "隐藏明文" else "查看明文", fontSize = 12.sp)
-                                    }
-                                    OutlinedButton(
-                                        enabled = !hbBusy,
-                                        onClick = { confirmRevokeKey = true },
-                                        modifier = Modifier.weight(1f),
-                                    ) {
-                                        Text("收回密钥", color = palette.danger, fontSize = 12.sp)
+                                        Text(if (hbBusy) "生成中…" else "生成并绑定红包站密钥", fontSize = 12.sp)
                                     }
                                 }
-                            } else {
-                                Text(
-                                    text = "把密钥填入 lafish 的红包站，即可用钱包里的 D 币发红包。有人领到时从你的钱包扣款。",
-                                    color = palette.muted,
-                                    fontSize = 12.sp,
-                                )
-                                Button(
-                                    enabled = !hbBusy,
+                            }
+                        }
+                    }
+
+                    if (loading) {
+                        item(key = "loading") {
+                            Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = palette.primary)
+                            }
+                        }
+                    } else if (filteredRows.isEmpty()) {
+                        item(key = "empty") {
+                            Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                                Text("该分类下暂无流水记录", color = palette.muted, fontSize = 13.sp)
+                            }
+                        }
+                    } else {
+                        items(filteredRows) { row: WalletLedgerRow ->
+                            val positive = row.delta > 0
+                            Surface(
+                                color = palette.surface,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, palette.line, RoundedCornerShape(12.dp)),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(walletKindDisplayLabel(row.kind), color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                        Text(formatMeTime(row.createdAt), color = palette.muted, fontSize = 11.sp)
+                                    }
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(
+                                            text = "${if (positive) "+" else ""}${row.delta.toLong()}",
+                                            color = if (positive) palette.primary else palette.danger,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
+                                        )
+                                        Text(
+                                            text = "余额 ${row.balanceAfter.toLong()}",
+                                            color = palette.muted,
+                                            fontSize = 11.sp,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (!nextCursor.isNullOrBlank()) {
+                            item(key = "more") {
+                                OutlinedButton(
+                                    enabled = !loadingMore,
                                     onClick = {
-                                        hbBusy = true
+                                        loadingMore = true
                                         scope.launch {
-                                            val res = api.postHbKeyAction("issue")
-                                            hbBusy = false
-                                            res.fold(
-                                                onSuccess = { st ->
-                                                    hbStatus = st
-                                                    hbRevealedPlain = st.revealedKey
-                                                    bannerText = "新密钥已生成，请妥善保存"
-                                                },
-                                                onFailure = { bannerText = it.message },
-                                            )
+                                            val page = api.fetchWallet(beforeCursor = nextCursor)
+                                            loadingMore = false
+                                            if (page != null) {
+                                                rows = rows + page.rows
+                                                nextCursor = page.next
+                                            }
                                         }
                                     },
+                                    modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Text(if (hbBusy) "生成中…" else "生成并绑定红包站密钥", fontSize = 12.sp)
+                                    Text(if (loadingMore) "加载中…" else "加载更多流水")
                                 }
-                            }
-                        }
-                    }
-                }
-
-                if (loading) {
-                    item(key = "loading") {
-                        Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = palette.primary)
-                        }
-                    }
-                } else if (filteredRows.isEmpty()) {
-                    item(key = "empty") {
-                        Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                            Text("该分类下暂无流水记录", color = palette.muted, fontSize = 13.sp)
-                        }
-                    }
-                } else {
-                    items(filteredRows) { row: WalletLedgerRow ->
-                        val positive = row.delta > 0
-                        Surface(
-                            color = palette.surface,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, palette.line, RoundedCornerShape(12.dp)),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(walletKindDisplayLabel(row.kind), color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                    Text(formatMeTime(row.createdAt), color = palette.muted, fontSize = 11.sp)
-                                }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(
-                                        text = "${if (positive) "+" else ""}${row.delta.toLong()}",
-                                        color = if (positive) palette.primary else palette.danger,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
-                                    )
-                                    Text(
-                                        text = "余额 ${row.balanceAfter.toLong()}",
-                                        color = palette.muted,
-                                        fontSize = 11.sp,
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    if (!nextCursor.isNullOrBlank()) {
-                        item(key = "more") {
-                            OutlinedButton(
-                                enabled = !loadingMore,
-                                onClick = {
-                                    loadingMore = true
-                                    scope.launch {
-                                        val page = api.fetchWallet(beforeCursor = nextCursor)
-                                        loadingMore = false
-                                        if (page != null) {
-                                            rows = rows + page.rows
-                                            nextCursor = page.next
-                                        }
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(if (loadingMore) "加载中…" else "加载更多流水")
                             }
                         }
                     }
                 }
             }
-        }
         }
     }
 
@@ -828,17 +841,19 @@ fun WealthRankDialog(
             BackHandler(onBack = onDismiss)
             val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(palette.bg),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg),
             ) {
                 Surface(color = walletTint) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .height(ForHappyDimens.topBarHeight)
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .height(ForHappyDimens.topBarHeight)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconButton(onClick = onDismiss) {
@@ -867,10 +882,11 @@ fun WealthRankDialog(
                 HorizontalDivider(color = walletLine, thickness = 1.dp)
 
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(palette.surface)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(palette.surface)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -880,11 +896,12 @@ fun WealthRankDialog(
                             Surface(
                                 color = if (selected) walletGold else palette.surface,
                                 shape = btnShape,
-                                modifier = Modifier
-                                    .defaultMinSize(minWidth = 84.dp)
-                                    .border(1.dp, if (selected) walletGold else palette.line, btnShape)
-                                    .clip(btnShape)
-                                    .clickable(role = Role.Button) { sort = id },
+                                modifier =
+                                    Modifier
+                                        .defaultMinSize(minWidth = 84.dp)
+                                        .border(1.dp, if (selected) walletGold else palette.line, btnShape)
+                                        .clip(btnShape)
+                                        .clickable(role = Role.Button) { sort = id },
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
@@ -901,11 +918,12 @@ fun WealthRankDialog(
                         }
                     }
                     Text(
-                        text = if (sort == "balance") {
-                            "当前可用 D 币 · 前 50 名"
-                        } else {
-                            "累计获得 D 币 · 前 50 名，退款回流不重复计入"
-                        },
+                        text =
+                            if (sort == "balance") {
+                                "当前可用 D 币 · 前 50 名"
+                            } else {
+                                "累计获得 D 币 · 前 50 名，退款回流不重复计入"
+                            },
                         color = palette.muted,
                         fontSize = 12.sp,
                     )
@@ -941,36 +959,42 @@ fun WealthRankDialog(
                     }
                     else -> {
                         LazyColumn(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(palette.surface),
-                            contentPadding = PaddingValues(
-                                start = 16.dp,
-                                end = 16.dp,
-                                bottom = 14.dp + navBottomPad,
-                            ),
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .background(palette.surface),
+                            contentPadding =
+                                PaddingValues(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    bottom = 14.dp + navBottomPad,
+                                ),
                         ) {
                             itemsIndexed(rows) { idx, row ->
                                 val rank = idx + 1
-                                val placeColor = when (rank) {
-                                    1 -> walletGold
-                                    2 -> walletSilver
-                                    3 -> walletBronze
-                                    else -> palette.muted
-                                }
+                                val placeColor =
+                                    when (rank) {
+                                        1 -> walletGold
+                                        2 -> walletSilver
+                                        3 -> walletBronze
+                                        else -> palette.muted
+                                    }
                                 val canClick = row.username.isNotBlank() && onNavigateToAuthor != null
-                                val amountText = NumberFormat.getNumberInstance(Locale.CHINA).apply {
-                                    maximumFractionDigits = 2
-                                }.format(row.amount)
+                                val amountText =
+                                    NumberFormat
+                                        .getNumberInstance(Locale.CHINA)
+                                        .apply {
+                                            maximumFractionDigits = 2
+                                        }.format(row.amount)
 
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable(enabled = canClick, role = Role.Button) {
-                                            onDismiss()
-                                            onNavigateToAuthor?.invoke(row.username)
-                                        }
-                                        .padding(vertical = 13.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clickable(enabled = canClick, role = Role.Button) {
+                                                onDismiss()
+                                                onNavigateToAuthor?.invoke(row.username)
+                                            }.padding(vertical = 13.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
@@ -981,17 +1005,19 @@ fun WealthRankDialog(
                                         if (rank in 1..3) {
                                             Box(
                                                 contentAlignment = Alignment.Center,
-                                                modifier = Modifier
-                                                    .size(30.dp)
-                                                    .border(1.dp, placeColor, CircleShape),
+                                                modifier =
+                                                    Modifier
+                                                        .size(30.dp)
+                                                        .border(1.dp, placeColor, CircleShape),
                                             ) {
                                                 Box(
                                                     contentAlignment = Alignment.Center,
-                                                    modifier = Modifier
-                                                        .size(24.dp)
-                                                        .clip(CircleShape)
-                                                        .background(walletTint)
-                                                        .border(2.dp, placeColor, CircleShape),
+                                                    modifier =
+                                                        Modifier
+                                                            .size(24.dp)
+                                                            .clip(CircleShape)
+                                                            .background(walletTint)
+                                                            .border(2.dp, placeColor, CircleShape),
                                                 ) {
                                                     Text(
                                                         text = "$rank",
@@ -1105,17 +1131,19 @@ fun Cards52bDialog(
             }
             val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(palette.bg),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg),
             ) {
                 Surface(color = palette.surface) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .height(ForHappyDimens.topBarHeight)
-                            .padding(horizontal = 8.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .height(ForHappyDimens.topBarHeight)
+                                .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconButton(onClick = onDismiss) {
@@ -1140,10 +1168,11 @@ fun Cards52bDialog(
 
                 if (packs.size > 1) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         packs.forEachIndexed { idx, p ->
@@ -1158,31 +1187,33 @@ fun Cards52bDialog(
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 14.dp,
-                        top = 14.dp,
-                        end = 14.dp,
-                        bottom = 14.dp + navBottomPad,
-                    ),
+                    contentPadding =
+                        PaddingValues(
+                            start = 14.dp,
+                            top = 14.dp,
+                            end = 14.dp,
+                            bottom = 14.dp + navBottomPad,
+                        ),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item(key = "progress") {
                         Surface(
                             color = palette.surface,
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .then(
-                                    if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
-                                        Modifier
-                                    } else {
-                                        Modifier.border(
-                                            1.dp,
-                                            if (palette.isModernUi) palette.cardBorder else palette.line,
-                                            RoundedCornerShape(16.dp),
-                                        )
-                                    },
-                                ),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .then(
+                                        if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
+                                            Modifier
+                                        } else {
+                                            Modifier.border(
+                                                1.dp,
+                                                if (palette.isModernUi) palette.cardBorder else palette.line,
+                                                RoundedCornerShape(16.dp),
+                                            )
+                                        },
+                                    ),
                         ) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -1227,22 +1258,23 @@ fun Cards52bDialog(
                                     Surface(
                                         color = if (card.owned) palette.surface else palette.surface2.copy(alpha = 0.55f),
                                         shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .border(
-                                                1.dp,
-                                                if (card.owned) palette.primary.copy(alpha = 0.35f) else palette.line,
-                                                RoundedCornerShape(14.dp),
-                                            )
-                                            .clickable(role = Role.Button) { detailCard = card },
+                                        modifier =
+                                            Modifier
+                                                .weight(1f)
+                                                .border(
+                                                    1.dp,
+                                                    if (card.owned) palette.primary.copy(alpha = 0.35f) else palette.line,
+                                                    RoundedCornerShape(14.dp),
+                                                ).clickable(role = Role.Button) { detailCard = card },
                                     ) {
                                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .aspectRatio(0.75f)
-                                                    .clip(RoundedCornerShape(10.dp))
-                                                    .background(palette.surface2),
+                                                modifier =
+                                                    Modifier
+                                                        .fillMaxWidth()
+                                                        .aspectRatio(0.75f)
+                                                        .clip(RoundedCornerShape(10.dp))
+                                                        .background(palette.surface2),
                                                 contentAlignment = Alignment.Center,
                                             ) {
                                                 if (!artUrl.isNullOrBlank()) {
@@ -1251,9 +1283,10 @@ fun Cards52bDialog(
                                                         imageLoader = api.imageLoader,
                                                         contentDescription = card.name,
                                                         contentScale = ContentScale.Crop,
-                                                        modifier = Modifier
-                                                            .fillMaxSize()
-                                                            .alpha(if (card.owned) 1f else 0.42f),
+                                                        modifier =
+                                                            Modifier
+                                                                .fillMaxSize()
+                                                                .alpha(if (card.owned) 1f else 0.42f),
                                                     )
                                                 } else {
                                                     Text(
@@ -1342,31 +1375,34 @@ fun Cards52bDialog(
                             imageLoader = api.imageLoader,
                             contentDescription = card.name,
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(220.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(palette.surface2),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(220.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(palette.surface2),
                         )
                     }
                     card.desc?.takeIf { it.isNotBlank() }?.let {
                         Text(it, color = palette.text, fontSize = 13.sp)
                     }
                     Text(
-                        text = buildString {
-                            append("卡包：${card.packName.ifBlank { "52B 巡展" }}")
-                            append(" · ")
-                            append(if (card.owned) "已拥有 ${card.count} 张" else "尚未获得")
-                        },
+                        text =
+                            buildString {
+                                append("卡包：${card.packName.ifBlank { "52B 巡展" }}")
+                                append(" · ")
+                                append(if (card.owned) "已拥有 ${card.count} 张" else "尚未获得")
+                            },
                         color = palette.muted,
                         fontSize = 12.sp,
                     )
                     card.firstAt?.takeIf { it > 0L }?.let { ts ->
-                        val dateText = ForHappyTimeFormatters.formatEpochSec(
-                            epochSec = ts,
-                            formatter = ForHappyTimeFormatters.YYYY_MM_DD_HH_MM_CN,
-                            zone = ForHappyTimeFormatters.systemZone(),
-                        )
+                        val dateText =
+                            ForHappyTimeFormatters.formatEpochSec(
+                                epochSec = ts,
+                                formatter = ForHappyTimeFormatters.YYYY_MM_DD_HH_MM_CN,
+                                zone = ForHappyTimeFormatters.systemZone(),
+                            )
                         Text("首次获得：$dateText", color = palette.muted, fontSize = 11.sp)
                     }
                 }
@@ -1395,17 +1431,21 @@ private data class OwnedPersonalEntry(
     val art: String = "v1",
 )
 
-private val NICK_GRADIENT_OPTIONS = listOf(
-    Triple("", "默认纯色", emptyList<String>()),
-    Triple("sakura", "樱粉", listOf("#ff5fa2", "#ffb3d1", "#c86bff")),
-    Triple("salt", "海盐", listOf("#00b4d8", "#48cae4", "#90e0ef")),
-    Triple("sunset", "日落", listOf("#ff6b35", "#f7c548", "#ff3864")),
-    Triple("pine", "森林", listOf("#2d6a4f", "#52b788", "#b7e4c7")),
-    Triple("cyber", "赛博", listOf("#f72585", "#7209b7", "#4cc9f0")),
-    Triple("blackgold", "黑金", listOf("#111111", "#d4a017", "#fff3b0")),
-)
+private val NICK_GRADIENT_OPTIONS =
+    listOf(
+        Triple("", "默认纯色", emptyList<String>()),
+        Triple("sakura", "樱粉", listOf("#ff5fa2", "#ffb3d1", "#c86bff")),
+        Triple("salt", "海盐", listOf("#00b4d8", "#48cae4", "#90e0ef")),
+        Triple("sunset", "日落", listOf("#ff6b35", "#f7c548", "#ff3864")),
+        Triple("pine", "森林", listOf("#2d6a4f", "#52b788", "#b7e4c7")),
+        Triple("cyber", "赛博", listOf("#f72585", "#7209b7", "#4cc9f0")),
+        Triple("blackgold", "黑金", listOf("#111111", "#d4a017", "#fff3b0")),
+    )
 
-private fun parseOwnedRaffleTitles(obj: JsonObject?, allCosmetics: Boolean): List<OwnedRaffleEntry> {
+private fun parseOwnedRaffleTitles(
+    obj: JsonObject?,
+    allCosmetics: Boolean,
+): List<OwnedRaffleEntry> {
     if (allCosmetics) {
         return BadgeAndCosmeticRegistry.allRaffleTitles().values.map {
             OwnedRaffleEntry(id = it.id, name = it.name, level = BadgeAndCosmeticRegistry.TITLE_MAX_LEVEL, rarity = it.rarity, permLevel = BadgeAndCosmeticRegistry.TITLE_MAX_LEVEL)
@@ -1416,8 +1456,9 @@ private fun parseOwnedRaffleTitles(obj: JsonObject?, allCosmetics: Boolean): Lis
         when (el) {
             is JsonPrimitive -> {
                 val id = el.contentOrNull?.trim().orEmpty()
-                if (id.isEmpty()) null
-                else {
+                if (id.isEmpty()) {
+                    null
+                } else {
                     val cat = BadgeAndCosmeticRegistry.resolveRaffleTitle(id)
                     OwnedRaffleEntry(id = id, name = cat?.name ?: id, level = 1, rarity = cat?.rarity ?: "normal", permLevel = 1)
                 }
@@ -1430,9 +1471,10 @@ private fun parseOwnedRaffleTitles(obj: JsonObject?, allCosmetics: Boolean): Lis
                 val cat = BadgeAndCosmeticRegistry.resolveRaffleTitle(id)
                 val permLv = el["permanent_level"]?.jsonPrimitive?.intOrNull ?: 0
                 val fxp = el["expires_at"]?.jsonPrimitive?.longOrNull ?: 0L
-                val lv = el["level"]?.jsonPrimitive?.intOrNull
-                    ?: permLv.takeIf { it > 0 }
-                    ?: 1
+                val lv =
+                    el["level"]?.jsonPrimitive?.intOrNull
+                        ?: permLv.takeIf { it > 0 }
+                        ?: 1
                 val name = el["name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: cat?.name ?: id
                 val rarity = el["rarity"]?.jsonPrimitive?.contentOrNull ?: cat?.rarity ?: "normal"
                 val isTrial = el["trial"]?.jsonPrimitive?.booleanOrNull == true || (fxp > 0L && permLv <= 0)
@@ -1451,7 +1493,10 @@ private fun parseOwnedRaffleTitles(obj: JsonObject?, allCosmetics: Boolean): Lis
     }
 }
 
-private fun parseOwnedPersonalTitles(obj: JsonObject?, allCosmetics: Boolean): List<OwnedPersonalEntry> {
+private fun parseOwnedPersonalTitles(
+    obj: JsonObject?,
+    allCosmetics: Boolean,
+): List<OwnedPersonalEntry> {
     if (allCosmetics) {
         return BadgeAndCosmeticRegistry.allPersonalTitles().values.map {
             OwnedPersonalEntry(id = it.id, name = it.name, rarity = it.rarity, art = it.art)
@@ -1462,8 +1507,9 @@ private fun parseOwnedPersonalTitles(obj: JsonObject?, allCosmetics: Boolean): L
         when (el) {
             is JsonPrimitive -> {
                 val id = el.contentOrNull?.trim().orEmpty()
-                if (id.isEmpty()) null
-                else {
+                if (id.isEmpty()) {
+                    null
+                } else {
                     val cat = BadgeAndCosmeticRegistry.resolvePersonalTitle(id)
                     OwnedPersonalEntry(id = id, name = cat?.name ?: id, rarity = cat?.rarity ?: "normal", art = cat?.art ?: "v1")
                 }
@@ -1523,41 +1569,48 @@ fun DecoStudioDialog(
 
     val cosmeticCatalogRev by BadgeAndCosmeticRegistry.catalogRevision.collectAsState()
 
-    val ownedBadges = remember(liveMe.badges, liveMe.farmBadgeProgress) {
-        BadgeAndCosmeticRegistry.parseOwnedBadges(liveMe.badges, liveMe.farmBadgeProgress)
-    }
-    val badgeWall = remember(liveMe.badges, liveMe.farmBadgeProgress, allCosmetics) {
-        BadgeAndCosmeticRegistry.buildBadgeWall(
-            badgesJson = liveMe.badges,
-            farmProgress = liveMe.farmBadgeProgress,
-            allCosmetics = allCosmetics,
-        )
-    }
+    val ownedBadges =
+        remember(liveMe.badges, liveMe.farmBadgeProgress) {
+            BadgeAndCosmeticRegistry.parseOwnedBadges(liveMe.badges, liveMe.farmBadgeProgress)
+        }
+    val badgeWall =
+        remember(liveMe.badges, liveMe.farmBadgeProgress, allCosmetics) {
+            BadgeAndCosmeticRegistry.buildBadgeWall(
+                badgesJson = liveMe.badges,
+                farmProgress = liveMe.farmBadgeProgress,
+                allCosmetics = allCosmetics,
+            )
+        }
     val unlockedBadgeCount = remember(badgeWall) { badgeWall.count { it.owned } }
-    val communitySkins = remember(cosmeticCatalogRev) {
-        BadgeAndCosmeticRegistry.allCommunitySkins().values.toList()
-    }
-    val unlockKeys = remember(liveMe.unlocks) {
-        BadgeAndCosmeticRegistry.parseUnlockKeys(liveMe.unlocks)
-    }
-    val unlockedGrowths = remember(cosmeticCatalogRev, liveMe.unlocks, allCosmetics) {
-        BadgeAndCosmeticRegistry.allUnlockedGrowthRewards(
-            unlocksJson = liveMe.unlocks,
-            allCosmetics = allCosmetics,
-        ).sortedWith(compareBy({ it.series }, { it.level }))
-    }
-    val (showcaseSelected, showcaseAvailable) = remember(
-        liveMe.badges,
-        liveMe.officialTitles,
-        config.showcaseKeys,
-        cosmeticCatalogRev,
-    ) {
-        BadgeAndCosmeticRegistry.resolveShowcaseItems(
-            badgesJson = liveMe.badges,
-            officialTitles = liveMe.officialTitles,
-            showcaseKeys = config.showcaseKeys,
-        )
-    }
+    val communitySkins =
+        remember(cosmeticCatalogRev) {
+            BadgeAndCosmeticRegistry.allCommunitySkins().values.toList()
+        }
+    val unlockKeys =
+        remember(liveMe.unlocks) {
+            BadgeAndCosmeticRegistry.parseUnlockKeys(liveMe.unlocks)
+        }
+    val unlockedGrowths =
+        remember(cosmeticCatalogRev, liveMe.unlocks, allCosmetics) {
+            BadgeAndCosmeticRegistry
+                .allUnlockedGrowthRewards(
+                    unlocksJson = liveMe.unlocks,
+                    allCosmetics = allCosmetics,
+                ).sortedWith(compareBy({ it.series }, { it.level }))
+        }
+    val (showcaseSelected, showcaseAvailable) =
+        remember(
+            liveMe.badges,
+            liveMe.officialTitles,
+            config.showcaseKeys,
+            cosmeticCatalogRev,
+        ) {
+            BadgeAndCosmeticRegistry.resolveShowcaseItems(
+                badgesJson = liveMe.badges,
+                officialTitles = liveMe.officialTitles,
+                showcaseKeys = config.showcaseKeys,
+            )
+        }
 
     suspend fun syncAllCatalogs(forceWeb: Boolean) {
         syncingCatalog = true
@@ -1584,68 +1637,73 @@ fun DecoStudioDialog(
         syncAllCatalogs(forceWeb = false)
     }
 
-    val previewDecoJson = remember(liveMe.deco, config, ownedBadges) {
-        BadgeAndCosmeticRegistry.buildServerDecoPayload(liveMe.deco, config, ownedBadges)
-    }
-    val previewCardIdentity = remember(
-        previewDecoJson,
-        liveMe.badges,
-        liveMe.officialTitles,
-        liveMe.isAdmin,
-        liveMe.isFancyGranted,
-        liveMe.cosmeticAccess,
-        palette.isDark,
-        cosmeticCatalogRev,
-    ) {
-        BadgeAndCosmeticRegistry.resolveEquippedIdentity(
-            decoJson = previewDecoJson,
-            badgesJson = liveMe.badges,
-            officialTitles = liveMe.officialTitles,
-            where = "card",
-            isAdmin = liveMe.isAdmin,
-            hasFancyPermission = liveMe.isFancyGranted,
-            cosmeticAccess = liveMe.cosmeticAccess,
-            isDarkTheme = palette.isDark,
-        )
-    }
-    val previewChatIdentity = remember(
-        previewDecoJson,
-        liveMe.badges,
-        liveMe.officialTitles,
-        liveMe.isAdmin,
-        liveMe.isFancyGranted,
-        liveMe.cosmeticAccess,
-        palette.isDark,
-        cosmeticCatalogRev,
-    ) {
-        BadgeAndCosmeticRegistry.resolveEquippedIdentity(
-            decoJson = previewDecoJson,
-            badgesJson = liveMe.badges,
-            officialTitles = liveMe.officialTitles,
-            where = "chat",
-            isAdmin = liveMe.isAdmin,
-            hasFancyPermission = liveMe.isFancyGranted,
-            cosmeticAccess = liveMe.cosmeticAccess,
-            isDarkTheme = palette.isDark,
-        )
-    }
+    val previewDecoJson =
+        remember(liveMe.deco, config, ownedBadges) {
+            BadgeAndCosmeticRegistry.buildServerDecoPayload(liveMe.deco, config, ownedBadges)
+        }
+    val previewCardIdentity =
+        remember(
+            previewDecoJson,
+            liveMe.badges,
+            liveMe.officialTitles,
+            liveMe.isAdmin,
+            liveMe.isFancyGranted,
+            liveMe.cosmeticAccess,
+            palette.isDark,
+            cosmeticCatalogRev,
+        ) {
+            BadgeAndCosmeticRegistry.resolveEquippedIdentity(
+                decoJson = previewDecoJson,
+                badgesJson = liveMe.badges,
+                officialTitles = liveMe.officialTitles,
+                where = "card",
+                isAdmin = liveMe.isAdmin,
+                hasFancyPermission = liveMe.isFancyGranted,
+                cosmeticAccess = liveMe.cosmeticAccess,
+                isDarkTheme = palette.isDark,
+            )
+        }
+    val previewChatIdentity =
+        remember(
+            previewDecoJson,
+            liveMe.badges,
+            liveMe.officialTitles,
+            liveMe.isAdmin,
+            liveMe.isFancyGranted,
+            liveMe.cosmeticAccess,
+            palette.isDark,
+            cosmeticCatalogRev,
+        ) {
+            BadgeAndCosmeticRegistry.resolveEquippedIdentity(
+                decoJson = previewDecoJson,
+                badgesJson = liveMe.badges,
+                officialTitles = liveMe.officialTitles,
+                where = "chat",
+                isAdmin = liveMe.isAdmin,
+                hasFancyPermission = liveMe.isFancyGranted,
+                cosmeticAccess = liveMe.cosmeticAccess,
+                isDarkTheme = palette.isDark,
+            )
+        }
 
     val titleColor = remember(config.primaryHex, palette.primary) { parseHexColor(config.primaryHex, palette.primary) }
-    val nickBrushColors = remember(previewCardIdentity.nickGradientHexes, palette.text) {
-        previewCardIdentity.nickGradientHexes.map { parseSafeHex(it, palette.text) }.takeIf { it.size >= 2 }
-    }
+    val nickBrushColors =
+        remember(previewCardIdentity.nickGradientHexes, palette.text) {
+            previewCardIdentity.nickGradientHexes.map { parseSafeHex(it, palette.text) }.takeIf { it.size >= 2 }
+        }
 
-    fun clearExclusiveTitleSlots(base: DecoConfig): DecoConfig = base.copy(
-        equippedPersonalId = "",
-        equippedRaffleId = "",
-        equippedRaffleLevel = 1,
-        equippedRaffleDisplayLevel = 0,
-        equippedRafflePermLevel = 0,
-        equippedRaffleExpiresAt = 0L,
-        equippedOfficialId = "",
-        equippedGrowthId = "",
-        equippedInviteTitle = false,
-    )
+    fun clearExclusiveTitleSlots(base: DecoConfig): DecoConfig =
+        base.copy(
+            equippedPersonalId = "",
+            equippedRaffleId = "",
+            equippedRaffleLevel = 1,
+            equippedRaffleDisplayLevel = 0,
+            equippedRafflePermLevel = 0,
+            equippedRaffleExpiresAt = 0L,
+            equippedOfficialId = "",
+            equippedGrowthId = "",
+            equippedInviteTitle = false,
+        )
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -1655,17 +1713,19 @@ fun DecoStudioDialog(
         DialogBackOwnerScope {
             val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(palette.bg),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg),
             ) {
                 Surface(color = palette.surface) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .height(ForHappyDimens.topBarHeight)
-                            .padding(horizontal = 8.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .height(ForHappyDimens.topBarHeight)
+                                .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconButton(onClick = onDismiss) {
@@ -1693,16 +1753,17 @@ fun DecoStudioDialog(
                                 saving = true
                                 scope.launch {
                                     val res = api.updateMeDeco(null)
-                                    val cleaned = DecoConfig(
-                                        cleanHideOthersNick = config.cleanHideOthersNick,
-                                        cleanHideOthersBadges = config.cleanHideOthersBadges,
-                                        cleanHideOthersStyles = config.cleanHideOthersStyles,
-                                        cleanHideBubbles = config.cleanHideBubbles,
-                                        cleanHideReplyFrames = config.cleanHideReplyFrames,
-                                        cleanPauseOrnaments = config.cleanPauseOrnaments,
-                                        blockedCosmeticKeys = config.blockedCosmeticKeys,
-                                        blockedKeyHideFullSet = config.blockedKeyHideFullSet,
-                                    )
+                                    val cleaned =
+                                        DecoConfig(
+                                            cleanHideOthersNick = config.cleanHideOthersNick,
+                                            cleanHideOthersBadges = config.cleanHideOthersBadges,
+                                            cleanHideOthersStyles = config.cleanHideOthersStyles,
+                                            cleanHideBubbles = config.cleanHideBubbles,
+                                            cleanHideReplyFrames = config.cleanHideReplyFrames,
+                                            cleanPauseOrnaments = config.cleanPauseOrnaments,
+                                            blockedCosmeticKeys = config.blockedCosmeticKeys,
+                                            blockedKeyHideFullSet = config.blockedKeyHideFullSet,
+                                        )
                                     BadgeAndCosmeticRegistry.saveLocalCleanConfig(api, cleaned)
                                     saving = false
                                     res.fold(
@@ -1723,11 +1784,12 @@ fun DecoStudioDialog(
                             onClick = {
                                 saving = true
                                 scope.launch {
-                                    val payload = BadgeAndCosmeticRegistry.buildServerDecoPayload(
-                                        originalDeco = liveMe.deco,
-                                        config = config,
-                                        ownedBadges = ownedBadges,
-                                    )
+                                    val payload =
+                                        BadgeAndCosmeticRegistry.buildServerDecoPayload(
+                                            originalDeco = liveMe.deco,
+                                            config = config,
+                                            ownedBadges = ownedBadges,
+                                        )
                                     val res = api.updateMeDeco(payload)
                                     BadgeAndCosmeticRegistry.saveLocalCleanConfig(api, config)
                                     saving = false
@@ -1753,16 +1815,18 @@ fun DecoStudioDialog(
 
                 // Collapsible 4-in-1 Live Preview Panel
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(palette.surface)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(palette.surface)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) { previewExpanded = !previewExpanded },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button) { previewExpanded = !previewExpanded },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -1787,220 +1851,229 @@ fun DecoStudioDialog(
                     }
 
                     AnimatedVisibility(visible = previewExpanded) {
-                        val singleNickColor = previewCardIdentity.nickGradientHexes.firstOrNull()?.let {
-                            parseSafeHex(it, palette.text)
-                        }
+                        val singleNickColor =
+                            previewCardIdentity.nickGradientHexes.firstOrNull()?.let {
+                                parseSafeHex(it, palette.text)
+                            }
                         val previewNickPlatform = PlatformTextStyle(includeFontPadding = false)
-                        val nickStyle = when {
-                            nickBrushColors != null && !config.cleanHideOthersNick -> TextStyle(
-                                brush = Brush.horizontalGradient(nickBrushColors),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.5.sp,
-                                lineHeight = 16.sp,
-                                platformStyle = previewNickPlatform,
-                            )
-                            singleNickColor != null && !config.cleanHideOthersNick -> TextStyle(
-                                color = singleNickColor,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.5.sp,
-                                lineHeight = 16.sp,
-                                platformStyle = previewNickPlatform,
-                            )
-                            else -> TextStyle(
-                                color = palette.text,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.5.sp,
-                                lineHeight = 16.sp,
-                                platformStyle = previewNickPlatform,
-                            )
-                        }
-                        val previewBubbleStyle = remember(
-                            previewDecoJson,
-                            liveMe.cosmeticAccess,
-                            liveMe.username,
-                            config.cleanHideBubbles,
-                            palette.isDark,
-                            cosmeticCatalogRev,
-                        ) {
-                            ChatBubbleCosmetics.resolveBubbleFromDeco(
-                                deco = previewDecoJson,
-                                cosmeticAccess = liveMe.cosmeticAccess,
-                                userKey = liveMe.username,
-                                where = "chat",
-                                frame = false,
-                                isDarkTheme = palette.isDark,
-                                hideBubble = config.cleanHideBubbles,
-                            )
-                        }
-                        val previewFrameStyle = remember(
-                            previewDecoJson,
-                            liveMe.cosmeticAccess,
-                            liveMe.username,
-                            config.cleanHideBubbles,
-                            palette.isDark,
-                            cosmeticCatalogRev,
-                        ) {
-                            ChatBubbleCosmetics.resolveBubbleFromDeco(
-                                deco = previewDecoJson,
-                                cosmeticAccess = liveMe.cosmeticAccess,
-                                userKey = liveMe.username,
-                                where = "chat",
-                                frame = true,
-                                isDarkTheme = palette.isDark,
-                                hideBubble = config.cleanHideBubbles,
-                            )
-                        }
-                        val bubbleName = BadgeAndCosmeticRegistry.resolveCommunitySkinMeta(config.communityBubbleId)?.let { "社区·${it.name}" }
-                            ?: BadgeAndCosmeticRegistry.BUBBLE_PRESETS.firstOrNull { it.first == config.bubbleSkin }?.second
-                            ?: if (config.bubbleSkin.isBlank() || config.bubbleSkin == "default") "默认" else config.bubbleSkin
+                        val nickStyle =
+                            when {
+                                nickBrushColors != null && !config.cleanHideOthersNick ->
+                                    TextStyle(
+                                        brush = Brush.horizontalGradient(nickBrushColors),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.5.sp,
+                                        lineHeight = 16.sp,
+                                        platformStyle = previewNickPlatform,
+                                    )
+                                singleNickColor != null && !config.cleanHideOthersNick ->
+                                    TextStyle(
+                                        color = singleNickColor,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.5.sp,
+                                        lineHeight = 16.sp,
+                                        platformStyle = previewNickPlatform,
+                                    )
+                                else ->
+                                    TextStyle(
+                                        color = palette.text,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.5.sp,
+                                        lineHeight = 16.sp,
+                                        platformStyle = previewNickPlatform,
+                                    )
+                            }
+                        val previewBubbleStyle =
+                            remember(
+                                previewDecoJson,
+                                liveMe.cosmeticAccess,
+                                liveMe.username,
+                                config.cleanHideBubbles,
+                                palette.isDark,
+                                cosmeticCatalogRev,
+                            ) {
+                                ChatBubbleCosmetics.resolveBubbleFromDeco(
+                                    deco = previewDecoJson,
+                                    cosmeticAccess = liveMe.cosmeticAccess,
+                                    userKey = liveMe.username,
+                                    where = "chat",
+                                    frame = false,
+                                    isDarkTheme = palette.isDark,
+                                    hideBubble = config.cleanHideBubbles,
+                                )
+                            }
+                        val previewFrameStyle =
+                            remember(
+                                previewDecoJson,
+                                liveMe.cosmeticAccess,
+                                liveMe.username,
+                                config.cleanHideBubbles,
+                                palette.isDark,
+                                cosmeticCatalogRev,
+                            ) {
+                                ChatBubbleCosmetics.resolveBubbleFromDeco(
+                                    deco = previewDecoJson,
+                                    cosmeticAccess = liveMe.cosmeticAccess,
+                                    userKey = liveMe.username,
+                                    where = "chat",
+                                    frame = true,
+                                    isDarkTheme = palette.isDark,
+                                    hideBubble = config.cleanHideBubbles,
+                                )
+                            }
+                        val bubbleName =
+                            BadgeAndCosmeticRegistry.resolveCommunitySkinMeta(config.communityBubbleId)?.let { "社区·${it.name}" }
+                                ?: BadgeAndCosmeticRegistry.BUBBLE_PRESETS.firstOrNull { it.first == config.bubbleSkin }?.second
+                                ?: if (config.bubbleSkin.isBlank() || config.bubbleSkin == "default") "默认" else config.bubbleSkin
                         val replyName = BadgeAndCosmeticRegistry.resolveCommunitySkinMeta(config.communityReplyId)?.name
 
                         CompositionLocalProvider(
                             LocalPauseCosmeticAnimations provides (LocalPauseCosmeticAnimations.current || config.cleanPauseOrnaments),
                         ) {
-                        Surface(
-                            color = palette.surface2,
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, palette.line),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            Surface(
+                                color = palette.surface2,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, palette.line),
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
-                                // 1. Profile Card & Showcase
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                Column(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    ForHappyAvatar(liveMe.displayName, liveMe.avatar, api.imageLoader, size = 32.dp)
-                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-                                        ) {
-                                            Text(liveMe.displayName, style = nickStyle, modifier = Modifier.align(Alignment.CenterVertically))
-                                            if (!config.cleanHideOthersStyles) {
-                                                previewCardIdentity.title?.let {
-                                                    TitleChipView(title = it, modifier = Modifier.align(Alignment.CenterVertically))
+                                    // 1. Profile Card & Showcase
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        ForHappyAvatar(liveMe.displayName, liveMe.avatar, api.imageLoader, size = 32.dp)
+                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                                            ) {
+                                                Text(liveMe.displayName, style = nickStyle, modifier = Modifier.align(Alignment.CenterVertically))
+                                                if (!config.cleanHideOthersStyles) {
+                                                    previewCardIdentity.title?.let {
+                                                        TitleChipView(title = it, modifier = Modifier.align(Alignment.CenterVertically))
+                                                    }
+                                                }
+                                                if (!config.cleanHideOthersBadges) {
+                                                    previewCardIdentity.badge?.let {
+                                                        BadgeChipView(
+                                                            badge = it,
+                                                            imageLoader = api.imageLoader,
+                                                            mini = false,
+                                                            modifier = Modifier.align(Alignment.CenterVertically),
+                                                        )
+                                                    }
                                                 }
                                             }
-                                            if (!config.cleanHideOthersBadges) {
-                                                previewCardIdentity.badge?.let {
-                                                    BadgeChipView(
-                                                        badge = it,
-                                                        imageLoader = api.imageLoader,
-                                                        mini = false,
-                                                        modifier = Modifier.align(Alignment.CenterVertically),
-                                                    )
+                                            if (showcaseSelected.isNotEmpty()) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                                ) {
+                                                    Text("展柜", color = palette.muted, fontSize = 10.sp)
+                                                    showcaseSelected.forEach { sc ->
+                                                        BadgeArtIcon(
+                                                            art = sc.chip.art,
+                                                            level = sc.chip.level,
+                                                            imageLoader = api.imageLoader,
+                                                            size = 16.dp,
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
-                                        if (showcaseSelected.isNotEmpty()) {
+                                    }
+
+                                    HorizontalDivider(color = palette.line.copy(alpha = 0.6f), thickness = 0.6.dp)
+
+                                    // 2. Chat Header Line
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                                    ) {
+                                        Text(
+                                            text = "[群聊]",
+                                            color = palette.muted,
+                                            fontSize = 10.5.sp,
+                                            lineHeight = 13.sp,
+                                            style = TextStyle(platformStyle = previewNickPlatform),
+                                            modifier = Modifier.align(Alignment.CenterVertically),
+                                        )
+                                        Text(liveMe.displayName, style = nickStyle, modifier = Modifier.align(Alignment.CenterVertically))
+                                        if (!config.cleanHideOthersStyles) {
+                                            previewChatIdentity.title?.let {
+                                                TitleChipView(title = it, modifier = Modifier.align(Alignment.CenterVertically))
+                                            }
+                                        }
+                                        if (!config.cleanHideOthersBadges) {
+                                            previewChatIdentity.badge?.let {
+                                                BadgeChipView(
+                                                    badge = it,
+                                                    imageLoader = api.imageLoader,
+                                                    mini = true,
+                                                    modifier = Modifier.align(Alignment.CenterVertically),
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    // 3. Bubble & 4. Reply/Boost Frame
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        ChatCosmeticBubbleBox(
+                                            style = previewBubbleStyle,
+                                            defaultContainerColor = palette.primary.copy(alpha = 0.14f),
+                                            defaultBorderColor = palette.primary.copy(alpha = 0.35f),
+                                            defaultShape = RoundedCornerShape(14.dp),
+                                            defaultPadding = PaddingValues(horizontal = 11.dp, vertical = 7.dp),
+                                            imageLoader = api.imageLoader,
+                                            modifier = Modifier.weight(1f, fill = false),
+                                        ) {
+                                            val animBubbleCols = LocalAnimatedBubbleColors.current
+                                            Text(
+                                                text = "摸鱼快乐！$bubbleName",
+                                                color = animBubbleCols?.first ?: previewBubbleStyle?.textColor ?: palette.text,
+                                                fontSize = 12.5.sp,
+                                                fontFamily = previewBubbleStyle?.fontFamily,
+                                                fontWeight = previewBubbleStyle?.fontWeight,
+                                                fontStyle = previewBubbleStyle?.fontStyle,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        ChatCosmeticBoostPill(
+                                            style = previewFrameStyle,
+                                            defaultContainerColor = palette.surface,
+                                            defaultBorderColor = titleColor.copy(alpha = 0.4f),
+                                            onClick = {},
+                                        ) {
+                                            val animBoostCols = LocalAnimatedBubbleColors.current
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                                             ) {
-                                                Text("展柜", color = palette.muted, fontSize = 10.sp)
-                                                showcaseSelected.forEach { sc ->
-                                                    BadgeArtIcon(
-                                                        art = sc.chip.art,
-                                                        level = sc.chip.level,
-                                                        imageLoader = api.imageLoader,
-                                                        size = 16.dp,
-                                                    )
-                                                }
+                                                ForHappyAvatar(liveMe.displayName, liveMe.avatar, api.imageLoader, size = 14.dp)
+                                                BoostPillText(
+                                                    text = if (!replyName.isNullOrBlank()) "+1 $replyName" else "+1 好图",
+                                                    imageLoader = api.imageLoader,
+                                                    fontSize = 10.5.sp,
+                                                    textColor = animBoostCols?.first ?: previewFrameStyle?.textColor,
+                                                    frameFillColor = previewFrameStyle?.fillColor,
+                                                )
                                             }
-                                        }
-                                    }
-                                }
-
-                                HorizontalDivider(color = palette.line.copy(alpha = 0.6f), thickness = 0.6.dp)
-
-                                // 2. Chat Header Line
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-                                ) {
-                                    Text(
-                                        text = "[群聊]",
-                                        color = palette.muted,
-                                        fontSize = 10.5.sp,
-                                        lineHeight = 13.sp,
-                                        style = TextStyle(platformStyle = previewNickPlatform),
-                                        modifier = Modifier.align(Alignment.CenterVertically),
-                                    )
-                                    Text(liveMe.displayName, style = nickStyle, modifier = Modifier.align(Alignment.CenterVertically))
-                                    if (!config.cleanHideOthersStyles) {
-                                        previewChatIdentity.title?.let {
-                                            TitleChipView(title = it, modifier = Modifier.align(Alignment.CenterVertically))
-                                        }
-                                    }
-                                    if (!config.cleanHideOthersBadges) {
-                                        previewChatIdentity.badge?.let {
-                                            BadgeChipView(
-                                                badge = it,
-                                                imageLoader = api.imageLoader,
-                                                mini = true,
-                                                modifier = Modifier.align(Alignment.CenterVertically),
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // 3. Bubble & 4. Reply/Boost Frame
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    ChatCosmeticBubbleBox(
-                                        style = previewBubbleStyle,
-                                        defaultContainerColor = palette.primary.copy(alpha = 0.14f),
-                                        defaultBorderColor = palette.primary.copy(alpha = 0.35f),
-                                        defaultShape = RoundedCornerShape(14.dp),
-                                        defaultPadding = PaddingValues(horizontal = 11.dp, vertical = 7.dp),
-                                        imageLoader = api.imageLoader,
-                                        modifier = Modifier.weight(1f, fill = false),
-                                    ) {
-                                        val animBubbleCols = LocalAnimatedBubbleColors.current
-                                        Text(
-                                            text = "摸鱼快乐！$bubbleName",
-                                            color = animBubbleCols?.first ?: previewBubbleStyle?.textColor ?: palette.text,
-                                            fontSize = 12.5.sp,
-                                            fontFamily = previewBubbleStyle?.fontFamily,
-                                            fontWeight = previewBubbleStyle?.fontWeight,
-                                            fontStyle = previewBubbleStyle?.fontStyle,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    ChatCosmeticBoostPill(
-                                        style = previewFrameStyle,
-                                        defaultContainerColor = palette.surface,
-                                        defaultBorderColor = titleColor.copy(alpha = 0.4f),
-                                        onClick = {},
-                                    ) {
-                                        val animBoostCols = LocalAnimatedBubbleColors.current
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        ) {
-                                            ForHappyAvatar(liveMe.displayName, liveMe.avatar, api.imageLoader, size = 14.dp)
-                                            BoostPillText(
-                                                text = if (!replyName.isNullOrBlank()) "+1 $replyName" else "+1 好图",
-                                                imageLoader = api.imageLoader,
-                                                fontSize = 10.5.sp,
-                                                textColor = animBoostCols?.first ?: previewFrameStyle?.textColor,
-                                                frameFillColor = previewFrameStyle?.fillColor,
-                                            )
                                         }
                                     }
                                 }
                             }
-                        }
                         }
                     }
                 }
@@ -2020,11 +2093,12 @@ fun DecoStudioDialog(
 
                 // Bottom 5 Editor Tabs
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(palette.surface)
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(palette.surface)
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     listOf("称号套装", "炫彩昵称", "徽章墙 & 展柜 ($unlockedBadgeCount)", "气泡与社区", "洁癖屏蔽").forEachIndexed { idx, label ->
@@ -2044,12 +2118,13 @@ fun DecoStudioDialog(
                     if (activeTab == 2) {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = 14.dp,
-                                top = 14.dp,
-                                end = 14.dp,
-                                bottom = 14.dp + navBottomPad,
-                            ),
+                            contentPadding =
+                                PaddingValues(
+                                    start = 14.dp,
+                                    top = 14.dp,
+                                    end = 14.dp,
+                                    bottom = 14.dp + navBottomPad,
+                                ),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             item(key = "badge_mode_header") {
@@ -2104,11 +2179,12 @@ fun DecoStudioDialog(
                                                     selected = picked,
                                                     onClick = {
                                                         val curList = config.showcaseKeys ?: showcaseSelected.map { it.key }
-                                                        val nextList = if (picked) {
-                                                            curList.filter { it != sc.key }
-                                                        } else {
-                                                            (curList + sc.key).distinct().take(6)
-                                                        }
+                                                        val nextList =
+                                                            if (picked) {
+                                                                curList.filter { it != sc.key }
+                                                            } else {
+                                                                (curList + sc.key).distinct().take(6)
+                                                            }
                                                         config = config.copy(showcaseKeys = nextList)
                                                     },
                                                     leadingIcon = {
@@ -2150,24 +2226,26 @@ fun DecoStudioDialog(
                             }
 
                             items(badgeWall, key = { "wall_badge_${it.id}" }) { item ->
-                                val isEquipped = config.communityBadgeId.isBlank() &&
-                                    config.badgeMode != "none" &&
-                                    config.equippedBadgeId == item.id
+                                val isEquipped =
+                                    config.communityBadgeId.isBlank() &&
+                                        config.badgeMode != "none" &&
+                                        config.equippedBadgeId == item.id
                                 BadgeWallCardRow(
                                     item = item,
                                     isEquipped = isEquipped,
                                     api = api,
                                     onToggleEquip = {
                                         if (item.owned) {
-                                            config = if (isEquipped) {
-                                                config.copy(equippedBadgeId = "")
-                                            } else {
-                                                config.copy(
-                                                    equippedBadgeId = item.id,
-                                                    badgeMode = "custom",
-                                                    communityBadgeId = "",
-                                                )
-                                            }
+                                            config =
+                                                if (isEquipped) {
+                                                    config.copy(equippedBadgeId = "")
+                                                } else {
+                                                    config.copy(
+                                                        equippedBadgeId = item.id,
+                                                        badgeMode = "custom",
+                                                        communityBadgeId = "",
+                                                    )
+                                                }
                                         }
                                     },
                                 )
@@ -2175,11 +2253,12 @@ fun DecoStudioDialog(
                         }
                     } else {
                         Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .imePadding()
-                                .padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 14.dp + navBottomPad),
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .imePadding()
+                                    .padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 14.dp + navBottomPad),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             when (activeTab) {
@@ -2189,25 +2268,27 @@ fun DecoStudioDialog(
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             ownedRaffles.forEach { item ->
                                                 val selected = config.equippedRaffleId == item.id
-                                                val suffix = buildString {
-                                                    if (item.level > 1) append(" Lv${item.level}")
-                                                    if (item.isTrial) append(" · 体验")
-                                                }
+                                                val suffix =
+                                                    buildString {
+                                                        if (item.level > 1) append(" Lv${item.level}")
+                                                        if (item.isTrial) append(" · 体验")
+                                                    }
                                                 FilterChip(
                                                     selected = selected,
                                                     onClick = {
-                                                        config = if (selected) {
-                                                            clearExclusiveTitleSlots(config)
-                                                        } else {
-                                                            clearExclusiveTitleSlots(config).copy(
-                                                                equippedRaffleId = item.id,
-                                                                equippedRaffleLevel = item.level,
-                                                                equippedRaffleDisplayLevel = item.level,
-                                                                equippedRafflePermLevel = item.permLevel,
-                                                                equippedRaffleExpiresAt = item.expiresAt,
-                                                                communityTitleId = "",
-                                                            )
-                                                        }
+                                                        config =
+                                                            if (selected) {
+                                                                clearExclusiveTitleSlots(config)
+                                                            } else {
+                                                                clearExclusiveTitleSlots(config).copy(
+                                                                    equippedRaffleId = item.id,
+                                                                    equippedRaffleLevel = item.level,
+                                                                    equippedRaffleDisplayLevel = item.level,
+                                                                    equippedRafflePermLevel = item.permLevel,
+                                                                    equippedRaffleExpiresAt = item.expiresAt,
+                                                                    communityTitleId = "",
+                                                                )
+                                                            }
                                                     },
                                                     label = { Text("${item.name}$suffix", fontSize = 12.sp) },
                                                 )
@@ -2270,23 +2351,25 @@ fun DecoStudioDialog(
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             ownedPersonals.forEach { item ->
                                                 val selected = config.equippedPersonalId == item.id
-                                                val tag = when {
-                                                    item.art == "v2" && item.rarity.equals("SSR", ignoreCase = true) -> " · v2 SSR"
-                                                    item.art == "v2" -> " · v2"
-                                                    item.rarity.equals("SSR", ignoreCase = true) -> " · SSR"
-                                                    else -> ""
-                                                }
+                                                val tag =
+                                                    when {
+                                                        item.art == "v2" && item.rarity.equals("SSR", ignoreCase = true) -> " · v2 SSR"
+                                                        item.art == "v2" -> " · v2"
+                                                        item.rarity.equals("SSR", ignoreCase = true) -> " · SSR"
+                                                        else -> ""
+                                                    }
                                                 FilterChip(
                                                     selected = selected,
                                                     onClick = {
-                                                        config = if (selected) {
-                                                            clearExclusiveTitleSlots(config)
-                                                        } else {
-                                                            clearExclusiveTitleSlots(config).copy(
-                                                                equippedPersonalId = item.id,
-                                                                communityTitleId = "",
-                                                            )
-                                                        }
+                                                        config =
+                                                            if (selected) {
+                                                                clearExclusiveTitleSlots(config)
+                                                            } else {
+                                                                clearExclusiveTitleSlots(config).copy(
+                                                                    equippedPersonalId = item.id,
+                                                                    communityTitleId = "",
+                                                                )
+                                                            }
                                                     },
                                                     label = { Text("${item.name}$tag", fontSize = 12.sp) },
                                                 )
@@ -2302,14 +2385,15 @@ fun DecoStudioDialog(
                                                 FilterChip(
                                                     selected = selected,
                                                     onClick = {
-                                                        config = if (selected) {
-                                                            clearExclusiveTitleSlots(config)
-                                                        } else {
-                                                            clearExclusiveTitleSlots(config).copy(
-                                                                equippedOfficialId = ot.id,
-                                                                communityTitleId = "",
-                                                            )
-                                                        }
+                                                        config =
+                                                            if (selected) {
+                                                                clearExclusiveTitleSlots(config)
+                                                            } else {
+                                                                clearExclusiveTitleSlots(config).copy(
+                                                                    equippedOfficialId = ot.id,
+                                                                    communityTitleId = "",
+                                                                )
+                                                            }
                                                     },
                                                     label = { Text(ot.name, fontSize = 12.sp) },
                                                 )
@@ -2326,14 +2410,15 @@ fun DecoStudioDialog(
                                                 FilterChip(
                                                     selected = selected,
                                                     onClick = {
-                                                        config = if (selected) {
-                                                            clearExclusiveTitleSlots(config)
-                                                        } else {
-                                                            clearExclusiveTitleSlots(config).copy(
-                                                                equippedGrowthId = gr.id,
-                                                                communityTitleId = "",
-                                                            )
-                                                        }
+                                                        config =
+                                                            if (selected) {
+                                                                clearExclusiveTitleSlots(config)
+                                                            } else {
+                                                                clearExclusiveTitleSlots(config).copy(
+                                                                    equippedGrowthId = gr.id,
+                                                                    communityTitleId = "",
+                                                                )
+                                                            }
                                                     },
                                                     label = { Text("$labelStr Lv${gr.level}", fontSize = 11.5.sp) },
                                                 )
@@ -2345,11 +2430,12 @@ fun DecoStudioDialog(
                                         FilterChip(
                                             selected = config.equippedInviteTitle,
                                             onClick = {
-                                                config = if (config.equippedInviteTitle) {
-                                                    clearExclusiveTitleSlots(config)
-                                                } else {
-                                                    clearExclusiveTitleSlots(config).copy(equippedInviteTitle = true, communityTitleId = "")
-                                                }
+                                                config =
+                                                    if (config.equippedInviteTitle) {
+                                                        clearExclusiveTitleSlots(config)
+                                                    } else {
+                                                        clearExclusiveTitleSlots(config).copy(equippedInviteTitle = true, communityTitleId = "")
+                                                    }
                                             },
                                             label = { Text("✿ 广结善缘（引路人专属）", fontSize = 12.sp) },
                                         )
@@ -2423,12 +2509,13 @@ fun DecoStudioDialog(
                                         listOf("#16a34a", "#1B7F4B", "#2563EB", "#D97706", "#DB2777", "#7C3AED", "#1E293B").forEach { hex ->
                                             val c = parseHexColor(hex, palette.primary)
                                             Box(
-                                                modifier = Modifier
-                                                    .size(30.dp)
-                                                    .clip(CircleShape)
-                                                    .background(c)
-                                                    .border(if (config.primaryHex.equals(hex, ignoreCase = true)) 2.5.dp else 1.dp, palette.text, CircleShape)
-                                                    .clickable(role = Role.Button) { config = config.copy(primaryHex = hex, secondaryHex = hex) },
+                                                modifier =
+                                                    Modifier
+                                                        .size(30.dp)
+                                                        .clip(CircleShape)
+                                                        .background(c)
+                                                        .border(if (config.primaryHex.equals(hex, ignoreCase = true)) 2.5.dp else 1.dp, palette.text, CircleShape)
+                                                        .clickable(role = Role.Button) { config = config.copy(primaryHex = hex, secondaryHex = hex) },
                                             )
                                         }
                                     }
@@ -2452,20 +2539,22 @@ fun DecoStudioDialog(
                                             FilterChip(
                                                 selected = isSelected,
                                                 onClick = {
-                                                    config = config.copy(
-                                                        nickGradient = id,
-                                                        customGradientStops = stops,
-                                                    )
+                                                    config =
+                                                        config.copy(
+                                                            nickGradient = id,
+                                                            customGradientStops = stops,
+                                                        )
                                                 },
                                                 label = {
                                                     if (stops.size >= 2) {
                                                         Text(
                                                             text = label,
-                                                            style = TextStyle(
-                                                                brush = Brush.horizontalGradient(stops.map { parseSafeHex(it, palette.text) }),
-                                                                fontSize = 12.sp,
-                                                                fontWeight = FontWeight.Bold,
-                                                            ),
+                                                            style =
+                                                                TextStyle(
+                                                                    brush = Brush.horizontalGradient(stops.map { parseSafeHex(it, palette.text) }),
+                                                                    fontSize = 12.sp,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                ),
                                                         )
                                                     } else {
                                                         Text(label, fontSize = 12.sp)
@@ -2479,8 +2568,9 @@ fun DecoStudioDialog(
                                     Text("官方聊天气泡皮肤", color = palette.muted, fontSize = 12.sp)
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         BadgeAndCosmeticRegistry.BUBBLE_PRESETS.forEach { (id, label) ->
-                                            val selected = config.communityBubbleId.isBlank() &&
-                                                (config.bubbleSkin == id || (id.isEmpty() && config.bubbleSkin == "default"))
+                                            val selected =
+                                                config.communityBubbleId.isBlank() &&
+                                                    (config.bubbleSkin == id || (id.isEmpty() && config.bubbleSkin == "default"))
                                             FilterChip(
                                                 selected = selected,
                                                 onClick = { config = config.copy(bubbleSkin = id, communityBubbleId = "") },
@@ -2506,10 +2596,11 @@ fun DecoStudioDialog(
                                                 enabled = canEquip,
                                                 onClick = {
                                                     if (canEquip) {
-                                                        config = config.copy(
-                                                            communityBubbleId = if (selected) "" else skin.id,
-                                                            bubbleSkin = if (selected) config.bubbleSkin else "default",
-                                                        )
+                                                        config =
+                                                            config.copy(
+                                                                communityBubbleId = if (selected) "" else skin.id,
+                                                                bubbleSkin = if (selected) config.bubbleSkin else "default",
+                                                            )
                                                     }
                                                 },
                                                 label = { Text("${skin.name} · ${skin.author}$suffix", fontSize = 12.sp) },
@@ -2540,10 +2631,11 @@ fun DecoStudioDialog(
                                             FilterChip(
                                                 selected = selected,
                                                 onClick = {
-                                                    config = config.copy(
-                                                        communityBadgeId = if (selected) "" else skin.id,
-                                                        badgeMode = if (selected) config.badgeMode else "set",
-                                                    )
+                                                    config =
+                                                        config.copy(
+                                                            communityBadgeId = if (selected) "" else skin.id,
+                                                            badgeMode = if (selected) config.badgeMode else "set",
+                                                        )
                                                 },
                                                 label = { Text("${skin.name} · ${skin.author}$ownedMark", fontSize = 12.sp) },
                                             )
@@ -2617,25 +2709,28 @@ private fun BadgeWallCardRow(
     onToggleEquip: () -> Unit,
 ) {
     val palette = LocalForHappyPalette.current
-    val borderColor = when {
-        isEquipped -> palette.primary
-        item.owned -> palette.line
-        else -> palette.line.copy(alpha = 0.45f)
-    }
-    val containerColor = when {
-        isEquipped -> palette.primary.copy(alpha = 0.10f)
-        item.owned -> palette.surface
-        else -> palette.surface.copy(alpha = 0.55f)
-    }
+    val borderColor =
+        when {
+            isEquipped -> palette.primary
+            item.owned -> palette.line
+            else -> palette.line.copy(alpha = 0.45f)
+        }
+    val containerColor =
+        when {
+            isEquipped -> palette.primary.copy(alpha = 0.10f)
+            item.owned -> palette.surface
+            else -> palette.surface.copy(alpha = 0.55f)
+        }
 
     Surface(
         color = containerColor,
         shape = RoundedCornerShape(14.dp),
         border = BorderStroke(if (isEquipped) 1.5.dp else 1.dp, borderColor),
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(if (item.owned) 1f else 0.58f)
-            .clickable(enabled = item.owned, role = Role.Button) { onToggleEquip() },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .alpha(if (item.owned) 1f else 0.58f)
+                .clickable(enabled = item.owned, role = Role.Button) { onToggleEquip() },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -2675,23 +2770,24 @@ private fun BadgeWallCardRow(
                     overflow = TextOverflow.Ellipsis,
                 )
 
-                val progressLine = buildString {
-                    if (item.id == "elder") {
-                        append(if (item.owned) "开站纪念元老专属" else "2026-10-01 开站限定")
-                    } else {
-                        if (item.count > 0) {
-                            append("当前累计 ${item.count} ${item.meta.unit}")
+                val progressLine =
+                    buildString {
+                        if (item.id == "elder") {
+                            append(if (item.owned) "开站纪念元老专属" else "2026-10-01 开站限定")
                         } else {
-                            append("尚未点亮")
+                            if (item.count > 0) {
+                                append("当前累计 ${item.count} ${item.meta.unit}")
+                            } else {
+                                append("尚未点亮")
+                            }
+                            if (item.nextAt > 0 && item.remainingToNext > 0) {
+                                append(" · 再达成 ${item.remainingToNext} ${item.meta.unit} 升级")
+                            } else if (item.owned && item.nextAt == 0) {
+                                append(" · 已满级")
+                            }
                         }
-                        if (item.nextAt > 0 && item.remainingToNext > 0) {
-                            append(" · 再达成 ${item.remainingToNext} ${item.meta.unit} 升级")
-                        } else if (item.owned && item.nextAt == 0) {
-                            append(" · 已满级")
-                        }
+                        item.lastDay?.takeIf { it.isNotBlank() }?.let { append(" · 最近 $it") }
                     }
-                    item.lastDay?.takeIf { it.isNotBlank() }?.let { append(" · 最近 $it") }
-                }
                 Text(progressLine, color = palette.muted.copy(alpha = 0.85f), fontSize = 11.sp)
             }
 
@@ -2714,7 +2810,11 @@ private fun BadgeWallCardRow(
 }
 
 @Composable
-private fun CleanDecoToggleRow(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun CleanDecoToggleRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
     val palette = LocalForHappyPalette.current
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -2760,11 +2860,12 @@ fun InviteCodesDialog(
                     val code = row["code"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                     val used = row["used_by"]?.jsonPrimitive?.contentOrNull
                     val revoked = row["revoked"]?.jsonPrimitive?.booleanOrNull == true
-                    val status = when {
-                        revoked -> "已撤销"
-                        !used.isNullOrBlank() -> "已使用 ($used)"
-                        else -> "有效可用"
-                    }
+                    val status =
+                        when {
+                            revoked -> "已撤销"
+                            !used.isNullOrBlank() -> "已使用 ($used)"
+                            else -> "有效可用"
+                        }
                     InviteRow(code = code, status = status, note = row["qualified"]?.jsonPrimitive?.contentOrNull.orEmpty())
                 } ?: emptyList()
                 val rem = obj["remaining"]?.jsonPrimitive?.contentOrNull ?: obj["quota"]?.jsonPrimitive?.contentOrNull
@@ -2781,143 +2882,147 @@ fun InviteCodesDialog(
     ) {
         ConfigureFullscreenDialogWindow(darkStatusIcons = !palette.isDark)
         DialogBackOwnerScope {
-        val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.bg),
-        ) {
-            Surface(color = palette.surface) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .height(ForHappyDimens.topBarHeight)
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
-                    }
-                    Text("邀请码管理", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Button(
-                        enabled = !busy,
-                        onClick = {
-                            busy = true
-                            scope.launch {
-                                val res = api.createMyInvite()
-                                busy = false
-                                res.fold(
-                                    onSuccess = {
-                                        bannerText = "已生成新邀请码"
-                                        reload()
-                                    },
-                                    onFailure = { err -> bannerText = err.message ?: "生成失败" },
-                                )
-                            }
-                        },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(15.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("生成", fontSize = 12.sp)
-                    }
-                }
-            }
-            HorizontalDivider(
-                color = if (palette.isModernUi) palette.glassBorder else palette.line,
-                thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
-            )
-
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = 14.dp,
-                    top = 14.dp,
-                    end = 14.dp,
-                    bottom = 14.dp + navBottomPad,
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+            val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg),
             ) {
-                bannerText?.let { msg ->
-                    item(key = "banner") {
-                        Surface(color = palette.primary.copy(alpha = 0.12f), shape = RoundedCornerShape(10.dp)) {
-                            Text(msg, color = palette.primary, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(10.dp))
-                        }
-                    }
-                }
-                item(key = "intro") {
-                    Surface(
-                        color = palette.surface,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(14.dp)),
+                Surface(color = palette.surface) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .height(ForHappyDimens.topBarHeight)
+                                .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(quotaInfo, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            Text("好友通过你的邀请码注册并在 7 天内保持活跃即可计为合格邀请奖励。", color = palette.muted, fontSize = 12.sp)
-                            TextButton(
-                                onClick = {
-                                    onDismiss()
-                                    onOpenWebRoute("/me/invites", "邀请码与记录")
-                                },
-                                contentPadding = PaddingValues(0.dp),
-                            ) {
-                                Text("在网页端查看完整邀请记录 →", fontSize = 12.sp)
-                            }
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
                         }
-                    }
-                }
-                if (loading) {
-                    item(key = "loading") {
-                        Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = palette.primary)
-                        }
-                    }
-                } else if (invites.isEmpty()) {
-                    item(key = "empty") {
-                        Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                            Text("暂无邀请码记录，可点击右上角生成", color = palette.muted, fontSize = 13.sp)
-                        }
-                    }
-                } else {
-                    items(invites, key = { it.code }) { row ->
-                        Surface(
-                            color = palette.surface,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(12.dp)),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(row.code, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                    Text(
-                                        text = if (row.note.isNotBlank()) "${row.status} · ${row.note}" else row.status,
-                                        color = palette.muted,
-                                        fontSize = 11.sp,
+                        Text("邀请码管理", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Button(
+                            enabled = !busy,
+                            onClick = {
+                                busy = true
+                                scope.launch {
+                                    val res = api.createMyInvite()
+                                    busy = false
+                                    res.fold(
+                                        onSuccess = {
+                                            bannerText = "已生成新邀请码"
+                                            reload()
+                                        },
+                                        onFailure = { err -> bannerText = err.message ?: "生成失败" },
                                     )
                                 }
-                                IconButton(
+                            },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("生成", fontSize = 12.sp)
+                        }
+                    }
+                }
+                HorizontalDivider(
+                    color = if (palette.isModernUi) palette.glassBorder else palette.line,
+                    thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
+                )
+
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding =
+                        PaddingValues(
+                            start = 14.dp,
+                            top = 14.dp,
+                            end = 14.dp,
+                            bottom = 14.dp + navBottomPad,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    bannerText?.let { msg ->
+                        item(key = "banner") {
+                            Surface(color = palette.primary.copy(alpha = 0.12f), shape = RoundedCornerShape(10.dp)) {
+                                Text(msg, color = palette.primary, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(10.dp))
+                            }
+                        }
+                    }
+                    item(key = "intro") {
+                        Surface(
+                            color = palette.surface,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(14.dp)),
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(quotaInfo, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text("好友通过你的邀请码注册并在 7 天内保持活跃即可计为合格邀请奖励。", color = palette.muted, fontSize = 12.sp)
+                                TextButton(
                                     onClick = {
-                                        clipboard.setText(AnnotatedString(row.code))
-                                        bannerText = "已复制 ${row.code}"
+                                        onDismiss()
+                                        onOpenWebRoute("/me/invites", "邀请码与记录")
                                     },
+                                    contentPadding = PaddingValues(0.dp),
                                 ) {
-                                    Icon(Icons.Rounded.ContentCopy, contentDescription = "复制", tint = palette.primary, modifier = Modifier.size(18.dp))
+                                    Text("在网页端查看完整邀请记录 →", fontSize = 12.sp)
                                 }
-                                if (row.status == "有效可用") {
+                            }
+                        }
+                    }
+                    if (loading) {
+                        item(key = "loading") {
+                            Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = palette.primary)
+                            }
+                        }
+                    } else if (invites.isEmpty()) {
+                        item(key = "empty") {
+                            Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                                Text("暂无邀请码记录，可点击右上角生成", color = palette.muted, fontSize = 13.sp)
+                            }
+                        }
+                    } else {
+                        items(invites, key = { it.code }) { row ->
+                            Surface(
+                                color = palette.surface,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth().border(1.dp, palette.line, RoundedCornerShape(12.dp)),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(row.code, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            text = if (row.note.isNotBlank()) "${row.status} · ${row.note}" else row.status,
+                                            color = palette.muted,
+                                            fontSize = 11.sp,
+                                        )
+                                    }
                                     IconButton(
                                         onClick = {
-                                            busy = true
-                                            scope.launch {
-                                                val ok = api.revokeMyInvite(row.code)
-                                                busy = false
-                                                if (ok) reload() else bannerText = "撤销失败"
-                                            }
+                                            clipboard.setText(AnnotatedString(row.code))
+                                            bannerText = "已复制 ${row.code}"
                                         },
                                     ) {
-                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "撤销", tint = palette.danger, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Rounded.ContentCopy, contentDescription = "复制", tint = palette.primary, modifier = Modifier.size(18.dp))
+                                    }
+                                    if (row.status == "有效可用") {
+                                        IconButton(
+                                            onClick = {
+                                                busy = true
+                                                scope.launch {
+                                                    val ok = api.revokeMyInvite(row.code)
+                                                    busy = false
+                                                    if (ok) reload() else bannerText = "撤销失败"
+                                                }
+                                            },
+                                        ) {
+                                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "撤销", tint = palette.danger, modifier = Modifier.size(18.dp))
+                                        }
                                     }
                                 }
                             }
@@ -2925,7 +3030,6 @@ fun InviteCodesDialog(
                     }
                 }
             }
-        }
         }
     }
 }

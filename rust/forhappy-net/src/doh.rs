@@ -269,9 +269,9 @@ impl DohPool {
                     .get(&ep.ip)
                     .map(|b| {
                         // Decay failure penalty after 30 seconds so recovered endpoints are retried.
-                        if b.last_failure
-                            .is_some_and(|t| now.saturating_duration_since(t) > Duration::from_secs(30))
-                        {
+                        if b.last_failure.is_some_and(|t| {
+                            now.saturating_duration_since(t) > Duration::from_secs(30)
+                        }) {
                             0
                         } else {
                             b.consecutive_failures
@@ -374,10 +374,11 @@ impl DohPool {
                 .keep_alive_interval(Some(DOH_H2_KEEPALIVE_INTERVAL))
                 .keep_alive_timeout(DOH_H2_KEEPALIVE_TIMEOUT)
                 .keep_alive_while_idle(true);
-            let (sender, conn) = tokio::time::timeout(timeout, builder.handshake(TokioIo::new(stream)))
-                .await
-                .ok()?
-                .ok()?;
+            let (sender, conn) =
+                tokio::time::timeout(timeout, builder.handshake(TokioIo::new(stream)))
+                    .await
+                    .ok()?
+                    .ok()?;
             tokio::spawn(async move {
                 let _ = conn.await;
             });
@@ -994,7 +995,11 @@ impl ExternalDnsCache {
             return Vec::new();
         }
         if let Ok(ip) = trimmed.parse::<IpAddr>() {
-            return if is_public_ip(ip) { vec![ip] } else { Vec::new() };
+            return if is_public_ip(ip) {
+                vec![ip]
+            } else {
+                Vec::new()
+            };
         }
         let key = trimmed.trim_end_matches('.').to_ascii_lowercase();
         if key.is_empty() {
@@ -1299,12 +1304,10 @@ mod tests {
         let _ = leader.await;
 
         // Subsequent caller must not hang and should resolve cleanly
-        let ips = tokio::time::timeout(
-            Duration::from_secs(1),
-            cache.resolve("cancel-test.example"),
-        )
-        .await
-        .expect("subsequent caller timed out after leader cancellation");
+        let ips =
+            tokio::time::timeout(Duration::from_secs(1), cache.resolve("cancel-test.example"))
+                .await
+                .expect("subsequent caller timed out after leader cancellation");
         assert_eq!(ips, vec!["93.184.216.34".parse::<IpAddr>().unwrap()]);
     }
 
@@ -1323,7 +1326,10 @@ mod tests {
                 async move {
                     inv.fetch_add(1, Ordering::SeqCst);
                     tokio::time::sleep(Duration::from_millis(10)).await;
-                    Some(make_a_message("example.com", Ipv4Addr::new(93, 184, 216, 34)))
+                    Some(make_a_message(
+                        "example.com",
+                        Ipv4Addr::new(93, 184, 216, 34),
+                    ))
                 }
             },
         )
@@ -1362,9 +1368,10 @@ mod tests {
                             Some(make_a_message("example.com", Ipv4Addr::new(31, 13, 66, 35)))
                         }
                         // Fallback endpoint returns valid Cloudflare IP -> Verdict::Accept
-                        "DNSPod-1" => {
-                            Some(make_a_message("example.com", Ipv4Addr::new(104, 16, 132, 229)))
-                        }
+                        "DNSPod-1" => Some(make_a_message(
+                            "example.com",
+                            Ipv4Addr::new(104, 16, 132, 229),
+                        )),
                         _ => None,
                     }
                 }

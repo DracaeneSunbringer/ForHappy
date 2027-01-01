@@ -2,13 +2,68 @@
 <issues format="6" by="lint 8.13.2" type="baseline" client="gradle" dependencies="false" name="AGP (8.13.2)" variant="all" version="8.13.2">
 
     <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
+        errorLine1="                String.format(indexedWithTitleTemplate, cleanTitle, safeOneBased, safeTotal)"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/jinhuan/forhappy/ui/components/MediaAccessibilityLabels.kt"
+            line="59"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
+        errorLine1="                String.format(indexedFallbackTemplate, safeOneBased, safeTotal)"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/jinhuan/forhappy/ui/components/MediaAccessibilityLabels.kt"
+            line="61"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
+        errorLine1="        return String.format(indexedTemplate, safeOneBased, safeTotal)"
+        errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/jinhuan/forhappy/ui/components/MediaAccessibilityLabels.kt"
+            line="104"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
+        errorLine1="            isBlurred &amp;&amp; safeCount > 1 -> String.format(blurredMultiTemplate, safeCount)"
+        errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/jinhuan/forhappy/ui/components/MediaAccessibilityLabels.kt"
+            line="117"
+            column="43"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
+        errorLine1="            safeCount > 1 -> String.format(multiTemplate, safeCount)"
+        errorLine2="                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/jinhuan/forhappy/ui/components/MediaAccessibilityLabels.kt"
+            line="119"
+            column="30"/>
+    </issue>
+
+    <issue
         id="OldTargetApi"
         message="Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
         errorLine1="        targetSdk = 35"
         errorLine2="        ~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="18"
+            line="19"
             column="9"/>
     </issue>
 
@@ -19,7 +74,7 @@
         errorLine2="             ~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="24"
+            line="26"
             column="14"/>
     </issue>
 
@@ -30,7 +85,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="28"
+            line="30"
             column="17"/>
     </issue>
 
@@ -41,7 +96,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="29"
+            line="31"
             column="17"/>
     </issue>
 
@@ -52,7 +107,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="30"
+            line="32"
             column="17"/>
     </issue>
 
@@ -63,7 +118,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="31"
+            line="33"
             column="17"/>
     </issue>
 
@@ -74,7 +129,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="32"
+            line="34"
             column="17"/>
     </issue>
 
@@ -85,7 +140,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/AndroidManifest.xml"
-            line="33"
+            line="35"
             column="17"/>
     </issue>
 
@@ -118,7 +173,7 @@
         errorLine2="    ~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="13"
+            line="14"
             column="5"/>
     </issue>
 
@@ -283,7 +338,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/BadgeArtView.kt"
-            line="1915"
+            line="1913"
             column="13"/>
     </issue>
 
@@ -294,7 +349,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/BadgeArtView.kt"
-            line="1419"
+            line="1417"
             column="5"/>
     </issue>
 
@@ -305,7 +360,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/BadgeArtView.kt"
-            line="1810"
+            line="1808"
             column="5"/>
     </issue>
 
@@ -316,7 +371,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/BadgeArtView.kt"
-            line="1967"
+            line="1969"
             column="5"/>
     </issue>
 
@@ -327,7 +382,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/ChatCosmeticBubbleView.kt"
-            line="241"
+            line="245"
             column="5"/>
     </issue>
 
@@ -338,7 +393,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/ChatCosmeticBubbleView.kt"
-            line="507"
+            line="511"
             column="5"/>
     </issue>
 
@@ -349,7 +404,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/ChatCosmeticBubbleView.kt"
-            line="1032"
+            line="1036"
             column="5"/>
     </issue>
 
@@ -360,7 +415,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/ChatCosmeticBubbleView.kt"
-            line="1275"
+            line="1283"
             column="5"/>
     </issue>
 
@@ -371,7 +426,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/disguise/FeishuThreadAndSettings.kt"
-            line="209"
+            line="211"
             column="5"/>
     </issue>
 
@@ -382,7 +437,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/disguise/FeishuThreadAndSettings.kt"
-            line="253"
+            line="255"
             column="5"/>
     </issue>
 
@@ -393,7 +448,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/disguise/FeishuThreadAndSettings.kt"
-            line="536"
+            line="538"
             column="5"/>
     </issue>
 
@@ -404,7 +459,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/GestureComponents.kt"
-            line="107"
+            line="104"
             column="5"/>
     </issue>
 
@@ -415,7 +470,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/GestureComponents.kt"
-            line="356"
+            line="358"
             column="5"/>
     </issue>
 
@@ -426,7 +481,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/GestureComponents.kt"
-            line="388"
+            line="390"
             column="5"/>
     </issue>
 
@@ -437,7 +492,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/GestureComponents.kt"
-            line="473"
+            line="475"
             column="5"/>
     </issue>
 
@@ -448,7 +503,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/GestureComponents.kt"
-            line="584"
+            line="603"
             column="5"/>
     </issue>
 
@@ -459,7 +514,7 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/wall/NativeMediaStage.kt"
-            line="893"
+            line="895"
             column="5"/>
     </issue>
 
@@ -470,8 +525,63 @@
         errorLine2="    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/wall/WallSheetsAndSearch.kt"
-            line="2046"
+            line="2047"
             column="5"/>
+    </issue>
+
+    <issue
+        id="ModifierParameter"
+        message="Modifier parameter should be the first optional parameter"
+        errorLine1="    modifier: Modifier = Modifier,"
+        errorLine2="    ~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/jinhuan/forhappy/ui/web/WebAccessibilityHelpers.kt"
+            line="226"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="StateFlowValueCalledInComposition"
+        message="StateFlow.value should not be called within composition"
+        errorLine1="            api.rustNetManager.status.value"
+        errorLine2="                                      ~~~~~">
+        <location
+            file="src/main/kotlin/com/jinhuan/forhappy/ui/navigation/ForHappyShell.kt"
+            line="2031"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="StateFlowValueCalledInComposition"
+        message="StateFlow.value should not be called within composition"
+        errorLine1="            api.rustNetManager.status.value"
+        errorLine2="                                      ~~~~~">
+        <location
+            file="src/main/kotlin/com/jinhuan/forhappy/ui/navigation/ForHappyShell.kt"
+            line="2107"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="StateFlowValueCalledInComposition"
+        message="StateFlow.value should not be called within composition"
+        errorLine1="    }.collectAsState(initial = chatController.uiState.value.toUnreadBadgeState())"
+        errorLine2="                                                      ~~~~~">
+        <location
+            file="src/main/kotlin/com/jinhuan/forhappy/ui/navigation/ForHappyShell.kt"
+            line="2163"
+            column="55"/>
+    </issue>
+
+    <issue
+        id="StateFlowValueCalledInComposition"
+        message="StateFlow.value should not be called within composition"
+        errorLine1="    }.collectAsState(initial = chatController.uiState.value.toUnreadBadgeState())"
+        errorLine2="                                                      ~~~~~">
+        <location
+            file="src/main/kotlin/com/jinhuan/forhappy/ui/navigation/ForHappyShell.kt"
+            line="2187"
+            column="55"/>
     </issue>
 
     <issue
@@ -481,30 +591,8 @@
         errorLine2="                          ~~~~~~~~~~~~~~~~~~~">
         <location
             file="build.gradle.kts"
-            line="23"
+            line="24"
             column="27"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 26"
-        errorLine1="            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &amp;&amp; !context.packageManager.canRequestPackageInstalls()) {"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/jinhuan/forhappy/core/update/AppUpdateManager.kt"
-            line="1022"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is never &lt; 26"
-        errorLine1="        if (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.O || appContext.packageManager.canRequestPackageInstalls()) {"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/jinhuan/forhappy/core/update/AppUpdateManager.kt"
-            line="1281"
-            column="13"/>
     </issue>
 
     <issue
@@ -521,7 +609,7 @@
         errorLine2="                                         ~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/chat/ChatScreen.kt"
-            line="419"
+            line="421"
             column="42"/>
     </issue>
 
@@ -532,7 +620,7 @@
         errorLine2="                                ~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/chat/InlineGuessRoomComponents.kt"
-            line="101"
+            line="103"
             column="33"/>
     </issue>
 
@@ -554,7 +642,7 @@
         errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/disguise/BossDocScreen.kt"
-            line="803"
+            line="807"
             column="34"/>
     </issue>
 
@@ -565,7 +653,7 @@
         errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/core/update/AppUpdateManager.kt"
-            line="1026"
+            line="1190"
             column="25"/>
     </issue>
 
@@ -576,7 +664,7 @@
         errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/BadgeArtView.kt"
-            line="425"
+            line="428"
             column="39"/>
     </issue>
 
@@ -587,7 +675,7 @@
         errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/BadgeArtView.kt"
-            line="467"
+            line="470"
             column="31"/>
     </issue>
 
@@ -598,7 +686,7 @@
         errorLine2="                    ~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/BadgeArtView.kt"
-            line="482"
+            line="485"
             column="21"/>
     </issue>
 
@@ -609,7 +697,7 @@
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/components/BadgeArtView.kt"
-            line="987"
+            line="985"
             column="26"/>
     </issue>
 
@@ -620,7 +708,7 @@
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/compose/ComposeWorkbench.kt"
-            line="351"
+            line="355"
             column="17"/>
     </issue>
 
@@ -631,7 +719,7 @@
         errorLine2="                                                                       ~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/compose/ComposeWorkbench.kt"
-            line="609"
+            line="616"
             column="72"/>
     </issue>
 
@@ -642,7 +730,7 @@
         errorLine2="                                                                  ~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/compose/ComposeWorkbench.kt"
-            line="2621"
+            line="2693"
             column="67"/>
     </issue>
 
@@ -653,7 +741,7 @@
         errorLine2="                                                                  ~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/compose/ComposeWorkbench.kt"
-            line="2674"
+            line="2746"
             column="67"/>
     </issue>
 
@@ -664,19 +752,30 @@
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/core/db/ForHappyDatabase.kt"
-            line="365"
+            line="173"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SQLiteDatabase.transaction` instead?"
+        errorLine1="        db.beginTransaction()"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/com/jinhuan/forhappy/core/db/ForHappyDatabase.kt"
+            line="451"
             column="9"/>
     </issue>
 
     <issue
         id="UseKtx"
         message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="                    val uri = runCatching { android.net.Uri.parse(clean) }.getOrNull()"
-        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="                                Intent(Intent.ACTION_VIEW, Uri.parse(resolved.url))"
+        errorLine2="                                                           ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/navigation/ForHappyShell.kt"
-            line="368"
-            column="45"/>
+            line="417"
+            column="60"/>
     </issue>
 
     <issue
@@ -686,7 +785,7 @@
         errorLine2="                    ^">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/hub/HubScreen.kt"
-            line="315"
+            line="310"
             column="21"/>
     </issue>
 
@@ -697,7 +796,7 @@
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/compose/ImageMaskEditorScreen.kt"
-            line="1142"
+            line="1172"
             column="13"/>
     </issue>
 
@@ -708,7 +807,7 @@
         errorLine2="                                           ~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/hub/MoyuAndRoadScreens.kt"
-            line="1781"
+            line="1780"
             column="44"/>
     </issue>
 
@@ -730,7 +829,7 @@
         errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/wall/NativeMediaStage.kt"
-            line="177"
+            line="179"
             column="38"/>
     </issue>
 
@@ -752,7 +851,7 @@
         errorLine2="                                                               ~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/me/SettingsCenterDialog.kt"
-            line="1981"
+            line="1983"
             column="64"/>
     </issue>
 
@@ -763,30 +862,19 @@
         errorLine2="                                                            ~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/web/ShelllessWebScreen.kt"
-            line="168"
+            line="188"
             column="61"/>
     </issue>
 
     <issue
         id="UseKtx"
         message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="                                                    Intent(Intent.ACTION_VIEW, Uri.parse(webViewRef?.url ?: targetUrl))"
-        errorLine2="                                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        errorLine1="                                            val parsed = runCatching { Uri.parse(openUrl) }.getOrNull()"
+        errorLine2="                                                                       ~~~~~~~~~~~~~~~~~~">
         <location
             file="src/main/kotlin/com/jinhuan/forhappy/ui/web/ShelllessWebScreen.kt"
-            line="879"
-            column="80"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="            val parsed = runCatching { android.net.Uri.parse(urlString) }.getOrNull()"
-        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/kotlin/com/jinhuan/forhappy/core/network/media/WebAssetCacheManager.kt"
-            line="211"
-            column="40"/>
+            line="1076"
+            column="72"/>
     </issue>
 
 </issues>
