@@ -1,5 +1,9 @@
 package com.jinhuan.forhappy.ui.me
 
+import com.jinhuan.forhappy.ui.components.forHappyHeading
+
+import androidx.compose.ui.semantics.Role
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -369,7 +373,7 @@ fun MeScreen(
                                 text = "登录",
                                 containerColor = palette.primary,
                                 contentColor = palette.onPrimary,
-                                modifier = Modifier.clickable { onRequireLogin() },
+                                modifier = Modifier.clickable(role = Role.Button) { onRequireLogin() },
                             )
                             if (!palette.isModernUi) Spacer(Modifier.width(4.dp))
                         }
@@ -380,7 +384,7 @@ fun MeScreen(
                                 .size(if (palette.isModernUi) 36.dp else 40.dp)
                                 .clip(CircleShape)
                                 .let { if (palette.isModernUi) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     settingsSubpageArg = null
                                     showSettingsDialog = true
                                 },
@@ -451,7 +455,7 @@ fun MeScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .clickable(enabled = !me?.avatar.isNullOrBlank()) { showAvatarFullscreen = true },
+                                        .clickable(enabled = !me?.avatar.isNullOrBlank(), role = Role.Button) { showAvatarFullscreen = true },
                                 ) {
                                     ForHappyAvatar(
                                         username = me?.displayName ?: "guest",
@@ -530,7 +534,7 @@ fun MeScreen(
                                             .size(36.dp)
                                             .clip(CircleShape)
                                             .let { if (isModern) it.background(palette.surface2.copy(alpha = 0.8f)) else it }
-                                            .clickable { showProfileEdit = true },
+                                            .clickable(role = Role.Button) { showProfileEdit = true },
                                     ) {
                                         Icon(Icons.Rounded.Edit, contentDescription = "编辑资料", tint = palette.muted, modifier = Modifier.size(18.dp))
                                     }
@@ -558,7 +562,7 @@ fun MeScreen(
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(10.dp))
                                             .background(palette.surface2.copy(alpha = 0.65f))
-                                            .clickable { showDecoDialog = true }
+                                            .clickable(role = Role.Button) { showDecoDialog = true }
                                             .padding(horizontal = 10.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -646,7 +650,7 @@ fun MeScreen(
                                     shape = CircleShape,
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .clickable {
+                                        .clickable(role = Role.Button) {
                                             activeStreamTab = tabId
                                             if (tabId != "fav") selectedFolderId = null
                                         },
@@ -696,7 +700,7 @@ fun MeScreen(
                                         .then(
                                             if (allSelected) Modifier.border(1.dp, palette.primary, CircleShape) else Modifier,
                                         )
-                                        .clickable { selectedFolderId = null },
+                                        .clickable(role = Role.Button) { selectedFolderId = null },
                                 ) {
                                     Text(
                                         text = "全部收藏",
@@ -732,6 +736,7 @@ fun MeScreen(
                                         .combinedClickable(
                                             onClick = { selectedFolderId = f.id },
                                             onLongClick = { managingFolder = f },
+                                            role = Role.Button,
                                         ),
                                 ) {
                                     Text(
@@ -747,7 +752,7 @@ fun MeScreen(
                                 shape = RoundedCornerShape(999.dp),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(999.dp))
-                                    .clickable { showNewFolderDialog = true },
+                                    .clickable(role = Role.Button) { showNewFolderDialog = true },
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
@@ -775,7 +780,7 @@ fun MeScreen(
                                 shape = RoundedCornerShape(if (palette.isModernUi) 999.dp else 8.dp),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(if (palette.isModernUi) 999.dp else 8.dp))
-                                    .clickable { sortMode = if (sortMode == "new") "old" else "new" },
+                                    .clickable(role = Role.Button) { sortMode = if (sortMode == "new") "old" else "new" },
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -806,7 +811,7 @@ fun MeScreen(
                                     shape = RoundedCornerShape(if (palette.isModernUi) 999.dp else 8.dp),
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(if (palette.isModernUi) 999.dp else 8.dp))
-                                        .clickable { searchExpanded = true },
+                                        .clickable(role = Role.Button) { searchExpanded = true },
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -1100,7 +1105,7 @@ private fun AssetGridCell(
                 },
             )
             .clip(tileShape)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick, role = Role.Button),
     ) {
         Column(
             modifier = Modifier.padding(vertical = if (palette.isModernUi) 10.dp else 8.dp, horizontal = 4.dp),
@@ -1160,7 +1165,7 @@ private fun MeStreamCard(
                 },
             )
             .clip(cardShape)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick, role = Role.Button),
     ) {
         Column {
             if (!imgUrl.isNullOrBlank()) {
@@ -1226,7 +1231,7 @@ fun PrivacyStealthSettingsContent(
     val context = LocalContext.current
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("界面伪装模式（隐藏原站五栏底栏）", color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text("界面伪装模式（隐藏原站五栏底栏）", color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.forHappyHeading())
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AppDisguiseMode.entries.forEach { mode ->
                 val selected = privacyConfig.disguiseMode == mode
@@ -1235,7 +1240,7 @@ fun PrivacyStealthSettingsContent(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onChangeDisguise(mode) },
+                        .clickable(role = Role.Button) { onChangeDisguise(mode) },
                 ) {
                     Row(
                         modifier = Modifier
@@ -1259,7 +1264,7 @@ fun PrivacyStealthSettingsContent(
 
         HorizontalDivider(color = palette.line)
 
-        Text("日夜视觉主题", color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text("日夜视觉主题", color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.forHappyHeading())
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1387,7 +1392,7 @@ fun PrivacyStealthSettingsContent(
                                     shape = RoundedCornerShape(12.dp),
                                 )
                                 .clip(RoundedCornerShape(12.dp))
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     applyLauncherIconAlias(context, alias)
                                     onChangeIconAlias(alias)
                                 },

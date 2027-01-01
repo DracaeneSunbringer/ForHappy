@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.me
 
+import androidx.compose.ui.semantics.Role
+
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -882,7 +884,7 @@ fun WealthRankDialog(
                                     .defaultMinSize(minWidth = 84.dp)
                                     .border(1.dp, if (selected) walletGold else palette.line, btnShape)
                                     .clip(btnShape)
-                                    .clickable { sort = id },
+                                    .clickable(role = Role.Button) { sort = id },
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
@@ -964,7 +966,7 @@ fun WealthRankDialog(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable(enabled = canClick) {
+                                        .clickable(enabled = canClick, role = Role.Button) {
                                             onDismiss()
                                             onNavigateToAuthor?.invoke(row.username)
                                         }
@@ -1232,7 +1234,7 @@ fun Cards52bDialog(
                                                 if (card.owned) palette.primary.copy(alpha = 0.35f) else palette.line,
                                                 RoundedCornerShape(14.dp),
                                             )
-                                            .clickable { detailCard = card },
+                                            .clickable(role = Role.Button) { detailCard = card },
                                     ) {
                                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             Box(
@@ -1760,7 +1762,7 @@ fun DecoStudioDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { previewExpanded = !previewExpanded },
+                            .clickable(role = Role.Button) { previewExpanded = !previewExpanded },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -2426,7 +2428,7 @@ fun DecoStudioDialog(
                                                     .clip(CircleShape)
                                                     .background(c)
                                                     .border(if (config.primaryHex.equals(hex, ignoreCase = true)) 2.5.dp else 1.dp, palette.text, CircleShape)
-                                                    .clickable { config = config.copy(primaryHex = hex, secondaryHex = hex) },
+                                                    .clickable(role = Role.Button) { config = config.copy(primaryHex = hex, secondaryHex = hex) },
                                             )
                                         }
                                     }
@@ -2633,7 +2635,7 @@ private fun BadgeWallCardRow(
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (item.owned) 1f else 0.58f)
-            .clickable(enabled = item.owned) { onToggleEquip() },
+            .clickable(enabled = item.owned, role = Role.Button) { onToggleEquip() },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),

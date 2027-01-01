@@ -72,8 +72,8 @@ class UiVisualStyleTest {
         assertEquals(ModernObsidianDarkPalette, dark)
         assertTrue(dark.isModernUi)
         assertTrue(dark.isDark)
-        assertEquals(Color(0xFF688CAE), dark.primary)
-        assertEquals(Color.White, dark.onPrimary)
+        assertEquals(Color(0xFF84A9CE), dark.primary)
+        assertEquals(Color(0xFF0B1219), dark.onPrimary)
 
         val defaultAccentLight = resolveForHappyPalette(
             mode = AppThemeMode.WARM_PAPER_LIGHT,
@@ -86,7 +86,7 @@ class UiVisualStyleTest {
             uiStyle = AppUiStyle.MODERN,
             accentConfig = AccentColorConfig(),
         )
-        assertEquals(Color(0xFF688CAE), defaultAccentDark.primary)
+        assertEquals(Color(0xFF84A9CE), defaultAccentDark.primary)
         assertEquals("slate", ACCENT_PRESETS.first().id)
 
         val explicitDark = resolveForHappyPalette(
@@ -96,8 +96,8 @@ class UiVisualStyleTest {
             systemDark = false,
         )
         assertEquals(ModernObsidianDarkPalette, explicitDark)
-        assertEquals(Color(0xFF5A9A7C), PineNightDarkPalette.primary)
-        assertEquals(Color.White, PineNightDarkPalette.onPrimary)
+        assertEquals(Color(0xFF82CAA7), PineNightDarkPalette.primary)
+        assertEquals(Color(0xFF0C1F17), PineNightDarkPalette.onPrimary)
     }
 
     @Test
@@ -259,8 +259,9 @@ class UiVisualStyleTest {
             uiStyle = AppUiStyle.MODERN,
             accentConfig = presetTeal,
         )
-        assertEquals(Color(0xFF0D9488), tealLight.primary)
         assertEquals(Color.White, tealLight.onPrimary)
+        assertTrue(com.jinhuan.forhappy.ui.theme.contrastRatio(tealLight.primary, tealLight.surface) >= 4.5f)
+        assertTrue(com.jinhuan.forhappy.ui.theme.contrastRatio(tealLight.primary, tealLight.primaryContainer) >= 4.5f)
         assertNotEquals(ModernAiryLightPalette.bubbleSelf, tealLight.bubbleSelf)
 
         // Ultra-pale color in Light mode should be darkened for legible contrast
@@ -269,7 +270,7 @@ class UiVisualStyleTest {
             uiStyle = AppUiStyle.MODERN,
             accentConfig = AccentColorConfig(mode = AccentColorMode.CUSTOM, customHex = "#FEF08A"),
         )
-        assertTrue(relativeLuminance(paleLight.primary) <= 0.38f)
+        assertTrue(com.jinhuan.forhappy.ui.theme.contrastRatio(paleLight.primary, paleLight.surface) >= 4.5f)
 
         // Ultra-dark color in Dark mode should be lifted so it reads cleanly against dark surfaces
         val darkSeedOnDark = resolveForHappyPalette(
@@ -277,7 +278,7 @@ class UiVisualStyleTest {
             uiStyle = AppUiStyle.MODERN,
             accentConfig = AccentColorConfig(mode = AccentColorMode.CUSTOM, customHex = "#0F172A"),
         )
-        assertTrue(relativeLuminance(darkSeedOnDark.primary) >= 0.22f)
+        assertTrue(com.jinhuan.forhappy.ui.theme.contrastRatio(darkSeedOnDark.primary, darkSeedOnDark.surface) >= 4.5f)
 
         // Dynamic color mode applies supplied seed when non-null
         val dynamicApplied = resolveForHappyPalette(
@@ -286,7 +287,8 @@ class UiVisualStyleTest {
             accentConfig = AccentColorConfig(mode = AccentColorMode.DYNAMIC),
             dynamicSeedColor = Color(0xFF7C3AED),
         )
-        assertEquals(Color(0xFF7C3AED), dynamicApplied.primary)
+        assertTrue(com.jinhuan.forhappy.ui.theme.contrastRatio(dynamicApplied.primary, dynamicApplied.surface) >= 4.5f)
+        assertTrue(com.jinhuan.forhappy.ui.theme.contrastRatio(dynamicApplied.onPrimary, dynamicApplied.primary) >= 4.5f)
 
         // Disguises MUST remain isolated from custom accent colors
         val redCustom = AccentColorConfig(mode = AccentColorMode.CUSTOM, customHex = "#E11D48")

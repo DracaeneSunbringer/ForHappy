@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.hub
 
+import androidx.compose.ui.semantics.Role
+
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -282,7 +284,7 @@ fun MoyuCalendarDialog(
                                 "关闭",
                                 color = palette.muted,
                                 fontSize = 11.sp,
-                                modifier = Modifier.clickable { bannerText = null },
+                                modifier = Modifier.clickable(role = Role.Button) { bannerText = null },
                             )
                         }
                     }
@@ -683,7 +685,7 @@ fun MoyuCalendarDialog(
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     showGroupPicker = false
                                     busyAction = true
                                     scope.launch {
@@ -870,7 +872,7 @@ fun NativeRoadDialog(
                 Surface(
                     color = palette.primary,
                     shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier.clickable {
+                    modifier = Modifier.clickable(role = Role.Button) {
                         if (me == null) onRequireLogin() else showCreateDialog = true
                     },
                 ) {
@@ -1048,7 +1050,7 @@ fun NativeRoadDialog(
                                     Surface(
                                         color = if (upActive) palette.primary.copy(alpha = 0.16f) else palette.surface2,
                                         shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.clickable {
+                                        modifier = Modifier.clickable(role = Role.Button) {
                                             if (me == null) {
                                                 onRequireLogin()
                                             } else {
@@ -1088,7 +1090,7 @@ fun NativeRoadDialog(
                                     Surface(
                                         color = if (downActive) palette.danger.copy(alpha = 0.16f) else palette.surface2,
                                         shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.clickable {
+                                        modifier = Modifier.clickable(role = Role.Button) {
                                             if (me == null) {
                                                 onRequireLogin()
                                             } else {
@@ -1116,7 +1118,7 @@ fun NativeRoadDialog(
                                     Surface(
                                         color = palette.surface2,
                                         shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.clickable { activeCommentItem = item },
+                                        modifier = Modifier.clickable(role = Role.Button) { activeCommentItem = item },
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -1570,7 +1572,7 @@ private fun HubLauncherModalSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .clickable(enabled = checkingId == null) {
+                        .clickable(enabled = checkingId == null, role = Role.Button) {
                             if (!opt.requiresStandbyCheck) {
                                 onDismiss()
                                 onSelectOption(opt)
@@ -1913,7 +1915,7 @@ fun CommunityUpdatesDialog(
                                                     shape = RoundedCornerShape(999.dp),
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(999.dp))
-                                                        .clickable { openExternalUrl("https://github.com/$author") },
+                                                        .clickable(role = Role.Button) { openExternalUrl("https://github.com/$author") },
                                                 ) {
                                                     Text(
                                                         "@$author ↗",
@@ -1929,7 +1931,7 @@ fun CommunityUpdatesDialog(
                                                     shape = RoundedCornerShape(999.dp),
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(999.dp))
-                                                        .clickable {
+                                                        .clickable(role = Role.Button) {
                                                             openExternalUrl("https://github.com/kourou25/jinhuan/issues/${item.issue}")
                                                         },
                                                 ) {

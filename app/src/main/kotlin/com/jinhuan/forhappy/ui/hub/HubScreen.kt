@@ -1,5 +1,9 @@
 package com.jinhuan.forhappy.ui.hub
 
+import com.jinhuan.forhappy.ui.components.forHappyHeading
+
+import androidx.compose.ui.semantics.Role
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -393,7 +397,7 @@ fun HubScreen(
                                 .size(if (palette.isModernUi) 36.dp else 40.dp)
                                 .clip(CircleShape)
                                 .let { if (palette.isModernUi) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
-                                .clickable { onRefreshModules() },
+                                .clickable(role = Role.Button) { onRefreshModules() },
                         ) {
                             Icon(Icons.Rounded.Refresh, contentDescription = "刷新模块", tint = palette.muted, modifier = Modifier.size(19.dp))
                         }
@@ -402,7 +406,7 @@ fun HubScreen(
                                 text = "登录",
                                 containerColor = palette.primary,
                                 contentColor = palette.onPrimary,
-                                modifier = Modifier.clickable { onRequireLogin() },
+                                modifier = Modifier.clickable(role = Role.Button) { onRequireLogin() },
                             )
                         } else {
                             ForHappyBellIconButton(
@@ -455,7 +459,7 @@ fun HubScreen(
                             },
                         )
                         .clip(heroShape)
-                        .clickable { showMoyuDialog = true },
+                        .clickable(role = Role.Button) { showMoyuDialog = true },
                 ) {
                     Box(
                         modifier = Modifier
@@ -479,6 +483,7 @@ fun HubScreen(
                                         color = if (palette.isModernUi) palette.primary else palette.muted,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.forHappyHeading(),
                                     )
                                     Text(
                                         text = moyuSnapshot.countdownText,
@@ -535,7 +540,7 @@ fun HubScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(if (palette.isModernUi) 14.dp else 10.dp))
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         if (remaining > 0) onJumpUnseenWall() else showMoyuDialog = true
                                     },
                             ) {
@@ -575,7 +580,7 @@ fun HubScreen(
                                     .clip(CircleShape)
                                     .background(palette.surface2)
                                     .then(if (palette.isModernUi) Modifier else Modifier.border(1.dp, palette.line, CircleShape))
-                                    .clickable { launchRoute("/pets", "鱼鱼谷") },
+                                    .clickable(role = Role.Button) { launchRoute("/pets", "鱼鱼谷") },
                             ) {
                                 Text("🐾", fontSize = 22.sp)
                             }
@@ -603,7 +608,7 @@ fun HubScreen(
                             shape = RoundedCornerShape(999.dp),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .clickable { editingPinned = !editingPinned },
+                                .clickable(role = Role.Button) { editingPinned = !editingPinned },
                         ) {
                             Text(
                                 text = if (editingPinned) "完成" else "编辑",
@@ -710,7 +715,7 @@ fun HubScreen(
                                 },
                             )
                             .clip(rowShape)
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 if (editingPinned) togglePin(entry.id) else launchModuleEntry(entry)
                             },
                     ) {
@@ -1016,6 +1021,7 @@ private fun FeaturedBentoTile(
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
+                    role = Role.Button,
                 ),
         ) {
             Row(
@@ -1095,6 +1101,7 @@ private fun PinnedGridTile(
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
+                    role = Role.Button,
                 ),
         ) {
             Column(

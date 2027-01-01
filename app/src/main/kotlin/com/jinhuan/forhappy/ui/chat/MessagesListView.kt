@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.chat
 
+import androidx.compose.ui.semantics.Role
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -232,7 +234,7 @@ fun MessagesListView(
                             .size(36.dp)
                             .clip(CircleShape)
                             .let { if (palette.isModernUi) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
-                            .clickable { showGlobalSearch = true },
+                            .clickable(role = Role.Button) { showGlobalSearch = true },
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Search,
@@ -248,7 +250,7 @@ fun MessagesListView(
                                 .size(36.dp)
                                 .clip(CircleShape)
                                 .let { if (palette.isModernUi) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     if (me == null) onRequireLogin() else showNewDmSheet = true
                                 },
                         ) {
@@ -308,7 +310,7 @@ fun MessagesListView(
                                     },
                                 )
                                 .clip(RoundedCornerShape(999.dp))
-                                .clickable { onSelectFilter(key) },
+                                .clickable(role = Role.Button) { onSelectFilter(key) },
                         ) {
                             Text(
                                 text = label,
@@ -416,7 +418,7 @@ fun MessagesListView(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 10.dp)
-                                .clickable { goneExpanded = !goneExpanded },
+                                .clickable(role = Role.Button) { goneExpanded = !goneExpanded },
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -665,6 +667,7 @@ private fun SessionRowCard(
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
+                role = Role.Button,
             ),
     ) {
         Row(
@@ -880,7 +883,7 @@ private fun SessionSheetActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-            .clickable { onClick() },
+            .clickable(role = Role.Button) { onClick() },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -960,7 +963,7 @@ private fun NewDmUserSearchSheet(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(palette.surface)
-                                .clickable { onSelectUser(u) }
+                                .clickable(role = Role.Button) { onSelectUser(u) }
                                 .padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1094,7 +1097,7 @@ private fun GlobalMessagesSearchDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     if (grp != null) onOpenGroup(grp.id) else if (dm != null) onOpenDm(dm)
                                 },
                         ) {
@@ -1139,7 +1142,7 @@ private fun GlobalMessagesSearchDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-                                .clickable { onJumpGroupMessage(grp.id, msg.id) },
+                                .clickable(role = Role.Button) { onJumpGroupMessage(grp.id, msg.id) },
                         ) {
                             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text("${grp.name} · ${msg.displayAuthor}", color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
@@ -1401,7 +1404,7 @@ fun GroupInfoDialog(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(10.dp))
-                                            .clickable { onOpenSelectiveCosmetics() }
+                                            .clickable(role = Role.Button) { onOpenSelectiveCosmetics() }
                                             .padding(vertical = 4.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically,
@@ -1450,7 +1453,7 @@ fun GroupInfoDialog(
                                     Surface(
                                         color = if (sel) palette.primary else palette.surface2,
                                         shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.clickable { controller.setScrollPolicy(pol) },
+                                        modifier = Modifier.clickable(role = Role.Button) { controller.setScrollPolicy(pol) },
                                     ) {
                                         Text(
                                             text = pol.label,
@@ -1466,7 +1469,7 @@ fun GroupInfoDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
-                                    .clickable { onOpenRedpackArchive() }
+                                    .clickable(role = Role.Button) { onOpenRedpackArchive() }
                                     .padding(vertical = 4.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1539,7 +1542,7 @@ fun GroupInfoDialog(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.surface)
-                            .clickable { onSelectMember(m) }
+                            .clickable(role = Role.Button) { onSelectMember(m) }
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1952,7 +1955,7 @@ fun ChatHistorySearchDialog(
                                 CircleShape,
                             )
                             .clip(CircleShape)
-                            .clickable { onlyImages = !onlyImages },
+                            .clickable(role = Role.Button) { onlyImages = !onlyImages },
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
@@ -1979,7 +1982,7 @@ fun ChatHistorySearchDialog(
                                 shape = RoundedCornerShape(999.dp),
                                 modifier = Modifier
                                     .border(1.dp, if (selected) palette.primary else palette.line, RoundedCornerShape(999.dp))
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         selectedSpeakers = if (selected) selectedSpeakers - key else selectedSpeakers + key
                                     },
                             ) {
@@ -2043,7 +2046,7 @@ fun ChatHistorySearchDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-                                .clickable { onSelectMessage(m.id) },
+                                .clickable(role = Role.Button) { onSelectMessage(m.id) },
                         ) {
                             Row(
                                 modifier = Modifier.padding(10.dp),
