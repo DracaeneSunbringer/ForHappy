@@ -88,7 +88,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.model.GuessEntryItem
 import com.jinhuan.forhappy.core.model.GuessHistoryItem

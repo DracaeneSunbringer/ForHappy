@@ -16,7 +16,6 @@ import com.jinhuan.forhappy.core.cosmetics.BadgeAndCosmeticRegistry
 import com.jinhuan.forhappy.core.db.ForHappyDatabase
 import com.jinhuan.forhappy.core.dynamic.TopbarModuleScanner
 import com.jinhuan.forhappy.core.model.AnchorTag
-import com.jinhuan.forhappy.core.model.AuthConfigResponse
 import com.jinhuan.forhappy.core.model.AuthorOption
 import com.jinhuan.forhappy.core.model.ChatGroup
 import com.jinhuan.forhappy.core.model.ChatGroupsResponse
@@ -401,12 +400,6 @@ class ForHappyApiClient(
         return true
     }
 
-    suspend fun fetchAuthConfig(): AuthConfigResponse? {
-        val res = executeRawJson("GET", "/api/auth/config")
-        if (res.code !in 200..299) return null
-        return runCatching { ForHappyJson.decodeFromString<AuthConfigResponse>(res.body) }.getOrNull()
-    }
-
     fun loadCachedMeBlocking(): MeUser? {
         if (!cookieJar.hasSessionCookieFor()) return null
         val raw = db.getKvBlocking(KV_COSMETICS_ME_CATALOG)?.takeIf { it.isNotBlank() } ?: return null
@@ -673,10 +666,6 @@ class ForHappyApiClient(
     suspend fun toggleLike(memeId: Long): JsonObject? {
         val res = executeRawJson("POST", "/api/memes/$memeId/like", "{}")
         return if (res.code in 200..299) runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull() else null
-    }
-
-    suspend fun toggleMemeReaction(memeId: Long, emoji: String): Boolean {
-        return reactToMeme(memeId, emoji) != null
     }
 
     suspend fun reactToMeme(memeId: Long, emoji: String): MemeItem? {
@@ -1222,15 +1211,6 @@ class ForHappyApiClient(
         return res.code in 200..299
     }
 
-    suspend fun searchChatUsers(query: String): List<ChatUser> {
-        val res = executeRawJson("GET", "/api/chat/users?q=${enc(query.trim())}")
-        if (res.code !in 200..299) return emptyList()
-        val obj = runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull() ?: return emptyList()
-        val arr = obj["users"] ?: obj["items"] ?: return emptyList()
-        return runCatching { ForHappyJson.decodeFromJsonElement(ListSerializer(ChatUser.serializer()), arr) }
-            .getOrDefault(emptyList())
-    }
-
     suspend fun fetchChatMessages(groupId: Long, afterId: Long = 0L, sinceSec: Long = 0L, beforeId: Long? = null): ChatMessagesResponse? {
         val qs = buildList {
             if (beforeId != null && beforeId > 0L) {
@@ -1338,25 +1318,6 @@ class ForHappyApiClient(
         }
     }
 
-    suspend fun chatMessageToPost(
-        msgId: Long,
-        tags: List<String>,
-        postAs: String = "author",
-    ): Result<Long> {
-        val payload = buildJsonObject {
-            put("tags", JsonArray(tags.map { JsonPrimitive(it) }))
-            put("as", JsonPrimitive(postAs))
-        }
-        val res = executeRawJson("POST", "/api/chat/messages/$msgId/to-post", ForHappyJson.encodeToString(payload))
-        val obj = runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull()
-        return if (res.code in 200..299) {
-            val id = obj?.get("id")?.jsonPrimitive?.content?.toLongOrNull() ?: 0L
-            Result.success(id)
-        } else {
-            Result.failure(IllegalStateException(obj?.get("error")?.jsonPrimitive?.content ?: "转帖失败 (${res.code})"))
-        }
-    }
-
     suspend fun markChatRead(groupId: Long, lastId: Long): Boolean {
         val res = executeRawJson("POST", "/api/chat/groups/$groupId/read", """{"id":$lastId}""")
         return res.code in 200..299
@@ -1454,10 +1415,6 @@ class ForHappyApiClient(
         }
         val res = executeRawJson("POST", "/api/chat/messages/$msgId/ldc/$action", ForHappyJson.encodeToString(payload))
         return runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrDefault(JsonObject(emptyMap()))
-    }
-
-    suspend fun claimLdcRedpack(msgId: Long): JsonObject {
-        return postLdcRedpackAction(msgId, "claim")
     }
 
     suspend fun createGroupRedpack(groupId: Long, payload: JsonObject): Result<ChatMessage?> {
@@ -1558,12 +1515,6 @@ class ForHappyApiClient(
         } else {
             Result.failure(IllegalStateException(obj?.get("error")?.jsonPrimitive?.contentOrNull ?: "绑定 Credit 失败 (${res.code})"))
         }
-    }
-
-    suspend fun setCreditChannelEnabled(enabled: Boolean): Boolean {
-        val payload = buildJsonObject { put("enabled", JsonPrimitive(enabled)) }
-        val res = executeRawJson("POST", "/api/me/ldc/channel", ForHappyJson.encodeToString(payload))
-        return res.code in 200..299
     }
 
     suspend fun fetchGuessOverview(
@@ -1683,12 +1634,6 @@ class ForHappyApiClient(
         }
     }
 
-    suspend fun fetchGuessCloseStatus(messageId: Long): JsonObject? {
-        val res = executeRawJson("GET", "/api/chat/messages/$messageId/guess-close")
-        if (res.code !in 200..299) return null
-        return runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull()
-    }
-
     suspend fun postGuessCloseAction(messageId: Long, action: String): Result<JsonObject> {
         val payload = buildJsonObject { put("action", JsonPrimitive(action)) }
         val res = executeRawJson("POST", "/api/chat/messages/$messageId/guess-close", ForHappyJson.encodeToString(payload))
@@ -1758,14 +1703,6 @@ class ForHappyApiClient(
             .getOrDefault(emptyList())
     }
 
-    suspend fun fetchDmUser(userId: Long): ChatUser? {
-        val res = executeRawJson("GET", "/api/dm/users/$userId")
-        if (res.code !in 200..299) return null
-        val obj = runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull() ?: return null
-        val uEl = obj["user"] ?: return null
-        return runCatching { ForHappyJson.decodeFromJsonElement(ChatUser.serializer(), uEl) }.getOrNull()
-    }
-
     suspend fun fetchDmMessagesFull(
         threadId: Long,
         afterId: Long = 0L,
@@ -1822,10 +1759,6 @@ class ForHappyApiClient(
         }
     }
 
-    suspend fun sendDmMessage(threadId: Long, body: String): Boolean {
-        return sendDmToThreadOrUser(threadId = threadId, body = body).isSuccess
-    }
-
     suspend fun sendDmMessageWithMedia(
         threadId: Long,
         body: String,
@@ -1873,8 +1806,6 @@ class ForHappyApiClient(
         )
     }
 
-    suspend fun fetchNotifs(): List<NotifItem> = fetchNotifsPayload().items
-
     suspend fun markAllNotifsRead(): Boolean {
         val res = executeRawJson("POST", "/api/notifs/read", "{}")
         return res.code in 200..299
@@ -1913,11 +1844,6 @@ class ForHappyApiClient(
 
     suspend fun fetchMeStats(): JsonObject? {
         val res = executeRawJson("GET", "/api/me/stats")
-        return if (res.code in 200..299) runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull() else null
-    }
-
-    suspend fun fetchMeToday(): JsonObject? {
-        val res = executeRawJson("GET", "/api/me/today")
         return if (res.code in 200..299) runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull() else null
     }
 
@@ -2054,9 +1980,6 @@ class ForHappyApiClient(
         return parseOwner52bPacksJson(res.body)
     }
 
-    suspend fun fetchOwner52bCards(): List<Owner52bCard> =
-        fetchOwner52bPacks().flatMap { it.cards }
-
     suspend fun fetchFolders(): List<FolderItem> {
         val res = executeRawJson("GET", "/api/folders")
         if (res.code !in 200..299) return emptyList()
@@ -2103,15 +2026,6 @@ class ForHappyApiClient(
     suspend fun revokeMyInvite(codeOrId: String): Boolean {
         val res = executeRawJson("DELETE", "/api/me/invites/${enc(codeOrId)}", "{}")
         return res.code in 200..299
-    }
-
-    suspend fun fetchPuzzles(): List<MemeItem> {
-        val res = executeRawJson("GET", "/api/puzzles")
-        if (res.code !in 200..299) return emptyList()
-        val obj = runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull() ?: return emptyList()
-        val arr = obj["puzzles"] ?: return emptyList()
-        return runCatching { ForHappyJson.decodeFromJsonElement(ListSerializer(MemeItem.serializer()), arr) }
-            .getOrDefault(emptyList())
     }
 
     suspend fun solvePuzzle(id: Long, answer: String): JsonObject {

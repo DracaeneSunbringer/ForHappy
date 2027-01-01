@@ -87,7 +87,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -786,8 +785,6 @@ fun ForHappyShell(
                     onToggleBlurAll = { enabled ->
                         onUpdatePrivacyConfig(privacyConfig.copy(blurAllEnabled = enabled))
                     },
-                    onTriggerBossKey = { onSetBossKeyActive(true) },
-                    onOpenPrivacySettings = { showPrivacySettingsSheet = true },
                     onExitDisguise = { onChangeDisguise(AppDisguiseMode.NONE) },
                     onChangeDisguise = onChangeDisguise,
                     onChangeTheme = onChangeTheme,
@@ -809,11 +806,6 @@ fun ForHappyShell(
                     privacyShieldEnabled = privacyShieldEnabled,
                     activeIconAlias = activeIconAlias,
                     onRequireLogin = { showLoginModal = true },
-                    onToggleBlurAll = { enabled ->
-                        onUpdatePrivacyConfig(privacyConfig.copy(blurAllEnabled = enabled))
-                    },
-                    onTriggerBossKey = { onSetBossKeyActive(true) },
-                    onOpenPrivacySettings = { showPrivacySettingsSheet = true },
                     onExitDisguise = { onChangeDisguise(AppDisguiseMode.NONE) },
                     onChangeDisguise = onChangeDisguise,
                     onChangeTheme = onChangeTheme,
@@ -1007,7 +999,6 @@ fun ForHappyShell(
 
                     "discover" -> HubScreen(
                         api = api,
-                        db = app.db,
                         me = me,
                         modules = modules,
                         initialModuleRoute = discoverInitialRoute,
@@ -1071,7 +1062,6 @@ fun ForHappyShell(
                         privacyShieldEnabled = privacyShieldEnabled,
                         activeIconAlias = activeIconAlias,
                         notifUnreadCount = notifUnreadCount,
-                        notifTotalCount = notifs.size,
                         onOpenNotifications = { showNotifsSheet = true },
                         onChangeTheme = onChangeTheme,
                         onChangeUiStyle = onChangeUiStyle,
@@ -1094,12 +1084,6 @@ fun ForHappyShell(
                             wallSeriesArg = null
                             wallAuthorArg = uname
                             activeTab = "wall"
-                        },
-                        onOpenComposeEdit = { meme ->
-                            activeComposeRequest = ComposeLaunchRequest(
-                                triggerSeq = System.currentTimeMillis(),
-                                editingMeme = meme,
-                            )
                         },
                         onOpenWebRoute = { route, title ->
                             openSmartRoute(route, title)

@@ -112,7 +112,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinhuan.forhappy.core.chat.ChatSessionController
 import com.jinhuan.forhappy.core.compose.ComposeTrayItem
 import com.jinhuan.forhappy.core.model.AppDisguiseMode
@@ -345,8 +344,6 @@ fun FeishuDisguiseScreen(
     activeIconAlias: AppIconAlias = AppIconAlias.JINHUAN,
     onRequireLogin: () -> Unit,
     onToggleBlurAll: (Boolean) -> Unit,
-    @Suppress("UNUSED_PARAMETER") onTriggerBossKey: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") onOpenPrivacySettings: () -> Unit = {},
     onExitDisguise: () -> Unit,
     onChangeDisguise: (AppDisguiseMode) -> Unit = {},
     onChangeTheme: (AppThemeMode) -> Unit = {},
@@ -512,7 +509,6 @@ fun FeishuDisguiseScreen(
                     is FeishuConvTarget.RealGroup -> {
                         val currentTitle = DisguiseSanitizer.resolveFeishuGroupAlias(
                             groupId = target.group.id,
-                            rawName = target.group.name,
                             customAliases = customGroupAliases,
                         )
                         FeishuRealChatShell(
@@ -624,7 +620,7 @@ fun FeishuDisguiseScreen(
                                 aliasEnabled = privacyConfig.feishuMemberAliasEnabled,
                                 onRequireLogin = onRequireLogin,
                                 onOpenGroup = { grp ->
-                                    val alias = DisguiseSanitizer.resolveFeishuGroupAlias(grp.id, grp.name, customGroupAliases)
+                                    val alias = DisguiseSanitizer.resolveFeishuGroupAlias(grp.id, customGroupAliases)
                                     activeTarget = FeishuConvTarget.RealGroup(grp, alias, grp.latest?.at ?: 0L)
                                 },
                                 onOpenDmThread = { dm ->
@@ -875,7 +871,7 @@ private fun FeishuMessagesHomeTab(
             list.add(
                 FeishuConvTarget.RealGroup(
                     group = g,
-                    displayTitle = DisguiseSanitizer.resolveFeishuGroupAlias(g.id, g.name, customAliases),
+                    displayTitle = DisguiseSanitizer.resolveFeishuGroupAlias(g.id, customAliases),
                     sortTs = g.latest?.at ?: 0L,
                 ),
             )
@@ -1700,7 +1696,7 @@ private fun FeishuContactsTab(
                     }
                 }
                 items(groups, key = { "grp_${it.id}" }) { g ->
-                    val alias = DisguiseSanitizer.resolveFeishuGroupAlias(g.id, g.name, customAliases)
+                    val alias = DisguiseSanitizer.resolveFeishuGroupAlias(g.id, customAliases)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

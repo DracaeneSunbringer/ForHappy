@@ -39,23 +39,11 @@ const val TABULAR_FONT_FEATURE = "tnum"
 
 @Immutable
 object ForHappyDimens {
-    val space1 = 4.dp
-    val space2 = 8.dp
-    val space3 = 12.dp
-    val space4 = 16.dp
-    val space5 = 24.dp
-    val space6 = 32.dp
-
-    val radiusS = 6.dp
     val radiusM = 12.dp
-    val radiusL = 16.dp
-    val radiusXL = 24.dp
 
     val topBarHeight = 48.dp
     val bottomBarHeight = 56.dp
     val inlineBannerHeight = 34.dp
-    val minTouchTarget = 48.dp
-    val avatarChat = 36.dp
     val avatarConversation = 48.dp
     val avatarProfile = 64.dp
 }

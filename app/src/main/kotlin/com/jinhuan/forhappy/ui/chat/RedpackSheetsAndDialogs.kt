@@ -91,7 +91,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.jinhuan.forhappy.core.chat.RedpackMosaicEngine
 import com.jinhuan.forhappy.core.model.AppDisguiseMode
