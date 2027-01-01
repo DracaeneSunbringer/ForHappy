@@ -92,6 +92,12 @@ android {
         warningsAsErrors = true
         checkReleaseBuilds = true
         baseline = file("lint-baseline.xml")
+        disable +=
+            setOf(
+                "AndroidGradlePluginVersion",
+                "GradleDependency",
+                "NewerVersionAvailable",
+            )
     }
 }
 

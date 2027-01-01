@@ -2164,8 +2164,10 @@ object BadgeAndCosmeticRegistry {
                     ?: if (cosmeticAccess == "all") 999999 else 1
             val bl = obj["bl"]?.jsonPrimitive?.intOrNull ?: computeBadgeLevel(targetId, bn).coerceAtLeast(1)
             val isGrowthBadge =
-                targetId == "guess" || targetId == "luck_king" ||
-                    targetId == "luck_last" || targetId.startsWith("rank_")
+                targetId == "guess" ||
+                    targetId == "luck_king" ||
+                    targetId == "luck_last" ||
+                    targetId.startsWith("rank_")
             return ResolvedBadgeChip(
                 id = targetId,
                 name = meta.name,
@@ -2632,7 +2634,8 @@ object BadgeAndCosmeticRegistry {
                     "blockedCosmeticKeys",
                     "blockedKeyHideFullSet",
                     "customGradientStops",
-                ) && v !is JsonNull
+                ) &&
+                v !is JsonNull
             ) {
                 map[k] = v
             }
