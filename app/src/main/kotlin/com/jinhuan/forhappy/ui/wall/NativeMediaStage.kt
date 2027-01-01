@@ -213,11 +213,12 @@ fun ConfigureFullscreenDialogWindow(darkStatusIcons: Boolean) {
                 curAttrs.verticalMargin != 0f ||
                 (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && curAttrs.layoutInDisplayCutoutMode != targetCutoutMode) ||
                 (
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && (
-                        curAttrs.fitInsetsTypes != 0 ||
-                            curAttrs.fitInsetsSides != 0 ||
-                            !curAttrs.isFitInsetsIgnoringVisibility
-                    )
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                        (
+                            curAttrs.fitInsetsTypes != 0 ||
+                                curAttrs.fitInsetsSides != 0 ||
+                                !curAttrs.isFitInsetsIgnoringVisibility
+                        )
                 )
 
         if (needAttrUpdate) {
