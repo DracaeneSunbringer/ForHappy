@@ -7,7 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WebAccessibilityHelpersTest {
-
     @Test
     fun sanitizeWebPageTitleIgnoresBlankAboutBlankAndRawUrls() {
         assertEquals("默认标题", WebAccessibilityHelpers.sanitizeWebPageTitle(null, "默认标题"))

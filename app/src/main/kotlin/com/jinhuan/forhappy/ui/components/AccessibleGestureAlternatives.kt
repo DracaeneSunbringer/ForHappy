@@ -64,8 +64,7 @@ val ACCESSIBLE_MIN_TARGET_DP: Dp = 24.dp
 /**
  * Enforces the WCAG 2.2 SC 2.5.8 minimum interactive handle height (`>= 24.dp`).
  */
-fun resolveAccessibleHandleHeight(requestedHeight: Dp): Dp =
-    if (requestedHeight < ACCESSIBLE_MIN_TARGET_DP) ACCESSIBLE_MIN_TARGET_DP else requestedHeight
+fun resolveAccessibleHandleHeight(requestedHeight: Dp): Dp = if (requestedHeight < ACCESSIBLE_MIN_TARGET_DP) ACCESSIBLE_MIN_TARGET_DP else requestedHeight
 
 /**
  * Steps a float value by [delta] and clamps it within `[minValue, maxOf(minValue, maxValue)]`.
@@ -239,17 +238,17 @@ fun AccessibleStepperControls(
             val resetText = valueLabel?.takeIf { it.isNotBlank() } ?: resetLabel
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .defaultMinSize(minWidth = targetSize, minHeight = targetSize)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(containerColor)
-                    .let { if (borderColor != Color.Transparent) it.border(1.dp, borderColor, RoundedCornerShape(999.dp)) else it }
-                    .forHappyMergedButtonSemantics(
-                        contentDescription = resetLabel,
-                        stateDescription = valueLabel,
-                    )
-                    .clickable(enabled = canReset, role = Role.Button, onClick = onReset)
-                    .padding(horizontal = if (compact) 8.dp else 10.dp),
+                modifier =
+                    Modifier
+                        .defaultMinSize(minWidth = targetSize, minHeight = targetSize)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(containerColor)
+                        .let { if (borderColor != Color.Transparent) it.border(1.dp, borderColor, RoundedCornerShape(999.dp)) else it }
+                        .forHappyMergedButtonSemantics(
+                            contentDescription = resetLabel,
+                            stateDescription = valueLabel,
+                        ).clickable(enabled = canReset, role = Role.Button, onClick = onReset)
+                        .padding(horizontal = if (compact) 8.dp else 10.dp),
             ) {
                 Text(
                     text = resetText,
@@ -302,13 +301,14 @@ private fun AccessibleStepperIconButton(
 ) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .defaultMinSize(minWidth = targetSize, minHeight = targetSize)
-            .clip(CircleShape)
-            .background(containerColor)
-            .let { if (borderColor != Color.Transparent) it.border(1.dp, borderColor, CircleShape) else it }
-            .forHappyMergedButtonSemantics(contentDescription = contentDescription)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        modifier =
+            Modifier
+                .defaultMinSize(minWidth = targetSize, minHeight = targetSize)
+                .clip(CircleShape)
+                .background(containerColor)
+                .let { if (borderColor != Color.Transparent) it.border(1.dp, borderColor, CircleShape) else it }
+                .forHappyMergedButtonSemantics(contentDescription = contentDescription)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
     ) {
         Icon(
             imageVector = icon,
@@ -346,74 +346,74 @@ fun AccessibleVerticalScrubberTrack(
     val thumbHeightPx = with(LocalDensity.current) { thumbHeight.roundToPx() }
 
     Box(
-        modifier = modifier
-            .defaultMinSize(minWidth = ACCESSIBLE_MIN_TARGET_DP)
-            .onSizeChanged { trackHeightPx = maxOf(1, it.height) }
-            .focusable()
-            .onKeyEvent { keyEvent ->
-                if (keyEvent.type != KeyEventType.KeyDown) return@onKeyEvent false
-                when (keyEvent.key) {
-                    Key.DirectionUp -> {
-                        latestOnRatioChange(stepClampedFloat(latestProgress, -latestKeyboardStep, 0f, 1f))
+        modifier =
+            modifier
+                .defaultMinSize(minWidth = ACCESSIBLE_MIN_TARGET_DP)
+                .onSizeChanged { trackHeightPx = maxOf(1, it.height) }
+                .focusable()
+                .onKeyEvent { keyEvent ->
+                    if (keyEvent.type != KeyEventType.KeyDown) return@onKeyEvent false
+                    when (keyEvent.key) {
+                        Key.DirectionUp -> {
+                            latestOnRatioChange(stepClampedFloat(latestProgress, -latestKeyboardStep, 0f, 1f))
+                            true
+                        }
+                        Key.DirectionDown -> {
+                            latestOnRatioChange(stepClampedFloat(latestProgress, latestKeyboardStep, 0f, 1f))
+                            true
+                        }
+                        Key.PageUp -> {
+                            latestOnRatioChange(stepClampedFloat(latestProgress, -latestKeyboardStep * 2f, 0f, 1f))
+                            true
+                        }
+                        Key.PageDown -> {
+                            latestOnRatioChange(stepClampedFloat(latestProgress, latestKeyboardStep * 2f, 0f, 1f))
+                            true
+                        }
+                        Key.MoveHome -> {
+                            latestOnRatioChange(0f)
+                            true
+                        }
+                        Key.MoveEnd -> {
+                            latestOnRatioChange(1f)
+                            true
+                        }
+                        else -> false
+                    }
+                }.semantics {
+                    this.contentDescription = contentDescription
+                    if (!stateDescription.isNullOrBlank()) {
+                        this.stateDescription = stateDescription
+                    }
+                    this.progressBarRangeInfo =
+                        ProgressBarRangeInfo(
+                            current = coercedProgress,
+                            range = 0f..1f,
+                            steps = steps.coerceAtLeast(0),
+                        )
+                    this.setProgress { target ->
+                        latestOnRatioChange(target.coerceIn(0f, 1f))
                         true
                     }
-                    Key.DirectionDown -> {
-                        latestOnRatioChange(stepClampedFloat(latestProgress, latestKeyboardStep, 0f, 1f))
-                        true
+                }.pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        latestOnRatioChange(resolveTrackRatioFromPosition(offset.y, trackHeightPx.toFloat()))
                     }
-                    Key.PageUp -> {
-                        latestOnRatioChange(stepClampedFloat(latestProgress, -latestKeyboardStep * 2f, 0f, 1f))
-                        true
+                }.pointerInput(Unit) {
+                    detectVerticalDragGestures { change, _ ->
+                        change.consume()
+                        latestOnRatioChange(resolveTrackRatioFromPosition(change.position.y, trackHeightPx.toFloat()))
                     }
-                    Key.PageDown -> {
-                        latestOnRatioChange(stepClampedFloat(latestProgress, latestKeyboardStep * 2f, 0f, 1f))
-                        true
-                    }
-                    Key.MoveHome -> {
-                        latestOnRatioChange(0f)
-                        true
-                    }
-                    Key.MoveEnd -> {
-                        latestOnRatioChange(1f)
-                        true
-                    }
-                    else -> false
-                }
-            }
-            .semantics {
-                this.contentDescription = contentDescription
-                if (!stateDescription.isNullOrBlank()) {
-                    this.stateDescription = stateDescription
-                }
-                this.progressBarRangeInfo = ProgressBarRangeInfo(
-                    current = coercedProgress,
-                    range = 0f..1f,
-                    steps = steps.coerceAtLeast(0),
-                )
-                this.setProgress { target ->
-                    latestOnRatioChange(target.coerceIn(0f, 1f))
-                    true
-                }
-            }
-            .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    latestOnRatioChange(resolveTrackRatioFromPosition(offset.y, trackHeightPx.toFloat()))
-                }
-            }
-            .pointerInput(Unit) {
-                detectVerticalDragGestures { change, _ ->
-                    change.consume()
-                    latestOnRatioChange(resolveTrackRatioFromPosition(change.position.y, trackHeightPx.toFloat()))
-                }
-            },
+                },
         contentAlignment = Alignment.TopCenter,
     ) {
         Box(
-            modifier = Modifier
-                .width(trackWidth)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(999.dp))
-                .background(trackColor),
+            modifier =
+                Modifier
+                    .width(trackWidth)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(trackColor),
         )
         val travelPx = (trackHeightPx - thumbHeightPx).coerceAtLeast(0)
         val thumbY = (coercedProgress * travelPx).roundToInt()

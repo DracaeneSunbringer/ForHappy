@@ -23,9 +23,14 @@ object RustNetBridge {
     }
 
     external fun nativeStart(configJson: String): String
+
     external fun nativeStop()
+
     external fun nativeReselect()
+
     external fun nativeOnNetworkChanged(networkSig: String)
+
     external fun nativeOnAppResumed()
+
     external fun nativeGetStatusJson(): String
 }

@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class BadgeFormattingTest {
-
     @Test
     fun formatUnreadBadgeCountCapsAboveNinetyNine() {
         assertEquals("0", formatUnreadBadgeCount(-5))

@@ -18,7 +18,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -53,15 +52,37 @@ class PetCoexistenceCoordinator(
     )
 
     sealed class WorldActOutcome {
-        data class Applied(val snapshot: PetWorldSnapshot, val raw: JsonObject) : WorldActOutcome()
-        data class ConflictAdopted(val snapshot: PetWorldSnapshot, val reason: String) : WorldActOutcome()
-        data class Failed(val code: Int, val message: String, val reconcilable: Boolean) : WorldActOutcome()
+        data class Applied(
+            val snapshot: PetWorldSnapshot,
+            val raw: JsonObject,
+        ) : WorldActOutcome()
+
+        data class ConflictAdopted(
+            val snapshot: PetWorldSnapshot,
+            val reason: String,
+        ) : WorldActOutcome()
+
+        data class Failed(
+            val code: Int,
+            val message: String,
+            val reconcilable: Boolean,
+        ) : WorldActOutcome()
     }
 
     sealed class SimpleWriteOutcome {
-        data class Success(val body: JsonObject) : SimpleWriteOutcome()
-        data class UnconfirmedReconciled(val message: String, val refreshed: JsonObject?) : SimpleWriteOutcome()
-        data class Failed(val code: Int, val message: String) : SimpleWriteOutcome()
+        data class Success(
+            val body: JsonObject,
+        ) : SimpleWriteOutcome()
+
+        data class UnconfirmedReconciled(
+            val message: String,
+            val refreshed: JsonObject?,
+        ) : SimpleWriteOutcome()
+
+        data class Failed(
+            val code: Int,
+            val message: String,
+        ) : SimpleWriteOutcome()
     }
 
     data class UiCoexistenceState(
@@ -111,26 +132,28 @@ class PetCoexistenceCoordinator(
         expectedRev: Long? = _uiState.value.world?.rev,
     ): WorldActOutcome {
         val opId = uuidProvider()
-        val payload = buildJsonObject {
-            expectedRev?.let { put("rev", JsonPrimitive(it)) }
-            expectedRev?.let { put("expectedRev", JsonPrimitive(it)) }
-            put("operation", JsonPrimitive(opId))
-            put("actions", JsonArray(actions))
-        }
+        val payload =
+            buildJsonObject {
+                expectedRev?.let { put("rev", JsonPrimitive(it)) }
+                expectedRev?.let { put("expectedRev", JsonPrimitive(it)) }
+                put("operation", JsonPrimitive(opId))
+                put("actions", JsonArray(actions))
+            }
 
         // Idempotent write: reuse exact same `operation` across max 1 transient network/5xx retry
         var attempt = 0
         while (true) {
-            val res = try {
-                acquireWorldSlot { transport("POST", "/api/pet/world/act", payload) }
-            } catch (ioe: IOException) {
-                if (attempt == 0) {
-                    attempt++
-                    sleeper(450L)
-                    continue
+            val res =
+                try {
+                    acquireWorldSlot { transport("POST", "/api/pet/world/act", payload) }
+                } catch (ioe: IOException) {
+                    if (attempt == 0) {
+                        attempt++
+                        sleeper(450L)
+                        continue
+                    }
+                    return WorldActOutcome.Failed(-1, "网络超时，已保留幂等凭证待刷新对账", reconcilable = true)
                 }
-                return WorldActOutcome.Failed(-1, "网络超时，已保留幂等凭证待刷新对账", reconcilable = true)
-            }
 
             val obj = parseObj(res.body) ?: JsonObject(emptyMap())
             applyServerClockAndIslandClock(obj)
@@ -178,16 +201,20 @@ class PetCoexistenceCoordinator(
      * Non-idempotent world interactions (`/world/visit/:id` or `/world/help/:id`):
      * MUST respect >=2200ms world bucket and MUST NEVER auto-retry on timeout/5xx.
      */
-    suspend fun nonIdempotentWorldPost(path: String, body: JsonObject = JsonObject(emptyMap())): SimpleWriteOutcome {
-        val res = try {
-            acquireWorldSlot { transport("POST", path, body) }
-        } catch (ioe: IOException) {
-            fetchWorld()
-            return SimpleWriteOutcome.UnconfirmedReconciled(
-                "网络超时（非幂等接口禁止自动重试，已重拉最新小岛状态对账）",
-                _uiState.value.world?.state,
-            )
-        }
+    suspend fun nonIdempotentWorldPost(
+        path: String,
+        body: JsonObject = JsonObject(emptyMap()),
+    ): SimpleWriteOutcome {
+        val res =
+            try {
+                acquireWorldSlot { transport("POST", path, body) }
+            } catch (ioe: IOException) {
+                fetchWorld()
+                return SimpleWriteOutcome.UnconfirmedReconciled(
+                    "网络超时（非幂等接口禁止自动重试，已重拉最新小岛状态对账）",
+                    _uiState.value.world?.state,
+                )
+            }
         val obj = parseObj(res.body) ?: JsonObject(emptyMap())
         applyServerClockAndIslandClock(obj)
         if (res.code == 429) {
@@ -219,26 +246,28 @@ class PetCoexistenceCoordinator(
         method: String = "POST",
     ): SimpleWriteOutcome {
         val opId = uuidProvider()
-        val withOp = buildJsonObject {
-            for ((k, v) in body) {
-                put(k, v)
+        val withOp =
+            buildJsonObject {
+                for ((k, v) in body) {
+                    put(k, v)
+                }
+                if (!body.containsKey("operation")) {
+                    put("operation", JsonPrimitive(opId))
+                }
             }
-            if (!body.containsKey("operation")) {
-                put("operation", JsonPrimitive(opId))
-            }
-        }
         var attempt = 0
         while (true) {
-            val res = try {
-                acquireBattleSlot { transport(method, path, withOp) }
-            } catch (ioe: IOException) {
-                if (attempt == 0) {
-                    attempt++
-                    sleeper(400L)
-                    continue
+            val res =
+                try {
+                    acquireBattleSlot { transport(method, path, withOp) }
+                } catch (ioe: IOException) {
+                    if (attempt == 0) {
+                        attempt++
+                        sleeper(400L)
+                        continue
+                    }
+                    return SimpleWriteOutcome.Failed(-1, "网络超时，请刷新状态核对")
                 }
-                return SimpleWriteOutcome.Failed(-1, "网络超时，请刷新状态核对")
-            }
             val obj = parseObj(res.body) ?: JsonObject(emptyMap())
             applyServerClockAndIslandClock(obj)
             when (res.code) {
@@ -261,25 +290,27 @@ class PetCoexistenceCoordinator(
         }
     }
 
-    private suspend fun <T> acquireWorldSlot(block: suspend () -> T): T = worldBucketMutex.withLock {
-        val now = nowElapsedMs()
-        val readyAt = max(lastWorldReqAtMs + WORLD_BUCKET_GAP_MS, worldCooldownUntilMs)
-        if (readyAt > now) {
-            sleeper(readyAt - now)
+    private suspend fun <T> acquireWorldSlot(block: suspend () -> T): T =
+        worldBucketMutex.withLock {
+            val now = nowElapsedMs()
+            val readyAt = max(lastWorldReqAtMs + WORLD_BUCKET_GAP_MS, worldCooldownUntilMs)
+            if (readyAt > now) {
+                sleeper(readyAt - now)
+            }
+            lastWorldReqAtMs = nowElapsedMs()
+            block()
         }
-        lastWorldReqAtMs = nowElapsedMs()
-        block()
-    }
 
-    private suspend fun <T> acquireBattleSlot(block: suspend () -> T): T = battleBucketMutex.withLock {
-        val now = nowElapsedMs()
-        val readyAt = max(lastBattleReqAtMs + BATTLE_BUCKET_GAP_MS, battleCooldownUntilMs)
-        if (readyAt > now) {
-            sleeper(readyAt - now)
+    private suspend fun <T> acquireBattleSlot(block: suspend () -> T): T =
+        battleBucketMutex.withLock {
+            val now = nowElapsedMs()
+            val readyAt = max(lastBattleReqAtMs + BATTLE_BUCKET_GAP_MS, battleCooldownUntilMs)
+            if (readyAt > now) {
+                sleeper(readyAt - now)
+            }
+            lastBattleReqAtMs = nowElapsedMs()
+            block()
         }
-        lastBattleReqAtMs = nowElapsedMs()
-        block()
-    }
 
     private fun applyWorldCooldown(ms: Long) {
         worldCooldownUntilMs = max(worldCooldownUntilMs, nowElapsedMs() + ms)
@@ -289,10 +320,12 @@ class PetCoexistenceCoordinator(
         battleCooldownUntilMs = max(battleCooldownUntilMs, nowElapsedMs() + ms)
     }
 
-    private fun parseObj(raw: String): JsonObject? =
-        runCatching { ForHappyJson.parseToJsonElement(raw).jsonObject }.getOrNull()
+    private fun parseObj(raw: String): JsonObject? = runCatching { ForHappyJson.parseToJsonElement(raw).jsonObject }.getOrNull()
 
-    private fun parseRetryAfterSec(res: RawHttpResult, obj: JsonObject): Long {
+    private fun parseRetryAfterSec(
+        res: RawHttpResult,
+        obj: JsonObject,
+    ): Long {
         val fromHeader = res.retryAfterSec
         if (fromHeader != null && fromHeader > 0L) return fromHeader
         val retryElem = obj["retry"] ?: obj["retryAfter"] ?: obj["retry_after"]
@@ -313,15 +346,18 @@ class PetCoexistenceCoordinator(
     private fun extractWorldSnapshot(obj: JsonObject): PetWorldSnapshot {
         applyServerClockAndIslandClock(obj)
         val stateObj = runCatching { obj["state"]?.jsonObject }.getOrNull()
-        val rev = runCatching { obj["rev"]?.jsonPrimitive?.longOrNull }.getOrNull()
-            ?: runCatching { obj["expectedRev"]?.jsonPrimitive?.longOrNull }.getOrNull()
-            ?: _uiState.value.world?.rev
-            ?: 0L
-        val coins = runCatching { obj["coins"]?.jsonPrimitive?.longOrNull }.getOrNull()
-            ?: _uiState.value.world?.coins
-            ?: 0L
-        val clockStart = runCatching { obj["clockStart"]?.jsonPrimitive?.longOrNull }.getOrNull()
-            ?: IsleClockRules.b12ClockStart()
+        val rev =
+            runCatching { obj["rev"]?.jsonPrimitive?.longOrNull }.getOrNull()
+                ?: runCatching { obj["expectedRev"]?.jsonPrimitive?.longOrNull }.getOrNull()
+                ?: _uiState.value.world?.rev
+                ?: 0L
+        val coins =
+            runCatching { obj["coins"]?.jsonPrimitive?.longOrNull }.getOrNull()
+                ?: _uiState.value.world?.coins
+                ?: 0L
+        val clockStart =
+            runCatching { obj["clockStart"]?.jsonPrimitive?.longOrNull }.getOrNull()
+                ?: IsleClockRules.b12ClockStart()
         val now = runCatching { obj["now"]?.jsonPrimitive?.doubleOrNull }.getOrNull()
         return PetWorldSnapshot(
             ok = runCatching { obj["ok"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() }.getOrNull() ?: true,
@@ -335,18 +371,22 @@ class PetCoexistenceCoordinator(
         )
     }
 
-    private fun adoptWorldSnapshot(snapshot: PetWorldSnapshot, conflictNote: String?) {
+    private fun adoptWorldSnapshot(
+        snapshot: PetWorldSnapshot,
+        conflictNote: String?,
+    ) {
         val prev = _uiState.value
         val state = snapshot.state ?: prev.world?.state
         val merged = snapshot.copy(state = state)
         val arcadeCur = detectArcadeStandby(state)
-        _uiState.value = prev.copy(
-            world = merged,
-            arcadeStandbyActive = arcadeCur != null,
-            arcadeStandbySummary = arcadeCur,
-            lastConflictNote = conflictNote,
-            clockConfigured = IsleClockRules.b12ClockStart() > 0L,
-        )
+        _uiState.value =
+            prev.copy(
+                world = merged,
+                arcadeStandbyActive = arcadeCur != null,
+                arcadeStandbySummary = arcadeCur,
+                lastConflictNote = conflictNote,
+                clockConfigured = IsleClockRules.b12ClockStart() > 0L,
+            )
     }
 
     fun detectArcadeStandby(state: JsonObject?): String? {
@@ -354,11 +394,12 @@ class PetCoexistenceCoordinator(
         val arc = runCatching { state["arc"]?.jsonObject }.getOrNull() ?: return null
         val cur: JsonElement = arc["cur"] ?: return null
         if (cur is JsonNull) return null
-        val type = runCatching {
-            cur.jsonObject["g"]?.jsonPrimitive?.content
-                ?: cur.jsonObject["type"]?.jsonPrimitive?.content
-                ?: "街机对局"
-        }.getOrDefault("街机对局")
+        val type =
+            runCatching {
+                cur.jsonObject["g"]?.jsonPrimitive?.content
+                    ?: cur.jsonObject["type"]?.jsonPrimitive?.content
+                    ?: "街机对局"
+            }.getOrDefault("街机对局")
         return "检测到未结算街机对局（$type）：远端 live-daemon 已触发 arcade-standby 礼让暂停农场自动写入，请先完成/结算对局。"
     }
 }

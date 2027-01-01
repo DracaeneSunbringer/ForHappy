@@ -4,9 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
@@ -44,7 +43,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,10 +55,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
@@ -77,7 +73,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -94,7 +89,6 @@ import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
 import com.jinhuan.forhappy.ui.theme.LocalPrivacyStealthConfig
 import com.jinhuan.forhappy.ui.theme.TABULAR_FONT_FEATURE
 import kotlinx.coroutines.delay
-import kotlin.math.roundToInt
 
 /**
  * Circular avatar: uses user's real avatar URL when present, falling back to `app.js` hueOf
@@ -113,28 +107,39 @@ fun ForHappyAvatar(
     val stealth = LocalPrivacyStealthConfig.current
     val hideAvatarForFeishu = stealth.disguiseMode == AppDisguiseMode.FEISHU && stealth.feishuMemberAliasEnabled
     val display = username.ifBlank { "?" }
-    val initial = remember(display) { display.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?" }
-    val bgTint = remember(display, palette.isDark) {
-        val hue = display.fold(7) { acc, ch -> (acc * 31 + ch.code) % 360 }.toFloat()
-        Color.hsv(hue, if (palette.isDark) 0.45f else 0.35f, if (palette.isDark) 0.42f else 0.90f)
-    }
+    val initial =
+        remember(display) {
+            display
+                .trim()
+                .firstOrNull()
+                ?.uppercaseChar()
+                ?.toString() ?: "?"
+        }
+    val bgTint =
+        remember(display, palette.isDark) {
+            val hue = display.fold(7) { acc, ch -> (acc * 31 + ch.code) % 360 }.toFloat()
+            Color.hsv(hue, if (palette.isDark) 0.45f else 0.35f, if (palette.isDark) 0.42f else 0.90f)
+        }
     var imageLoaded by remember(avatarUrl, hideAvatarForFeishu) { mutableStateOf(false) }
     var loadFailed by remember(avatarUrl, hideAvatarForFeishu) { mutableStateOf(false) }
     val avatarSpec = remember(avatarUrl) { MediaUrlRewriter.parseAvatarViewSpec(avatarUrl) }
-    val effectiveUrl = remember(avatarUrl, avatarSpec) {
-        avatarSpec?.cleanUrl ?: MediaUrlRewriter.rewriteWithExtProxy(avatarUrl)
-    }
-    val isCssFrame = remember(frameImageUrl) {
-        frameImageUrl?.startsWith("community-css:") == true ||
-            frameImageUrl?.startsWith("community-css-dark:") == true
-    }
-    val effectiveFrameUrl = remember(frameImageUrl, hideAvatarForFeishu, isCssFrame) {
-        when {
-            hideAvatarForFeishu || frameImageUrl.isNullOrBlank() -> null
-            isCssFrame -> frameImageUrl
-            else -> MediaUrlRewriter.rewriteMediaUrl(frameImageUrl)
+    val effectiveUrl =
+        remember(avatarUrl, avatarSpec) {
+            avatarSpec?.cleanUrl ?: MediaUrlRewriter.rewriteWithExtProxy(avatarUrl)
         }
-    }
+    val isCssFrame =
+        remember(frameImageUrl) {
+            frameImageUrl?.startsWith("community-css:") == true ||
+                frameImageUrl?.startsWith("community-css-dark:") == true
+        }
+    val effectiveFrameUrl =
+        remember(frameImageUrl, hideAvatarForFeishu, isCssFrame) {
+            when {
+                hideAvatarForFeishu || frameImageUrl.isNullOrBlank() -> null
+                isCssFrame -> frameImageUrl
+                else -> MediaUrlRewriter.rewriteMediaUrl(frameImageUrl)
+            }
+        }
 
     Box(
         contentAlignment = Alignment.Center,
@@ -142,15 +147,16 @@ fun ForHappyAvatar(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .background(bgTint)
-                .border(
-                    width = if (palette.isModernUi) 0.5.dp else 1.dp,
-                    color = if (palette.isModernUi) palette.glassBorder else palette.line,
-                    shape = CircleShape,
-                ),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .background(bgTint)
+                    .border(
+                        width = if (palette.isModernUi) 0.5.dp else 1.dp,
+                        color = if (palette.isModernUi) palette.glassBorder else palette.line,
+                        shape = CircleShape,
+                    ),
         ) {
             if (!imageLoaded || hideAvatarForFeishu) {
                 Text(
@@ -161,21 +167,21 @@ fun ForHappyAvatar(
                 )
             }
             if (!hideAvatarForFeishu && effectiveUrl.isNotBlank() && !loadFailed) {
-                val imageModifier = if (avatarSpec != null) {
-                    Modifier
-                        .requiredSize(
-                            width = size * (avatarSpec.width * avatarSpec.scale),
-                            height = size * (avatarSpec.height * avatarSpec.scale),
-                        )
-                        .graphicsLayer {
-                            val boxPx = size.toPx()
-                            translationX = avatarSpec.tx * boxPx
-                            translationY = avatarSpec.ty * boxPx
-                            rotationZ = avatarSpec.rotationDeg.toFloat()
-                        }
-                } else {
-                    Modifier.fillMaxSize()
-                }
+                val imageModifier =
+                    if (avatarSpec != null) {
+                        Modifier
+                            .requiredSize(
+                                width = size * (avatarSpec.width * avatarSpec.scale),
+                                height = size * (avatarSpec.height * avatarSpec.scale),
+                            ).graphicsLayer {
+                                val boxPx = size.toPx()
+                                translationX = avatarSpec.tx * boxPx
+                                translationY = avatarSpec.ty * boxPx
+                                rotationZ = avatarSpec.rotationDeg.toFloat()
+                            }
+                    } else {
+                        Modifier.fillMaxSize()
+                    }
                 AsyncImage(
                     model = effectiveUrl,
                     imageLoader = imageLoader,
@@ -215,14 +221,17 @@ fun ForHappyAvatar(
     }
 }
 
-fun formatUnreadBadgeCount(count: Int): String =
-    if (count > 99) "99+" else count.coerceAtLeast(0).toString()
+fun formatUnreadBadgeCount(count: Int): String = if (count > 99) "99+" else count.coerceAtLeast(0).toString()
 
-fun formatMentionOrCountBadge(count: Int, isMention: Boolean): String = when {
-    isMention && count > 0 -> "@${formatUnreadBadgeCount(count)}"
-    isMention -> "@我"
-    else -> formatUnreadBadgeCount(count)
-}
+fun formatMentionOrCountBadge(
+    count: Int,
+    isMention: Boolean,
+): String =
+    when {
+        isMention && count > 0 -> "@${formatUnreadBadgeCount(count)}"
+        isMention -> "@我"
+        else -> formatUnreadBadgeCount(count)
+    }
 
 /**
  * Unclipped, vertically-centered pill/circle numeric or status badge.
@@ -244,20 +253,22 @@ fun ForHappyCountBadge(
     val palette = LocalForHappyPalette.current
     val bg = containerColor ?: palette.badge
     val shape = RoundedCornerShape(999.dp)
-    val outerModifier = if (borderWidth > 0.dp && borderColor != Color.Transparent) {
-        modifier
-            .background(borderColor, shape)
-            .padding(borderWidth)
-    } else {
-        modifier
-    }
+    val outerModifier =
+        if (borderWidth > 0.dp && borderColor != Color.Transparent) {
+            modifier
+                .background(borderColor, shape)
+                .padding(borderWidth)
+        } else {
+            modifier
+        }
     Box(
         contentAlignment = Alignment.Center,
-        modifier = outerModifier
-            .defaultMinSize(minWidth = minSize, minHeight = minSize)
-            .clip(shape)
-            .background(bg)
-            .padding(horizontal = horizontalPadding),
+        modifier =
+            outerModifier
+                .defaultMinSize(minWidth = minSize, minHeight = minSize)
+                .clip(shape)
+                .background(bg)
+                .padding(horizontal = horizontalPadding),
     ) {
         Text(
             text = text,
@@ -267,14 +278,16 @@ fun ForHappyCountBadge(
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             softWrap = false,
-            style = TextStyle(
-                fontFeatureSettings = TABULAR_FONT_FEATURE,
-                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                lineHeightStyle = LineHeightStyle(
-                    alignment = LineHeightStyle.Alignment.Center,
-                    trim = LineHeightStyle.Trim.None,
+            style =
+                TextStyle(
+                    fontFeatureSettings = TABULAR_FONT_FEATURE,
+                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                    lineHeightStyle =
+                        LineHeightStyle(
+                            alignment = LineHeightStyle.Alignment.Center,
+                            trim = LineHeightStyle.Trim.None,
+                        ),
                 ),
-            ),
         )
     }
 }
@@ -301,19 +314,20 @@ fun ForHappyBellIconButton(
     val resolvedTint = iconTint ?: if (unreadCount > 0) palette.text else palette.muted
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(resolvedButtonSize)
-            .forHappyMergedButtonSemantics(
-                contentDescription = contentDescription,
-                stateDescription = formatBellUnreadStateDescription(unreadCount),
-            )
-            .clickable(role = Role.Button, onClick = onClick),
+        modifier =
+            modifier
+                .size(resolvedButtonSize)
+                .forHappyMergedButtonSemantics(
+                    contentDescription = contentDescription,
+                    stateDescription = formatBellUnreadStateDescription(unreadCount),
+                ).clickable(role = Role.Button, onClick = onClick),
     ) {
         Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clip(CircleShape)
-                .let { if (isModern) it.background(palette.surface2.copy(alpha = 0.78f)) else it },
+            modifier =
+                Modifier
+                    .matchParentSize()
+                    .clip(CircleShape)
+                    .let { if (isModern) it.background(palette.surface2.copy(alpha = 0.78f)) else it },
         )
         Box(contentAlignment = Alignment.TopEnd) {
             Icon(
@@ -462,52 +476,56 @@ fun ReactionChip(
 ) {
     val palette = LocalForHappyPalette.current
     val (chipDesc, chipState) = formatReactionChipAccessibility(emojiKey, count, mine)
-    val touchTargetModifier = if (compact) {
-        Modifier.defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)
-    } else {
-        Modifier
-            .minimumInteractiveComponentSize()
-            .defaultMinSize(minWidth = 28.dp, minHeight = 28.dp)
-    }
+    val touchTargetModifier =
+        if (compact) {
+            Modifier.defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)
+        } else {
+            Modifier
+                .minimumInteractiveComponentSize()
+                .defaultMinSize(minWidth = 28.dp, minHeight = 28.dp)
+        }
     Surface(
-        color = when {
-            palette.isModernUi && mine -> palette.primaryContainer
-            mine -> palette.primary.copy(alpha = 0.18f)
-            else -> palette.surface2
-        },
+        color =
+            when {
+                palette.isModernUi && mine -> palette.primaryContainer
+                mine -> palette.primary.copy(alpha = 0.18f)
+                else -> palette.surface2
+            },
         shape = RoundedCornerShape(999.dp),
-        modifier = modifier
-            .then(touchTargetModifier)
-            .then(
-                when {
-                    palette.isModernUi && mine -> Modifier.border(
-                        width = 1.dp,
-                        color = palette.primary.copy(alpha = 0.35f),
-                        shape = RoundedCornerShape(999.dp),
-                    )
-                    palette.isModernUi -> Modifier
-                    else -> Modifier.border(
-                        width = 1.dp,
-                        color = if (mine) palette.primary.copy(alpha = 0.50f) else palette.line.copy(alpha = 0.65f),
-                        shape = RoundedCornerShape(999.dp),
-                    )
-                },
-            )
-            .forHappyToggleChipSemantics(
-                contentDescription = chipDesc,
-                stateDescription = chipState,
-            )
-            .toggleable(
-                value = mine,
-                role = Role.Checkbox,
-                onValueChange = { onClick() },
-            ),
+        modifier =
+            modifier
+                .then(touchTargetModifier)
+                .then(
+                    when {
+                        palette.isModernUi && mine ->
+                            Modifier.border(
+                                width = 1.dp,
+                                color = palette.primary.copy(alpha = 0.35f),
+                                shape = RoundedCornerShape(999.dp),
+                            )
+                        palette.isModernUi -> Modifier
+                        else ->
+                            Modifier.border(
+                                width = 1.dp,
+                                color = if (mine) palette.primary.copy(alpha = 0.50f) else palette.line.copy(alpha = 0.65f),
+                                shape = RoundedCornerShape(999.dp),
+                            )
+                    },
+                ).forHappyToggleChipSemantics(
+                    contentDescription = chipDesc,
+                    stateDescription = chipState,
+                ).toggleable(
+                    value = mine,
+                    role = Role.Checkbox,
+                    onValueChange = { onClick() },
+                ),
     ) {
         Row(
-            modifier = Modifier.padding(
-                horizontal = if (compact) 7.dp else 9.dp,
-                vertical = if (compact) 2.5.dp else 4.dp,
-            ),
+            modifier =
+                Modifier.padding(
+                    horizontal = if (compact) 7.dp else 9.dp,
+                    vertical = if (compact) 2.5.dp else 4.dp,
+                ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
@@ -529,39 +547,44 @@ fun ReactionChip(
     }
 }
 
-fun boostPresetAccent(text: String, isDark: Boolean): Color? {
+fun boostPresetAccent(
+    text: String,
+    isDark: Boolean,
+): Color? {
     val idx = BOOST_PRESETS.indexOf(text)
     if (idx < 0) return null
-    val lightPalette = listOf(
-        Color(0xFF1B7F4B), // 善
-        Color(0xFF2B6CB0), // 甚好
-        Color(0xFFD97706), // 欢欢
-        Color(0xFFDB2777), // 妈妈
-        Color(0xFF7C3AED), // 666
-        Color(0xFFDC2626), // 太地狱了
-        Color(0xFFB45309), // 神！
-        Color(0xFF0F766E), // 挂！
-        Color(0xFF2563EB), // 我去~
-        Color(0xFF9333EA), // 大大大
-        Color(0xFFE11D48), // 电！！
-        Color(0xFF4F46E5), // 不讲不讲
-        Color(0xFFC2410C), // 魔了
-    )
-    val darkPalette = listOf(
-        Color(0xFF6EE7B7),
-        Color(0xFF93C5FD),
-        Color(0xFFFCD34D),
-        Color(0xFFF9A8D4),
-        Color(0xFFC4B5FD),
-        Color(0xFFFCA5A5),
-        Color(0xFFFDE68A),
-        Color(0xFF5EEAD4),
-        Color(0xFF93C5FD),
-        Color(0xFFD8B4FE),
-        Color(0xFFFDA4AF),
-        Color(0xFFA5B4FC),
-        Color(0xFFFDBA74),
-    )
+    val lightPalette =
+        listOf(
+            Color(0xFF1B7F4B), // 善
+            Color(0xFF2B6CB0), // 甚好
+            Color(0xFFD97706), // 欢欢
+            Color(0xFFDB2777), // 妈妈
+            Color(0xFF7C3AED), // 666
+            Color(0xFFDC2626), // 太地狱了
+            Color(0xFFB45309), // 神！
+            Color(0xFF0F766E), // 挂！
+            Color(0xFF2563EB), // 我去~
+            Color(0xFF9333EA), // 大大大
+            Color(0xFFE11D48), // 电！！
+            Color(0xFF4F46E5), // 不讲不讲
+            Color(0xFFC2410C), // 魔了
+        )
+    val darkPalette =
+        listOf(
+            Color(0xFF6EE7B7),
+            Color(0xFF93C5FD),
+            Color(0xFFFCD34D),
+            Color(0xFFF9A8D4),
+            Color(0xFFC4B5FD),
+            Color(0xFFFCA5A5),
+            Color(0xFFFDE68A),
+            Color(0xFF5EEAD4),
+            Color(0xFF93C5FD),
+            Color(0xFFD8B4FE),
+            Color(0xFFFDA4AF),
+            Color(0xFFA5B4FC),
+            Color(0xFFFDBA74),
+        )
     val list = if (isDark) darkPalette else lightPalette
     return list[idx % list.size]
 }
@@ -581,15 +604,16 @@ fun BoostPillText(
 ) {
     val palette = LocalForHappyPalette.current
     val disguised = LocalPrivacyStealthConfig.current.disguiseMode != AppDisguiseMode.NONE
-    val presetAccent = remember(text, palette.isDark, disguised, frameFillColor) {
-        val accent = boostPresetAccent(text, palette.isDark)
-        when {
-            accent == null -> null
-            disguised -> palette.primary
-            frameFillColor != null -> ChatBubbleCosmetics.ensureReadableForeground(accent, frameFillColor, minContrast = 4.0f)
-            else -> accent
+    val presetAccent =
+        remember(text, palette.isDark, disguised, frameFillColor) {
+            val accent = boostPresetAccent(text, palette.isDark)
+            when {
+                accent == null -> null
+                disguised -> palette.primary
+                frameFillColor != null -> ChatBubbleCosmetics.ensureReadableForeground(accent, frameFillColor, minContrast = 4.0f)
+                else -> accent
+            }
         }
-    }
     if (presetAccent != null) {
         Text(
             text = text,
@@ -604,9 +628,10 @@ fun BoostPillText(
     }
 
     val tokens = remember(text) { ChatRichTextParser.tokenizeInline(text) }
-    val hasRichMedia = remember(tokens, disguised) {
-        !disguised && tokens.any { it is ChatRichTextParser.Token.Sticker || it is ChatRichTextParser.Token.Twemoji }
-    }
+    val hasRichMedia =
+        remember(tokens, disguised) {
+            !disguised && tokens.any { it is ChatRichTextParser.Token.Sticker || it is ChatRichTextParser.Token.Twemoji }
+        }
     if (!hasRichMedia && !tokens.any { it is ChatRichTextParser.Token.Sticker || it is ChatRichTextParser.Token.Twemoji }) {
         Text(
             text = text,
@@ -622,65 +647,67 @@ fun BoostPillText(
     val iconDp = if (fontSize.value <= 11f) 15.dp else 18.dp
     val iconSp = if (fontSize.value <= 11f) 16.sp else 19.sp
     var failedInlineKeys by remember(tokens) { mutableStateOf(emptySet<String>()) }
-    val inlineContent = remember(tokens, failedInlineKeys, iconDp, iconSp, palette.muted, disguised) {
-        if (disguised) {
-            emptyMap()
-        } else {
-            buildInlineMediaMap(
-                tokens = tokens,
-                keyPrefix = "bst",
-                failedKeys = failedInlineKeys,
-                stickerDp = iconDp,
-                stickerSp = iconSp,
-                twemojiDp = iconDp,
-                twemojiSp = iconSp,
-                imageLoader = imageLoader,
-                onPermanentError = { key -> failedInlineKeys = failedInlineKeys + key },
-            )
+    val inlineContent =
+        remember(tokens, failedInlineKeys, iconDp, iconSp, palette.muted, disguised) {
+            if (disguised) {
+                emptyMap()
+            } else {
+                buildInlineMediaMap(
+                    tokens = tokens,
+                    keyPrefix = "bst",
+                    failedKeys = failedInlineKeys,
+                    stickerDp = iconDp,
+                    stickerSp = iconSp,
+                    twemojiDp = iconDp,
+                    twemojiSp = iconSp,
+                    imageLoader = imageLoader,
+                    onPermanentError = { key -> failedInlineKeys = failedInlineKeys + key },
+                )
+            }
         }
-    }
-    val annotated = remember(tokens, failedInlineKeys, textColor, palette, disguised) {
-        buildAnnotatedString {
-            tokens.forEachIndexed { idx, tk ->
-                when (tk) {
-                    is ChatRichTextParser.Token.Sticker -> {
-                        if (disguised) {
-                            append(DisguiseSanitizer.mapStickerToSafeEmoji("[${tk.pack}:${tk.name}]"))
-                        } else {
-                            val key = "bst_stk_$idx"
-                            if (key in failedInlineKeys) {
-                                withStyle(SpanStyle(color = palette.muted)) { append("[${tk.pack}:${tk.name}]") }
+    val annotated =
+        remember(tokens, failedInlineKeys, textColor, palette, disguised) {
+            buildAnnotatedString {
+                tokens.forEachIndexed { idx, tk ->
+                    when (tk) {
+                        is ChatRichTextParser.Token.Sticker -> {
+                            if (disguised) {
+                                append(DisguiseSanitizer.mapStickerToSafeEmoji("[${tk.pack}:${tk.name}]"))
                             } else {
-                                appendInlineContent(key, "[${tk.pack}:${tk.name}]")
+                                val key = "bst_stk_$idx"
+                                if (key in failedInlineKeys) {
+                                    withStyle(SpanStyle(color = palette.muted)) { append("[${tk.pack}:${tk.name}]") }
+                                } else {
+                                    appendInlineContent(key, "[${tk.pack}:${tk.name}]")
+                                }
                             }
                         }
-                    }
-                    is ChatRichTextParser.Token.Twemoji -> {
-                        if (disguised) {
-                            append(DisguiseSanitizer.mapStickerToSafeEmoji(":${tk.code}:"))
-                        } else {
-                            val key = "bst_twe_$idx"
-                            if (key in failedInlineKeys) {
-                                withStyle(SpanStyle(color = palette.muted)) { append(":${tk.code}:") }
+                        is ChatRichTextParser.Token.Twemoji -> {
+                            if (disguised) {
+                                append(DisguiseSanitizer.mapStickerToSafeEmoji(":${tk.code}:"))
                             } else {
-                                appendInlineContent(key, ":${tk.code}:")
+                                val key = "bst_twe_$idx"
+                                if (key in failedInlineKeys) {
+                                    withStyle(SpanStyle(color = palette.muted)) { append(":${tk.code}:") }
+                                } else {
+                                    appendInlineContent(key, ":${tk.code}:")
+                                }
                             }
                         }
+                        is ChatRichTextParser.Token.Bold -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(tk.text) }
+                        is ChatRichTextParser.Token.PlainText -> append(tk.text)
+                        is ChatRichTextParser.Token.PostRef -> append(tk.label)
+                        is ChatRichTextParser.Token.Hashtag -> append("#${tk.tag}")
+                        is ChatRichTextParser.Token.Mention -> append("@${tk.username}")
+                        is ChatRichTextParser.Token.InlineCode -> append(tk.code)
+                        is ChatRichTextParser.Token.Strike -> append(tk.text)
+                        is ChatRichTextParser.Token.Spoiler -> append(tk.text)
+                        is ChatRichTextParser.Token.MarkdownLink -> append(tk.label)
+                        is ChatRichTextParser.Token.WebLink -> append(tk.url)
                     }
-                    is ChatRichTextParser.Token.Bold -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(tk.text) }
-                    is ChatRichTextParser.Token.PlainText -> append(tk.text)
-                    is ChatRichTextParser.Token.PostRef -> append(tk.label)
-                    is ChatRichTextParser.Token.Hashtag -> append("#${tk.tag}")
-                    is ChatRichTextParser.Token.Mention -> append("@${tk.username}")
-                    is ChatRichTextParser.Token.InlineCode -> append(tk.code)
-                    is ChatRichTextParser.Token.Strike -> append(tk.text)
-                    is ChatRichTextParser.Token.Spoiler -> append(tk.text)
-                    is ChatRichTextParser.Token.MarkdownLink -> append(tk.label)
-                    is ChatRichTextParser.Token.WebLink -> append(tk.url)
                 }
             }
         }
-    }
     Text(
         text = annotated,
         inlineContent = inlineContent,
@@ -707,7 +734,8 @@ private fun estimateInlineTokensLines(tokens: List<ChatRichTextParser.Token>): I
             is ChatRichTextParser.Token.MarkdownLink -> sb.append(t.label)
             is ChatRichTextParser.Token.WebLink -> sb.append(t.url)
             is ChatRichTextParser.Token.Sticker,
-            is ChatRichTextParser.Token.Twemoji -> sb.append("□□")
+            is ChatRichTextParser.Token.Twemoji,
+            -> sb.append("□□")
         }
     }
     val text = sb.toString()
@@ -724,9 +752,12 @@ fun estimateChatBodyVisualLines(parsed: ChatRichTextParser.ParsedBody): Int {
         when (block) {
             is ChatRichTextParser.Block.Paragraph -> estimateInlineTokensLines(block.tokens).coerceAtLeast(1)
             is ChatRichTextParser.Block.BlockQuote -> estimateInlineTokensLines(block.tokens).coerceAtLeast(1) + 1
-            is ChatRichTextParser.Block.CodeBlock -> block.code.lines().sumOf { line ->
-                if (line.isEmpty()) 1 else ((line.length - 1) / 28) + 1
-            }.coerceAtLeast(1) + 1
+            is ChatRichTextParser.Block.CodeBlock ->
+                block.code
+                    .lines()
+                    .sumOf { line ->
+                        if (line.isEmpty()) 1 else ((line.length - 1) / 28) + 1
+                    }.coerceAtLeast(1) + 1
             is ChatRichTextParser.Block.QuoteBlock -> 2 + estimateInlineTokensLines(block.bodyTokens).coerceAtMost(3)
             is ChatRichTextParser.Block.DetailsBlock -> 2
         }
@@ -787,15 +818,17 @@ fun RichChatBodyView(
     val parsed = remember(rawBody) { ChatRichTextParser.parse(rawBody) }
 
     val onlyInlineImage = parsed.bodyImgOnly && showInlineImages && parsed.inlineImageUrls.isNotEmpty()
-    val onlyParagraphIdx = remember(parsed.blocks) {
-        parsed.blocks.indexOfLast { it is ChatRichTextParser.Block.Paragraph }
-    }
+    val onlyParagraphIdx =
+        remember(parsed.blocks) {
+            parsed.blocks.indexOfLast { it is ChatRichTextParser.Block.Paragraph }
+        }
     val foldKey = collapseStateKey?.toString() ?: rawBody
     var isExpanded by rememberSaveable(foldKey) { mutableStateOf(false) }
     var observedOverflow by remember(foldKey, rawBody) { mutableStateOf(false) }
-    val estimatedOverBudget = remember(parsed, collapsible, collapsedMaxLines) {
-        collapsible && !onlyInlineImage && shouldCollapseChatBody(parsed, collapsedMaxLines)
-    }
+    val estimatedOverBudget =
+        remember(parsed, collapsible, collapsedMaxLines) {
+            collapsible && !onlyInlineImage && shouldCollapseChatBody(parsed, collapsedMaxLines)
+        }
 
     var hiddenByBudget = false
 
@@ -815,23 +848,25 @@ fun RichChatBodyView(
                         Surface(
                             color = palette.surface2.copy(alpha = 0.85f),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
-                                .clickable(enabled = canJump, role = Role.Button) {
-                                    when {
-                                        jumpMemeId != null -> onPostRefClick(jumpMemeId)
-                                        jumpMsgId != null -> onQuoteClick?.invoke(jumpMsgId)
-                                    }
-                                },
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
+                                    .clickable(enabled = canJump, role = Role.Button) {
+                                        when {
+                                            jumpMemeId != null -> onPostRefClick(jumpMemeId)
+                                            jumpMsgId != null -> onQuoteClick?.invoke(jumpMsgId)
+                                        }
+                                    },
                         ) {
                             Row(modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)) {
                                 Box(
-                                    modifier = Modifier
-                                        .width(3.dp)
-                                        .heightIn(min = 18.dp)
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(palette.primary.copy(alpha = 0.75f)),
+                                    modifier =
+                                        Modifier
+                                            .width(3.dp)
+                                            .heightIn(min = 18.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(palette.primary.copy(alpha = 0.75f)),
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -888,17 +923,19 @@ fun RichChatBodyView(
                         Surface(
                             color = palette.surface2.copy(alpha = 0.7f),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, palette.line.copy(alpha = 0.6f), RoundedCornerShape(10.dp)),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, palette.line.copy(alpha = 0.6f), RoundedCornerShape(10.dp)),
                         ) {
                             Column(modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable(role = Role.Button) { expanded = !expanded },
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clickable(role = Role.Button) { expanded = !expanded },
                                 ) {
                                     Icon(
                                         imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
@@ -944,18 +981,20 @@ fun RichChatBodyView(
                     is ChatRichTextParser.Block.CodeBlock -> {
                         val allLines = remember(block.code) { block.code.lines() }
                         val capLines = if (collapsible && !isExpanded) remainingLines.coerceAtLeast(3) else allLines.size
-                        val codeText = if (collapsible && !isExpanded && allLines.size > capLines) {
-                            hiddenByBudget = true
-                            allLines.take(capLines).joinToString("\n") + "\n…"
-                        } else {
-                            block.code
-                        }
+                        val codeText =
+                            if (collapsible && !isExpanded && allLines.size > capLines) {
+                                hiddenByBudget = true
+                                allLines.take(capLines).joinToString("\n") + "\n…"
+                            } else {
+                                block.code
+                            }
                         Surface(
                             color = palette.surface2,
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(10.dp)),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(10.dp)),
                         ) {
                             Text(
                                 text = codeText,
@@ -963,9 +1002,10 @@ fun RichChatBodyView(
                                 fontSize = 12.sp,
                                 fontFamily = FontFamily.Monospace,
                                 lineHeight = 17.sp,
-                                modifier = Modifier
-                                    .horizontalScroll(rememberScrollState())
-                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                modifier =
+                                    Modifier
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(horizontal = 10.dp, vertical = 7.dp),
                             )
                         }
                         if (remainingLines < Int.MAX_VALUE) {
@@ -978,16 +1018,18 @@ fun RichChatBodyView(
                         val estLines = estimateInlineTokensLines(block.tokens).coerceAtLeast(1)
                         if (collapsible && !isExpanded && estLines > bqMax) hiddenByBudget = true
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(palette.surface2.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
-                                .padding(horizontal = 8.dp, vertical = 5.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .background(palette.surface2.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 8.dp, vertical = 5.dp),
                         ) {
                             Box(
-                                modifier = Modifier
-                                    .width(3.dp)
-                                    .heightIn(min = 16.dp)
-                                    .background(effectiveMutedColor.copy(alpha = 0.55f), RoundedCornerShape(999.dp)),
+                                modifier =
+                                    Modifier
+                                        .width(3.dp)
+                                        .heightIn(min = 16.dp)
+                                        .background(effectiveMutedColor.copy(alpha = 0.55f), RoundedCornerShape(999.dp)),
                             )
                             Spacer(Modifier.width(7.dp))
                             InlineTokensText(
@@ -1021,14 +1063,29 @@ fun RichChatBodyView(
 
                     is ChatRichTextParser.Block.Paragraph -> {
                         val stickerCount = block.tokens.count { it is ChatRichTextParser.Token.Sticker }
-                        val isSoloStickers = parsed.blocks.size == 1 &&
-                            stickerCount in 1..6 &&
-                            block.tokens.all {
-                                it is ChatRichTextParser.Token.Sticker ||
-                                    (it is ChatRichTextParser.Token.PlainText && it.text.isBlank())
+                        val isSoloStickers =
+                            parsed.blocks.size == 1 &&
+                                stickerCount in 1..6 &&
+                                block.tokens.all {
+                                    it is ChatRichTextParser.Token.Sticker ||
+                                        (it is ChatRichTextParser.Token.PlainText && it.text.isBlank())
+                                }
+                        val soloSizeDp =
+                            if (stickerCount == 1) {
+                                64.dp
+                            } else if (stickerCount <= 3) {
+                                48.dp
+                            } else {
+                                38.dp
                             }
-                        val soloSizeDp = if (stickerCount == 1) 64.dp else if (stickerCount <= 3) 48.dp else 38.dp
-                        val soloSp = if (stickerCount == 1) 66.sp else if (stickerCount <= 3) 50.sp else 40.sp
+                        val soloSp =
+                            if (stickerCount == 1) {
+                                66.sp
+                            } else if (stickerCount <= 3) {
+                                50.sp
+                            } else {
+                                40.sp
+                            }
                         val paraMax = if (collapsible && !isExpanded && !isSoloStickers) remainingLines.coerceAtLeast(1) else Int.MAX_VALUE
                         val estLines = estimateInlineTokensLines(block.tokens).coerceAtLeast(1)
                         if (collapsible && !isExpanded && !isSoloStickers && estLines > paraMax) hiddenByBudget = true
@@ -1073,16 +1130,19 @@ fun RichChatBodyView(
             )
         }
 
-        val showFoldToggle = collapsible && !onlyInlineImage &&
-            (observedOverflow || hiddenByBudget || estimatedOverBudget)
+        val showFoldToggle =
+            collapsible &&
+                !onlyInlineImage &&
+                (observedOverflow || hiddenByBudget || estimatedOverBudget)
         if (showFoldToggle) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button) { isExpanded = !isExpanded }
-                    .padding(horizontal = 2.dp, vertical = 2.dp),
+                modifier =
+                    Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(role = Role.Button) { isExpanded = !isExpanded }
+                        .padding(horizontal = 2.dp, vertical = 2.dp),
             ) {
                 Text(
                     text = if (isExpanded) "收起长消息" else "展开全文",
@@ -1112,38 +1172,43 @@ fun RichChatBodyView(
                 val isBlurred = stealthConfig.blurAllEnabled && !unblurred
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .widthIn(max = 220.dp)
-                        .heightIn(max = 240.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(palette.surface2)
-                        .then(
-                            if (isBlurred) {
-                                Modifier.border(0.5.dp, palette.line.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
-                            } else {
-                                Modifier
+                    modifier =
+                        Modifier
+                            .widthIn(max = 220.dp)
+                            .heightIn(max = 240.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.surface2)
+                            .then(
+                                if (isBlurred) {
+                                    Modifier.border(0.5.dp, palette.line.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                                } else {
+                                    Modifier
+                                },
+                            ).clickable(role = Role.Button) {
+                                if (isBlurred) {
+                                    unblurred = true
+                                } else {
+                                    onInlineImageClick?.invoke(imgUrl)
+                                }
                             },
-                        )
-                        .clickable(role = Role.Button) {
-                            if (isBlurred) unblurred = true
-                            else onInlineImageClick?.invoke(imgUrl)
-                        },
                 ) {
                     AsyncImage(
                         model = imgUrl,
                         imageLoader = imageLoader,
                         contentDescription = "正文图片链接",
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .widthIn(max = 220.dp)
-                            .heightIn(max = 240.dp)
-                            .let { if (isBlurred) it.blur(20.dp) else it },
+                        modifier =
+                            Modifier
+                                .widthIn(max = 220.dp)
+                                .heightIn(max = 240.dp)
+                                .let { if (isBlurred) it.blur(20.dp) else it },
                     )
                     if (isBlurred) {
                         Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .background(Color.Black.copy(alpha = 0.06f)),
+                            modifier =
+                                Modifier
+                                    .matchParentSize()
+                                    .background(Color.Black.copy(alpha = 0.06f)),
                         )
                         Surface(
                             color = Color.Black.copy(alpha = 0.62f),
@@ -1167,12 +1232,13 @@ fun RichChatBodyView(
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis,
-                                    style = TextStyle(
-                                        fontSize = 10.sp,
-                                        lineHeight = 13.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                    ),
+                                    style =
+                                        TextStyle(
+                                            fontSize = 10.sp,
+                                            lineHeight = 13.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                        ),
                                 )
                             }
                         }
@@ -1214,150 +1280,108 @@ private fun InlineTokensText(
     var revealedSpoilers by remember(tokens) { mutableStateOf(emptySet<Int>()) }
     var failedInlineKeys by remember(tokens) { mutableStateOf(emptySet<String>()) }
 
-    val inlineContent = remember(tokens, failedInlineKeys, stickerSize, stickerSp, palette.muted, disguised) {
-        if (disguised) {
-            emptyMap()
-        } else {
-            buildInlineMediaMap(
-                tokens = tokens,
-                keyPrefix = "msg",
-                failedKeys = failedInlineKeys,
-                stickerDp = stickerSize,
-                stickerSp = stickerSp,
-                twemojiDp = 19.dp,
-                twemojiSp = 20.sp,
-                imageLoader = imageLoader,
-                onPermanentError = { key -> failedInlineKeys = failedInlineKeys + key },
-            )
+    val inlineContent =
+        remember(tokens, failedInlineKeys, stickerSize, stickerSp, palette.muted, disguised) {
+            if (disguised) {
+                emptyMap()
+            } else {
+                buildInlineMediaMap(
+                    tokens = tokens,
+                    keyPrefix = "msg",
+                    failedKeys = failedInlineKeys,
+                    stickerDp = stickerSize,
+                    stickerSp = stickerSp,
+                    twemojiDp = 19.dp,
+                    twemojiSp = 20.sp,
+                    imageLoader = imageLoader,
+                    onPermanentError = { key -> failedInlineKeys = failedInlineKeys + key },
+                )
+            }
         }
-    }
 
-    val annotated = remember(tokens, failedInlineKeys, textColor, effectiveLink, effectiveMuted, palette, revealedSpoilers, appendEditedBadge, disguiseMode) {
-        buildAnnotatedString {
-            tokens.forEachIndexed { idx, token ->
-                when (token) {
-                    is ChatRichTextParser.Token.PlainText -> append(token.text)
-                    is ChatRichTextParser.Token.Sticker -> {
-                        if (disguised) {
-                            append(DisguiseSanitizer.mapStickerToSafeEmoji("[${token.pack}:${token.name}]"))
-                        } else {
-                            val key = "msg_stk_$idx"
-                            if (key in failedInlineKeys) {
-                                withStyle(SpanStyle(color = effectiveMuted)) {
-                                    append("[${token.pack}:${token.name}]")
-                                }
+    val annotated =
+        remember(tokens, failedInlineKeys, textColor, effectiveLink, effectiveMuted, palette, revealedSpoilers, appendEditedBadge, disguiseMode) {
+            buildAnnotatedString {
+                tokens.forEachIndexed { idx, token ->
+                    when (token) {
+                        is ChatRichTextParser.Token.PlainText -> append(token.text)
+                        is ChatRichTextParser.Token.Sticker -> {
+                            if (disguised) {
+                                append(DisguiseSanitizer.mapStickerToSafeEmoji("[${token.pack}:${token.name}]"))
                             } else {
-                                appendInlineContent(key, "[${token.pack}:${token.name}]")
+                                val key = "msg_stk_$idx"
+                                if (key in failedInlineKeys) {
+                                    withStyle(SpanStyle(color = effectiveMuted)) {
+                                        append("[${token.pack}:${token.name}]")
+                                    }
+                                } else {
+                                    appendInlineContent(key, "[${token.pack}:${token.name}]")
+                                }
                             }
                         }
-                    }
-                    is ChatRichTextParser.Token.Twemoji -> {
-                        if (disguised) {
-                            append(DisguiseSanitizer.mapStickerToSafeEmoji(":${token.code}:"))
-                        } else {
-                            val key = "msg_twe_$idx"
-                            if (key in failedInlineKeys) {
-                                withStyle(SpanStyle(color = effectiveMuted)) {
-                                    append(":${token.code}:")
-                                }
+                        is ChatRichTextParser.Token.Twemoji -> {
+                            if (disguised) {
+                                append(DisguiseSanitizer.mapStickerToSafeEmoji(":${token.code}:"))
                             } else {
-                                appendInlineContent(key, ":${token.code}:")
+                                val key = "msg_twe_$idx"
+                                if (key in failedInlineKeys) {
+                                    withStyle(SpanStyle(color = effectiveMuted)) {
+                                        append(":${token.code}:")
+                                    }
+                                } else {
+                                    appendInlineContent(key, ":${token.code}:")
+                                }
                             }
                         }
-                    }
-                    is ChatRichTextParser.Token.Bold -> {
-                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                            append(token.text)
+                        is ChatRichTextParser.Token.Bold -> {
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                                append(token.text)
+                            }
                         }
-                    }
-                    is ChatRichTextParser.Token.Strike -> {
-                        withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough, color = effectiveMuted)) {
-                            append(token.text)
+                        is ChatRichTextParser.Token.Strike -> {
+                            withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough, color = effectiveMuted)) {
+                                append(token.text)
+                            }
                         }
-                    }
-                    is ChatRichTextParser.Token.InlineCode -> {
-                        withStyle(
-                            SpanStyle(
-                                fontFamily = FontFamily.Monospace,
-                                background = palette.surface2,
-                                color = palette.primary,
-                            ),
-                        ) {
-                            append(" ${token.code} ")
+                        is ChatRichTextParser.Token.InlineCode -> {
+                            withStyle(
+                                SpanStyle(
+                                    fontFamily = FontFamily.Monospace,
+                                    background = palette.surface2,
+                                    color = palette.primary,
+                                ),
+                            ) {
+                                append(" ${token.code} ")
+                            }
                         }
-                    }
-                    is ChatRichTextParser.Token.Spoiler -> {
-                        val shown = revealedSpoilers.contains(idx)
-                        pushStringAnnotation("SPOILER", idx.toString())
-                        withStyle(
-                            if (shown) {
-                                SpanStyle(background = effectiveLink.copy(alpha = 0.14f), color = textColor)
-                            } else {
-                                SpanStyle(background = effectiveMuted, color = effectiveMuted)
-                            },
-                        ) {
-                            append(token.text)
+                        is ChatRichTextParser.Token.Spoiler -> {
+                            val shown = revealedSpoilers.contains(idx)
+                            pushStringAnnotation("SPOILER", idx.toString())
+                            withStyle(
+                                if (shown) {
+                                    SpanStyle(background = effectiveLink.copy(alpha = 0.14f), color = textColor)
+                                } else {
+                                    SpanStyle(background = effectiveMuted, color = effectiveMuted)
+                                },
+                            ) {
+                                append(token.text)
+                            }
+                            pop()
                         }
-                        pop()
-                    }
-                    is ChatRichTextParser.Token.Mention -> {
-                        withStyle(SpanStyle(color = effectiveLink, fontWeight = FontWeight.SemiBold)) {
-                            append("@${token.username}")
+                        is ChatRichTextParser.Token.Mention -> {
+                            withStyle(SpanStyle(color = effectiveLink, fontWeight = FontWeight.SemiBold)) {
+                                append("@${token.username}")
+                            }
                         }
-                    }
-                    is ChatRichTextParser.Token.PostRef -> {
-                        pushStringAnnotation("POST_REF", token.memeId.toString())
-                        val refColor = if (disguised) palette.primary else (linkColor ?: palette.gold)
-                        val refLabel = when (disguiseMode) {
-                            AppDisguiseMode.FEISHU -> "[消息链接 #${token.memeId}]"
-                            AppDisguiseMode.LINUX_DO -> "#${token.memeId}"
-                            AppDisguiseMode.NONE -> token.label
-                        }
-                        withStyle(
-                            SpanStyle(
-                                color = refColor,
-                                fontWeight = FontWeight.SemiBold,
-                                textDecoration = TextDecoration.Underline,
-                            ),
-                        ) {
-                            append(refLabel)
-                        }
-                        pop()
-                    }
-                    is ChatRichTextParser.Token.Hashtag -> {
-                        pushStringAnnotation("HASHTAG", token.tag)
-                        withStyle(
-                            SpanStyle(
-                                color = effectiveLink,
-                                fontWeight = FontWeight.Medium,
-                            ),
-                        ) {
-                            append("#${token.tag}")
-                        }
-                        pop()
-                    }
-                    is ChatRichTextParser.Token.MarkdownLink -> {
-                        pushStringAnnotation("URL", token.url)
-                        withStyle(
-                            SpanStyle(
-                                color = effectiveLink,
-                                textDecoration = TextDecoration.Underline,
-                            ),
-                        ) {
-                            append(token.label)
-                        }
-                        pop()
-                    }
-                    is ChatRichTextParser.Token.WebLink -> {
-                        val internalId = ChatRichTextParser.extractInternalMemeId(token.url)
-                        if (internalId != null) {
-                            pushStringAnnotation("POST_REF", internalId.toString())
+                        is ChatRichTextParser.Token.PostRef -> {
+                            pushStringAnnotation("POST_REF", token.memeId.toString())
                             val refColor = if (disguised) palette.primary else (linkColor ?: palette.gold)
-                            val refLabel = when (disguiseMode) {
-                                AppDisguiseMode.FEISHU -> "[消息链接 #$internalId]"
-                                AppDisguiseMode.LINUX_DO -> "#$internalId"
-                                AppDisguiseMode.NONE -> "No.$internalId"
-                            }
+                            val refLabel =
+                                when (disguiseMode) {
+                                    AppDisguiseMode.FEISHU -> "[消息链接 #${token.memeId}]"
+                                    AppDisguiseMode.LINUX_DO -> "#${token.memeId}"
+                                    AppDisguiseMode.NONE -> token.label
+                                }
                             withStyle(
                                 SpanStyle(
                                     color = refColor,
@@ -1368,7 +1392,20 @@ private fun InlineTokensText(
                                 append(refLabel)
                             }
                             pop()
-                        } else {
+                        }
+                        is ChatRichTextParser.Token.Hashtag -> {
+                            pushStringAnnotation("HASHTAG", token.tag)
+                            withStyle(
+                                SpanStyle(
+                                    color = effectiveLink,
+                                    fontWeight = FontWeight.Medium,
+                                ),
+                            ) {
+                                append("#${token.tag}")
+                            }
+                            pop()
+                        }
+                        is ChatRichTextParser.Token.MarkdownLink -> {
                             pushStringAnnotation("URL", token.url)
                             withStyle(
                                 SpanStyle(
@@ -1376,32 +1413,66 @@ private fun InlineTokensText(
                                     textDecoration = TextDecoration.Underline,
                                 ),
                             ) {
-                                append(token.url)
+                                append(token.label)
                             }
                             pop()
                         }
+                        is ChatRichTextParser.Token.WebLink -> {
+                            val internalId = ChatRichTextParser.extractInternalMemeId(token.url)
+                            if (internalId != null) {
+                                pushStringAnnotation("POST_REF", internalId.toString())
+                                val refColor = if (disguised) palette.primary else (linkColor ?: palette.gold)
+                                val refLabel =
+                                    when (disguiseMode) {
+                                        AppDisguiseMode.FEISHU -> "[消息链接 #$internalId]"
+                                        AppDisguiseMode.LINUX_DO -> "#$internalId"
+                                        AppDisguiseMode.NONE -> "No.$internalId"
+                                    }
+                                withStyle(
+                                    SpanStyle(
+                                        color = refColor,
+                                        fontWeight = FontWeight.SemiBold,
+                                        textDecoration = TextDecoration.Underline,
+                                    ),
+                                ) {
+                                    append(refLabel)
+                                }
+                                pop()
+                            } else {
+                                pushStringAnnotation("URL", token.url)
+                                withStyle(
+                                    SpanStyle(
+                                        color = effectiveLink,
+                                        textDecoration = TextDecoration.Underline,
+                                    ),
+                                ) {
+                                    append(token.url)
+                                }
+                                pop()
+                            }
+                        }
+                    }
+                }
+                if (appendEditedBadge) {
+                    withStyle(SpanStyle(color = effectiveMuted, fontSize = 11.sp)) {
+                        append("（已编辑）")
                     }
                 }
             }
-            if (appendEditedBadge) {
-                withStyle(SpanStyle(color = effectiveMuted, fontSize = 11.sp)) {
-                    append("（已编辑）")
-                }
-            }
         }
-    }
 
     var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
     Text(
         text = annotated,
-        style = TextStyle(
-            color = textColor,
-            fontSize = fontSize,
-            lineHeight = lineHeight,
-            fontFamily = fontFamily,
-            fontWeight = fontWeight,
-            fontStyle = fontStyle,
-        ),
+        style =
+            TextStyle(
+                color = textColor,
+                fontSize = fontSize,
+                lineHeight = lineHeight,
+                fontFamily = fontFamily,
+                fontWeight = fontWeight,
+                fontStyle = fontStyle,
+            ),
         maxLines = maxLines,
         overflow = overflow,
         inlineContent = inlineContent,
@@ -1409,28 +1480,31 @@ private fun InlineTokensText(
             layoutResult = res
             onVisualOverflow?.invoke(res.hasVisualOverflow)
         },
-        modifier = Modifier.pointerInput(annotated, onLongPress) {
-            detectTapGestures(
-                onLongPress = if (onLongPress != null) {
-                    { onLongPress() }
-                } else {
-                    null
-                },
-                onTap = { pos ->
-                    val offset = layoutResult?.getOffsetForPosition(pos) ?: return@detectTapGestures
-                    annotated.getStringAnnotations(offset, offset).firstOrNull()?.let { ann ->
-                        when (ann.tag) {
-                            "SPOILER" -> ann.item.toIntOrNull()?.let { idx ->
-                                revealedSpoilers = revealedSpoilers + idx
+        modifier =
+            Modifier.pointerInput(annotated, onLongPress) {
+                detectTapGestures(
+                    onLongPress =
+                        if (onLongPress != null) {
+                            { onLongPress() }
+                        } else {
+                            null
+                        },
+                    onTap = { pos ->
+                        val offset = layoutResult?.getOffsetForPosition(pos) ?: return@detectTapGestures
+                        annotated.getStringAnnotations(offset, offset).firstOrNull()?.let { ann ->
+                            when (ann.tag) {
+                                "SPOILER" ->
+                                    ann.item.toIntOrNull()?.let { idx ->
+                                        revealedSpoilers = revealedSpoilers + idx
+                                    }
+                                "POST_REF" -> ann.item.toLongOrNull()?.let(onPostRefClick)
+                                "HASHTAG" -> onHashtagClick(ann.item)
+                                "URL" -> onLinkClick(ann.item)
                             }
-                            "POST_REF" -> ann.item.toLongOrNull()?.let(onPostRefClick)
-                            "HASHTAG" -> onHashtagClick(ann.item)
-                            "URL" -> onLinkClick(ann.item)
                         }
-                    }
-                },
-            )
-        },
+                    },
+                )
+            },
     )
 }
 
@@ -1444,46 +1518,47 @@ private fun buildInlineMediaMap(
     twemojiSp: TextUnit,
     imageLoader: ImageLoader,
     onPermanentError: (String) -> Unit,
-): Map<String, InlineTextContent> = buildMap {
-    tokens.forEachIndexed { idx, token ->
-        when (token) {
-            is ChatRichTextParser.Token.Sticker -> {
-                val key = "${keyPrefix}_stk_$idx"
-                if (key !in failedKeys) {
-                    put(
-                        key,
-                        stickerInlineContent(
-                            url = MediaUrlRewriter.stickerUrl(token.pack, token.name),
-                            fallbackText = "[${token.pack}:${token.name}]",
-                            stickerDp = stickerDp,
-                            stickerSp = stickerSp,
-                            imageLoader = imageLoader,
-                            onPermanentError = { onPermanentError(key) },
-                        ),
-                    )
+): Map<String, InlineTextContent> =
+    buildMap {
+        tokens.forEachIndexed { idx, token ->
+            when (token) {
+                is ChatRichTextParser.Token.Sticker -> {
+                    val key = "${keyPrefix}_stk_$idx"
+                    if (key !in failedKeys) {
+                        put(
+                            key,
+                            stickerInlineContent(
+                                url = MediaUrlRewriter.stickerUrl(token.pack, token.name),
+                                fallbackText = "[${token.pack}:${token.name}]",
+                                stickerDp = stickerDp,
+                                stickerSp = stickerSp,
+                                imageLoader = imageLoader,
+                                onPermanentError = { onPermanentError(key) },
+                            ),
+                        )
+                    }
                 }
-            }
-            is ChatRichTextParser.Token.Twemoji -> {
-                val key = "${keyPrefix}_twe_$idx"
-                if (key !in failedKeys) {
-                    val url = MediaUrlRewriter.rewriteWithExtProxy("https://cdn.ldstatic.com/images/emoji/twemoji/${token.code}.png")
-                    put(
-                        key,
-                        stickerInlineContent(
-                            url = url,
-                            fallbackText = ":${token.code}:",
-                            stickerDp = twemojiDp,
-                            stickerSp = twemojiSp,
-                            imageLoader = imageLoader,
-                            onPermanentError = { onPermanentError(key) },
-                        ),
-                    )
+                is ChatRichTextParser.Token.Twemoji -> {
+                    val key = "${keyPrefix}_twe_$idx"
+                    if (key !in failedKeys) {
+                        val url = MediaUrlRewriter.rewriteWithExtProxy("https://cdn.ldstatic.com/images/emoji/twemoji/${token.code}.png")
+                        put(
+                            key,
+                            stickerInlineContent(
+                                url = url,
+                                fallbackText = ":${token.code}:",
+                                stickerDp = twemojiDp,
+                                stickerSp = twemojiSp,
+                                imageLoader = imageLoader,
+                                onPermanentError = { onPermanentError(key) },
+                            ),
+                        )
+                    }
                 }
+                else -> Unit
             }
-            else -> Unit
         }
     }
-}
 
 private fun stickerInlineContent(
     url: String,
@@ -1509,29 +1584,31 @@ private fun stickerInlineContent(
         val reqUrl = if (retryAttempt == 0) url else "$url?retry=$retryAttempt"
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(RoundedCornerShape(4.dp))
-                .then(
-                    if (failed) {
-                        Modifier
-                            .background(palette.surface2)
-                            .clickable(role = Role.Button) {
-                                failed = false
-                                isLoading = true
-                                retryAttempt++
-                            }
-                    } else {
-                        Modifier
-                    },
-                ),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(4.dp))
+                    .then(
+                        if (failed) {
+                            Modifier
+                                .background(palette.surface2)
+                                .clickable(role = Role.Button) {
+                                    failed = false
+                                    isLoading = true
+                                    retryAttempt++
+                                }
+                        } else {
+                            Modifier
+                        },
+                    ),
         ) {
             if (isLoading && !failed) {
                 Box(
-                    modifier = Modifier
-                        .size(stickerDp.coerceAtMost(24.dp))
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(palette.surface2.copy(alpha = 0.85f)),
+                    modifier =
+                        Modifier
+                            .size(stickerDp.coerceAtMost(24.dp))
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(palette.surface2.copy(alpha = 0.85f)),
                 )
             }
             if (failed) {
@@ -1577,9 +1654,10 @@ fun SectionCard(
     Surface(
         color = palette.surface,
         shape = RoundedCornerShape(18.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(18.dp)),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(18.dp)),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             content()

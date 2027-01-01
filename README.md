@@ -70,17 +70,34 @@
    cargo ndk --manifest-path rust/forhappy-net/Cargo.toml -t arm64-v8a -P 26 -o app/src/main/jniLibs build --release
    ```
 
-2. 使用 Gradle（或 Android Studio）构建客户端 APK：
+2. 使用 Gradle Wrapper（或 Android Studio）构建客户端 APK：
 
    ```bash
-   # 构建 Debug APK
-   gradle assembleDebug
+   # 运行格式化、Lint 与单元测试
+   ./gradlew spotlessCheck :app:lintDebug testDebugUnitTest
 
-   # 构建 Release APK（可通过 KEYSTORE_FILE / KEYSTORE_PASSWORD / KEY_ALIAS / KEY_PASSWORD 指定签名证书）
-   gradle assembleRelease
+   # 构建 Debug APK（无需正式签名环境变量）
+   ./gradlew assembleDebug
+
+   # 构建 Release APK（必须配置正式签名环境变量，并已通过 cargo ndk 编译 libforhappy_net.so）
+   export KEYSTORE_FILE=/path/to/release.keystore
+   export KEYSTORE_PASSWORD=...
+   export KEY_ALIAS=...
+   export KEY_PASSWORD=...
+   ./gradlew assembleRelease
    ```
 
+   > **发布构建护栏**：`./gradlew assembleRelease` 已启用 fail-closed 校验——若缺少 `KEYSTORE_FILE`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`，或缺少 `app/src/main/jniLibs/arm64-v8a/libforhappy_net.so`，构建会立即中止，不会静默回退到 debug 签名。
+
    编译产物位于 `app/build/outputs/apk/`。
+
+### 自动化发布（GitHub Releases）
+
+推送符合 `v*` 格式的版本标签（例如 `git tag v0.2.22 && git push origin v0.2.22`），或在 GitHub Actions 中手动触发 **Release** 工作流（`.github/workflows/release.yml`）并指定标签，即可自动完成以下流程：
+
+1. 在受保护的 `release` 环境中编译 `arm64-v8a` 版 `libforhappy_net.so` 并使用仓库 Secrets（`ANDROID_KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`）签名构建 Release APK。
+2. 校验 APK 中包含 `lib/arm64-v8a/libforhappy_net.so`，重命名为 `ForHappy-<tag>.apk` 并生成 `SHA256SUMS.txt`。
+3. 生成构建来源证明（Build Provenance Attestation）并发布到 GitHub Releases。
 
 ## 说明
 

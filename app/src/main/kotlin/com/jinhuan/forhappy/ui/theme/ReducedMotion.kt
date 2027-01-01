@@ -24,34 +24,27 @@ const val TITLE_SHAKE_CYCLE_MS = 400
 const val CHICKENGUN_FX_CYCLE_MS = 420
 const val CHICKENGUN_FIRE_FREQ_MULTIPLIER = 1f
 
-fun isSystemReducedMotion(animatorDurationScale: Float): Boolean {
-    return !animatorDurationScale.isNaN() && animatorDurationScale <= 0f
-}
+fun isSystemReducedMotion(animatorDurationScale: Float): Boolean = !animatorDurationScale.isNaN() && animatorDurationScale <= 0f
 
 fun shouldPauseCosmeticAnimations(
     systemReducedMotion: Boolean,
     userPauseCosmeticAnimations: Boolean,
     localPauseOverride: Boolean = false,
-): Boolean {
-    return systemReducedMotion || userPauseCosmeticAnimations || localPauseOverride
-}
+): Boolean = systemReducedMotion || userPauseCosmeticAnimations || localPauseOverride
 
-fun parsePauseCosmeticAnimationsPref(raw: String?): Boolean {
-    return raw?.trim()?.toBooleanStrictOrNull() ?: false
-}
+fun parsePauseCosmeticAnimationsPref(raw: String?): Boolean = raw?.trim()?.toBooleanStrictOrNull() ?: false
 
-fun clampSafeCosmeticCycleDurationMs(durationMs: Int): Int {
-    return durationMs.coerceAtLeast(MIN_SAFE_FLASH_CYCLE_MS)
-}
+fun clampSafeCosmeticCycleDurationMs(durationMs: Int): Int = durationMs.coerceAtLeast(MIN_SAFE_FLASH_CYCLE_MS)
 
 private fun readSystemReducedMotion(contentResolver: ContentResolver): Boolean {
-    val scale = runCatching {
-        Settings.Global.getFloat(
-            contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f,
-        )
-    }.getOrDefault(1f)
+    val scale =
+        runCatching {
+            Settings.Global.getFloat(
+                contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            )
+        }.getOrDefault(1f)
     return isSystemReducedMotion(scale)
 }
 
@@ -65,11 +58,12 @@ fun rememberSystemReducedMotion(): Boolean {
 
     DisposableEffect(contentResolver) {
         val uri = Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE)
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
-                systemReducedMotion = readSystemReducedMotion(contentResolver)
+        val observer =
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    systemReducedMotion = readSystemReducedMotion(contentResolver)
+                }
             }
-        }
         runCatching {
             if (uri != null) {
                 contentResolver.registerContentObserver(uri, false, observer)

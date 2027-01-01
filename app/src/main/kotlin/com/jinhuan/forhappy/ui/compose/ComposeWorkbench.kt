@@ -1,11 +1,5 @@
 package com.jinhuan.forhappy.ui.compose
 
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -43,8 +37,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import com.jinhuan.forhappy.ui.components.linkPreviewImageContentDescription
-import com.jinhuan.forhappy.ui.components.swapAdjacentItem
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,8 +45,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Brush
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
@@ -110,6 +100,11 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -121,8 +116,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil3.compose.AsyncImage
 import com.jinhuan.forhappy.core.compose.COMPOSE_DRAFT_KV_KEY
-import com.jinhuan.forhappy.core.compose.applyVideoPosterUploadResult
-import com.jinhuan.forhappy.core.compose.resolvePuzzleAttachOutcome
 import com.jinhuan.forhappy.core.compose.ComposeDraftSnapshot
 import com.jinhuan.forhappy.core.compose.ComposeGenre
 import com.jinhuan.forhappy.core.compose.ComposeLaunchRequest
@@ -133,9 +126,11 @@ import com.jinhuan.forhappy.core.compose.PuzzleDraftSpec
 import com.jinhuan.forhappy.core.compose.PuzzleLayerDraft
 import com.jinhuan.forhappy.core.compose.SocialLinkDetector
 import com.jinhuan.forhappy.core.compose.SocialPreviewData
+import com.jinhuan.forhappy.core.compose.applyVideoPosterUploadResult
 import com.jinhuan.forhappy.core.compose.computePublishButtonLabel
 import com.jinhuan.forhappy.core.compose.pendingBatchesToPublish
 import com.jinhuan.forhappy.core.compose.planPublishBatches
+import com.jinhuan.forhappy.core.compose.resolvePuzzleAttachOutcome
 import com.jinhuan.forhappy.core.db.ForHappyDatabase
 import com.jinhuan.forhappy.core.model.AppDisguiseMode
 import com.jinhuan.forhappy.core.model.ChatGroup
@@ -150,6 +145,8 @@ import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
+import com.jinhuan.forhappy.ui.components.linkPreviewImageContentDescription
+import com.jinhuan.forhappy.ui.components.swapAdjacentItem
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
 import com.jinhuan.forhappy.ui.theme.TABULAR_FONT_FEATURE
@@ -174,7 +171,6 @@ import kotlin.math.roundToInt
  * legible long-image widths (`02d §1.1`).
  */
 object ComposeMediaStager {
-
     private const val SHRINK_THRESHOLD_BYTES = 4L * 1024L * 1024L
     private const val SHRINK_MAX_EDGE = 4096
 
@@ -182,58 +178,63 @@ object ComposeMediaStager {
         context: Context,
         uri: Uri,
         existingId: String = UUID.randomUUID().toString(),
-    ): ComposeTrayItem? = withContext(Dispatchers.IO) {
-        val dir = File(context.cacheDir, "compose_staging").apply { mkdirs() }
-        val mime = context.contentResolver.getType(uri)?.lowercase() ?: "image/jpeg"
-        val displayName = resolveDisplayName(context, uri)
-            ?: "media_${System.currentTimeMillis()}.${guessExtension(mime, null)}"
-        val ext = guessExtension(mime, displayName)
-        val rawFile = File(dir, "raw_${existingId}.$ext")
-        val copied = runCatching {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                rawFile.outputStream().use { output -> input.copyTo(output) }
-            }
-            rawFile.exists() && rawFile.length() > 0L
-        }.getOrDefault(false)
-        if (!copied) return@withContext null
-        stagePreparedFile(
-            stagingDir = dir,
-            rawFile = rawFile,
-            mime = mime,
-            displayName = displayName,
-            id = existingId,
-        )
-    }
+    ): ComposeTrayItem? =
+        withContext(Dispatchers.IO) {
+            val dir = File(context.cacheDir, "compose_staging").apply { mkdirs() }
+            val mime = context.contentResolver.getType(uri)?.lowercase() ?: "image/jpeg"
+            val displayName =
+                resolveDisplayName(context, uri)
+                    ?: "media_${System.currentTimeMillis()}.${guessExtension(mime, null)}"
+            val ext = guessExtension(mime, displayName)
+            val rawFile = File(dir, "raw_$existingId.$ext")
+            val copied =
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        rawFile.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    rawFile.exists() && rawFile.length() > 0L
+                }.getOrDefault(false)
+            if (!copied) return@withContext null
+            stagePreparedFile(
+                stagingDir = dir,
+                rawFile = rawFile,
+                mime = mime,
+                displayName = displayName,
+                id = existingId,
+            )
+        }
 
     suspend fun stageFile(
         context: Context,
         sourceFile: File,
         existingId: String = UUID.randomUUID().toString(),
-    ): ComposeTrayItem? = withContext(Dispatchers.IO) {
-        if (!sourceFile.exists() || sourceFile.length() <= 0L) return@withContext null
-        val dir = File(context.cacheDir, "compose_staging").apply { mkdirs() }
-        val ext = sourceFile.extension.lowercase().ifBlank { "jpg" }
-        val mime = when (ext) {
-            "png" -> "image/png"
-            "webp" -> "image/webp"
-            "gif" -> "image/gif"
-            "mp4" -> "video/mp4"
-            "mov" -> "video/quicktime"
-            "webm" -> "video/webm"
-            else -> "image/jpeg"
+    ): ComposeTrayItem? =
+        withContext(Dispatchers.IO) {
+            if (!sourceFile.exists() || sourceFile.length() <= 0L) return@withContext null
+            val dir = File(context.cacheDir, "compose_staging").apply { mkdirs() }
+            val ext = sourceFile.extension.lowercase().ifBlank { "jpg" }
+            val mime =
+                when (ext) {
+                    "png" -> "image/png"
+                    "webp" -> "image/webp"
+                    "gif" -> "image/gif"
+                    "mp4" -> "video/mp4"
+                    "mov" -> "video/quicktime"
+                    "webm" -> "video/webm"
+                    else -> "image/jpeg"
+                }
+            val rawFile = File(dir, "raw_$existingId.$ext")
+            if (sourceFile.absolutePath != rawFile.absolutePath) {
+                sourceFile.copyTo(rawFile, overwrite = true)
+            }
+            stagePreparedFile(
+                stagingDir = dir,
+                rawFile = rawFile,
+                mime = mime,
+                displayName = sourceFile.name.ifBlank { rawFile.name },
+                id = existingId,
+            )
         }
-        val rawFile = File(dir, "raw_${existingId}.$ext")
-        if (sourceFile.absolutePath != rawFile.absolutePath) {
-            sourceFile.copyTo(rawFile, overwrite = true)
-        }
-        stagePreparedFile(
-            stagingDir = dir,
-            rawFile = rawFile,
-            mime = mime,
-            displayName = sourceFile.name.ifBlank { rawFile.name },
-            id = existingId,
-        )
-    }
 
     private fun stagePreparedFile(
         stagingDir: File,
@@ -261,7 +262,7 @@ object ComposeMediaStager {
                 durSec = (durMs / 1000L).toInt().coerceAtLeast(0)
                 val frame = retriever.getFrameAtTime(0L)
                 if (frame != null) {
-                    val target = File(stagingDir, "poster_${id}.jpg")
+                    val target = File(stagingDir, "poster_$id.jpg")
                     target.outputStream().use { out ->
                         frame.compress(Bitmap.CompressFormat.JPEG, 84, out)
                     }
@@ -305,11 +306,12 @@ object ComposeMediaStager {
         }
 
         val isTall = (h.toFloat() / w.toFloat() > 3f) || (w.toFloat() / h.toFloat() > 3f)
-        val needsScale = if (isTall) {
-            minOf(w, h) > 2048
-        } else {
-            maxOf(w, h) > SHRINK_MAX_EDGE
-        }
+        val needsScale =
+            if (isTall) {
+                minOf(w, h) > 2048
+            } else {
+                maxOf(w, h) > SHRINK_MAX_EDGE
+            }
         val needsShrink = needsScale || origBytes > SHRINK_THRESHOLD_BYTES
         if (!needsShrink) {
             return ComposeTrayItem(
@@ -324,40 +326,45 @@ object ComposeMediaStager {
             )
         }
 
-        val scale = if (isTall) {
-            minOf(1f, 2048f / minOf(w, h).toFloat())
-        } else {
-            minOf(1f, SHRINK_MAX_EDGE.toFloat() / maxOf(w, h).toFloat())
-        }
+        val scale =
+            if (isTall) {
+                minOf(1f, 2048f / minOf(w, h).toFloat())
+            } else {
+                minOf(1f, SHRINK_MAX_EDGE.toFloat() / maxOf(w, h).toFloat())
+            }
         var sample = 1
         while (w / (sample * 2) >= (w * scale) && h / (sample * 2) >= (h * scale)) {
             sample *= 2
         }
-        val decoded = runCatching {
-            BitmapFactory.decodeFile(
-                rawFile.absolutePath,
-                BitmapFactory.Options().apply { inSampleSize = sample },
+        val decoded =
+            runCatching {
+                BitmapFactory.decodeFile(
+                    rawFile.absolutePath,
+                    BitmapFactory.Options().apply { inSampleSize = sample },
+                )
+            }.getOrNull() ?: return ComposeTrayItem(
+                id = id,
+                localFilePath = rawFile.absolutePath,
+                mimeType = mime,
+                fileName = displayName,
+                originalBytes = origBytes,
+                compressedBytes = origBytes,
+                width = w,
+                height = h,
             )
-        }.getOrNull() ?: return ComposeTrayItem(
-            id = id,
-            localFilePath = rawFile.absolutePath,
-            mimeType = mime,
-            fileName = displayName,
-            originalBytes = origBytes,
-            compressedBytes = origBytes,
-            width = w,
-            height = h,
-        )
 
         val targetW = (w * scale).roundToInt().coerceAtLeast(1)
         val targetH = (h * scale).roundToInt().coerceAtLeast(1)
-        val finalBmp = if (decoded.width > targetW || decoded.height > targetH) {
-            Bitmap.createScaledBitmap(decoded, targetW, targetH, true).also {
-                if (it !== decoded) decoded.recycle()
+        val finalBmp =
+            if (decoded.width > targetW || decoded.height > targetH) {
+                Bitmap.createScaledBitmap(decoded, targetW, targetH, true).also {
+                    if (it !== decoded) decoded.recycle()
+                }
+            } else {
+                decoded
             }
-        } else decoded
 
-        val compressedFile = File(stagingDir, "shrunk_${id}.jpg")
+        val compressedFile = File(stagingDir, "shrunk_$id.jpg")
         compressedFile.outputStream().use { out ->
             finalBmp.compress(Bitmap.CompressFormat.JPEG, 90, out)
         }
@@ -365,9 +372,10 @@ object ComposeMediaStager {
         val outH = finalBmp.height
         finalBmp.recycle()
 
-        val useCompressed = compressedFile.exists() &&
-            compressedFile.length() > 0L &&
-            (needsScale || compressedFile.length() < origBytes)
+        val useCompressed =
+            compressedFile.exists() &&
+                compressedFile.length() > 0L &&
+                (needsScale || compressedFile.length() < origBytes)
 
         return if (useCompressed) {
             ComposeTrayItem(
@@ -395,13 +403,20 @@ object ComposeMediaStager {
         }
     }
 
-    private fun resolveDisplayName(context: Context, uri: Uri): String? = runCatching {
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-            if (c.moveToFirst()) c.getString(0)?.takeIf { it.isNotBlank() } else null
-        }
-    }.getOrNull()
+    private fun resolveDisplayName(
+        context: Context,
+        uri: Uri,
+    ): String? =
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0)?.takeIf { it.isNotBlank() } else null
+            }
+        }.getOrNull()
 
-    private fun guessExtension(mime: String, name: String?): String {
+    private fun guessExtension(
+        mime: String,
+        name: String?,
+    ): String {
         val extFromName = name?.substringAfterLast('.', "")?.lowercase()?.takeIf { it.length in 2..5 }
         if (extFromName != null) return extFromName
         return when {
@@ -449,19 +464,21 @@ fun ComposeWorkbench(
     var strategy by remember(launchRequest.triggerSeq) { mutableStateOf(PublishStrategy.MERGE_ONE) }
     var trayItems by remember(launchRequest.triggerSeq) {
         mutableStateOf(
-            editingMeme?.mediaItems?.mapIndexed { idx, media ->
-                ComposeTrayItem(
-                    id = "kept_${editingMeme.id}_$idx",
-                    keptRemoteUrl = MediaUrlRewriter.rewriteMediaUrl(media.resolvedFullUrl),
-                    keptRemoteOrigUrl = media.o?.takeIf { it.isNotBlank() }?.let { MediaUrlRewriter.rewriteMediaUrl(it) },
-                    width = media.w ?: 0,
-                    height = media.h ?: 0,
-                    isVideo = media.isVideo,
-                    isGif = media.isGif,
-                    isLive = media.isLive,
-                    uploadState = "ok",
-                )
-            }.orEmpty(),
+            editingMeme
+                ?.mediaItems
+                ?.mapIndexed { idx, media ->
+                    ComposeTrayItem(
+                        id = "kept_${editingMeme.id}_$idx",
+                        keptRemoteUrl = MediaUrlRewriter.rewriteMediaUrl(media.resolvedFullUrl),
+                        keptRemoteOrigUrl = media.o?.takeIf { it.isNotBlank() }?.let { MediaUrlRewriter.rewriteMediaUrl(it) },
+                        width = media.w ?: 0,
+                        height = media.h ?: 0,
+                        isVideo = media.isVideo,
+                        isGif = media.isGif,
+                        isLive = media.isLive,
+                        uploadState = "ok",
+                    )
+                }.orEmpty(),
         )
     }
     var title by remember(launchRequest.triggerSeq) {
@@ -515,32 +532,34 @@ fun ComposeWorkbench(
     var showExitGuardDialog by remember { mutableStateOf(false) }
     var pendingGenreSwitch by remember { mutableStateOf<ComposeGenre?>(null) }
 
-    val multiMediaPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(MAX_COMPOSE_FILES),
-    ) { uris ->
-        if (uris.isNotEmpty()) {
-            scope.launch {
-                val remaining = (MAX_COMPOSE_FILES - trayItems.size).coerceAtLeast(0)
-                val staged = uris.take(remaining).mapNotNull { u -> ComposeMediaStager.stageUri(context, u) }
-                if (staged.isNotEmpty()) {
-                    trayItems = (trayItems + staged).take(MAX_COMPOSE_FILES)
+    val multiMediaPicker =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickMultipleVisualMedia(MAX_COMPOSE_FILES),
+        ) { uris ->
+            if (uris.isNotEmpty()) {
+                scope.launch {
+                    val remaining = (MAX_COMPOSE_FILES - trayItems.size).coerceAtLeast(0)
+                    val staged = uris.take(remaining).mapNotNull { u -> ComposeMediaStager.stageUri(context, u) }
+                    if (staged.isNotEmpty()) {
+                        trayItems = (trayItems + staged).take(MAX_COMPOSE_FILES)
+                    }
                 }
             }
         }
-    }
 
-    val singleReplacePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia(),
-    ) { uri ->
-        val targetId = replaceTargetId
-        replaceTargetId = null
-        if (uri != null && targetId != null) {
-            scope.launch {
-                val staged = ComposeMediaStager.stageUri(context, uri) ?: return@launch
-                trayItems = trayItems.map { old -> if (old.id == targetId) staged else old }
+    val singleReplacePicker =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickVisualMedia(),
+        ) { uri ->
+            val targetId = replaceTargetId
+            replaceTargetId = null
+            if (uri != null && targetId != null) {
+                scope.launch {
+                    val staged = ComposeMediaStager.stageUri(context, uri) ?: return@launch
+                    trayItems = trayItems.map { old -> if (old.id == targetId) staged else old }
+                }
             }
         }
-    }
 
     fun launchMultiPicker() {
         StealthExemptionGate.markInternalJump()
@@ -587,25 +606,28 @@ fun ComposeWorkbench(
         launch {
             val (cfgImg, prefsImg) = api.fetchAiComposeStatus()
             aiToggleAllowed = cfgImg && prefsImg
-            aiStatusNote = when {
-                !cfgImg -> "全站 AI 识图暂未开启"
-                !prefsImg -> "已在个人偏好中关闭"
-                else -> "仅公开非敏感图文"
-            }
+            aiStatusNote =
+                when {
+                    !cfgImg -> "全站 AI 识图暂未开启"
+                    !prefsImg -> "已在个人偏好中关闭"
+                    else -> "仅公开非敏感图文"
+                }
             if (!aiToggleAllowed) aiOff = true
         }
 
         if (!isEditing && launchRequest.sharedUris.isNotEmpty()) {
-            val staged = launchRequest.sharedUris.take(MAX_COMPOSE_FILES).mapNotNull { uriStr ->
-                runCatching { ComposeMediaStager.stageUri(context, Uri.parse(uriStr)) }.getOrNull()
-            }
+            val staged =
+                launchRequest.sharedUris.take(MAX_COMPOSE_FILES).mapNotNull { uriStr ->
+                    runCatching { ComposeMediaStager.stageUri(context, Uri.parse(uriStr)) }.getOrNull()
+                }
             if (staged.isNotEmpty()) {
                 trayItems = staged
             }
         } else if (!isEditing && launchRequest.preStagedPaths.isNotEmpty()) {
-            val staged = launchRequest.preStagedPaths.take(MAX_COMPOSE_FILES).mapNotNull { path ->
-                ComposeMediaStager.stageFile(context, File(path))
-            }
+            val staged =
+                launchRequest.preStagedPaths.take(MAX_COMPOSE_FILES).mapNotNull { path ->
+                    ComposeMediaStager.stageFile(context, File(path))
+                }
             if (staged.isNotEmpty()) {
                 trayItems = staged
             }
@@ -633,31 +655,34 @@ fun ComposeWorkbench(
         }
     }
 
-    val isDirty = !isEditing && (
-        trayItems.isNotEmpty() ||
-            title.isNotBlank() ||
-            contentField.text.isNotBlank() ||
-            selectedTags.isNotEmpty() ||
-            shareRawUrl.isNotBlank() ||
-            puzzleDraft.layers.isNotEmpty()
-        )
+    val isDirty =
+        !isEditing &&
+            (
+                trayItems.isNotEmpty() ||
+                    title.isNotBlank() ||
+                    contentField.text.isNotBlank() ||
+                    selectedTags.isNotEmpty() ||
+                    shareRawUrl.isNotBlank() ||
+                    puzzleDraft.layers.isNotEmpty()
+            )
 
     fun saveDraftAndDismiss() {
         scope.launch {
-            val snap = ComposeDraftSnapshot(
-                genre = genre,
-                strategy = strategy,
-                trayItems = trayItems.filter { it.postedMemeId == null },
-                title = title,
-                content = contentField.text,
-                tags = selectedTags,
-                spoiler = spoiler,
-                aiOff = aiOff,
-                shareRawUrl = shareRawUrl,
-                puzzleEnabled = puzzleDraft.layers.isNotEmpty(),
-                puzzle = puzzleDraft,
-                savedAtMs = System.currentTimeMillis(),
-            )
+            val snap =
+                ComposeDraftSnapshot(
+                    genre = genre,
+                    strategy = strategy,
+                    trayItems = trayItems.filter { it.postedMemeId == null },
+                    title = title,
+                    content = contentField.text,
+                    tags = selectedTags,
+                    spoiler = spoiler,
+                    aiOff = aiOff,
+                    shareRawUrl = shareRawUrl,
+                    puzzleEnabled = puzzleDraft.layers.isNotEmpty(),
+                    puzzle = puzzleDraft,
+                    savedAtMs = System.currentTimeMillis(),
+                )
             db.putKv(COMPOSE_DRAFT_KV_KEY, ForHappyJson.encodeToString(snap))
             onDismiss()
         }
@@ -696,10 +721,11 @@ fun ComposeWorkbench(
             if (!mainFile.exists()) return null
             val bytes = withContext(Dispatchers.IO) { mainFile.readBytes() }
             val res = api.uploadMediaBytes(bytes, item.fileName, item.mimeType, forWhat = "meme")
-            val uploaded = res.getOrElse { err ->
-                publishStatusText = err.message ?: "上传失败"
-                return next.copy(uploadState = "failed", uploadError = err.message)
-            }
+            val uploaded =
+                res.getOrElse { err ->
+                    publishStatusText = err.message ?: "上传失败"
+                    return next.copy(uploadState = "failed", uploadError = err.message)
+                }
             next = next.copy(uploadedKey = uploaded.key)
         }
 
@@ -722,31 +748,33 @@ fun ComposeWorkbench(
             if (origFile.exists()) {
                 val oBytes = withContext(Dispatchers.IO) { origFile.readBytes() }
                 val oRes = api.uploadMediaBytes(oBytes, origFile.name, "image/jpeg", forWhat = "meme")
-                oRes.getOrElse { err ->
-                    publishStatusText = err.message ?: "原图上传失败"
-                    return next.copy(uploadState = "failed", uploadError = err.message)
-                }.let { next = next.copy(uploadedOrigKey = it.key) }
+                oRes
+                    .getOrElse { err ->
+                        publishStatusText = err.message ?: "原图上传失败"
+                        return next.copy(uploadState = "failed", uploadError = err.message)
+                    }.let { next = next.copy(uploadedOrigKey = it.key) }
             }
         }
         return next.copy(uploadState = "ok")
     }
 
-    fun trayItemsToJsonArray(items: List<ComposeTrayItem>): JsonArray = JsonArray(
-        items.map { it ->
-            buildJsonObject {
-                if (it.keptRemoteUrl != null && !it.isMasked) {
-                    put("keep", JsonPrimitive(it.keptRemoteUrl))
-                } else {
-                    put("key", JsonPrimitive(it.uploadedKey.orEmpty()))
-                    if (it.uploadedPosterKey != null) put("poster", JsonPrimitive(it.uploadedPosterKey))
-                    if (it.width > 0) put("w", JsonPrimitive(it.width))
-                    if (it.height > 0) put("h", JsonPrimitive(it.height))
-                    if (it.isLive) put("kind", JsonPrimitive("l"))
-                    if (it.uploadedOrigKey != null) put("orig", JsonPrimitive(it.uploadedOrigKey))
+    fun trayItemsToJsonArray(items: List<ComposeTrayItem>): JsonArray =
+        JsonArray(
+            items.map { it ->
+                buildJsonObject {
+                    if (it.keptRemoteUrl != null && !it.isMasked) {
+                        put("keep", JsonPrimitive(it.keptRemoteUrl))
+                    } else {
+                        put("key", JsonPrimitive(it.uploadedKey.orEmpty()))
+                        if (it.uploadedPosterKey != null) put("poster", JsonPrimitive(it.uploadedPosterKey))
+                        if (it.width > 0) put("w", JsonPrimitive(it.width))
+                        if (it.height > 0) put("h", JsonPrimitive(it.height))
+                        if (it.isLive) put("kind", JsonPrimitive("l"))
+                        if (it.uploadedOrigKey != null) put("orig", JsonPrimitive(it.uploadedOrigKey))
+                    }
                 }
-            }
-        },
-    )
+            },
+        )
 
     fun submitPublish() {
         if (publishing) return
@@ -782,28 +810,30 @@ fun ComposeWorkbench(
                     }
                 }
                 trayItems = updatedTray
-                val itemsChanged = updatedTray.any { it.keptRemoteUrl == null || it.isMasked } ||
-                    updatedTray.mapNotNull { it.keptRemoteUrl } != editingMeme.mediaItems.map { MediaUrlRewriter.rewriteMediaUrl(it.resolvedFullUrl) }
+                val itemsChanged =
+                    updatedTray.any { it.keptRemoteUrl == null || it.isMasked } ||
+                        updatedTray.mapNotNull { it.keptRemoteUrl } != editingMeme.mediaItems.map { MediaUrlRewriter.rewriteMediaUrl(it.resolvedFullUrl) }
 
-                api.patchMemeFull(
-                    memeId = editingMeme.id,
-                    title = title.trim(),
-                    content = contentField.text.trim(),
-                    tags = selectedTags,
-                    spoiler = spoiler,
-                    aiOff = if (aiToggleAllowed) aiOff else null,
-                    items = if (itemsChanged) trayItemsToJsonArray(updatedTray) else null,
-                ).fold(
-                    onSuccess = { updated ->
-                        publishing = false
-                        onEdited(updated)
-                        onDismiss()
-                    },
-                    onFailure = { err ->
-                        publishStatusText = err.message ?: "保存修改失败"
-                        publishing = false
-                    },
-                )
+                api
+                    .patchMemeFull(
+                        memeId = editingMeme.id,
+                        title = title.trim(),
+                        content = contentField.text.trim(),
+                        tags = selectedTags,
+                        spoiler = spoiler,
+                        aiOff = if (aiToggleAllowed) aiOff else null,
+                        items = if (itemsChanged) trayItemsToJsonArray(updatedTray) else null,
+                    ).fold(
+                        onSuccess = { updated ->
+                            publishing = false
+                            onEdited(updated)
+                            onDismiss()
+                        },
+                        onFailure = { err ->
+                            publishStatusText = err.message ?: "保存修改失败"
+                            publishing = false
+                        },
+                    )
                 return@launch
             }
 
@@ -814,24 +844,25 @@ fun ComposeWorkbench(
                     publishing = false
                     return@launch
                 }
-                api.createMemeFull(
-                    title = title.trim(),
-                    content = contentField.text.trim(),
-                    tags = selectedTags,
-                    spoiler = spoiler,
-                    shareUrl = linkLoadedRaw,
-                ).fold(
-                    onSuccess = { id ->
-                        db.putKv(COMPOSE_DRAFT_KV_KEY, "")
-                        publishing = false
-                        onPublished(listOf(id))
-                        onDismiss()
-                    },
-                    onFailure = { err ->
-                        publishStatusText = err.message ?: "发布失败"
-                        publishing = false
-                    },
-                )
+                api
+                    .createMemeFull(
+                        title = title.trim(),
+                        content = contentField.text.trim(),
+                        tags = selectedTags,
+                        spoiler = spoiler,
+                        shareUrl = linkLoadedRaw,
+                    ).fold(
+                        onSuccess = { id ->
+                            db.putKv(COMPOSE_DRAFT_KV_KEY, "")
+                            publishing = false
+                            onPublished(listOf(id))
+                            onDismiss()
+                        },
+                        onFailure = { err ->
+                            publishStatusText = err.message ?: "发布失败"
+                            publishing = false
+                        },
+                    )
                 return@launch
             }
 
@@ -854,26 +885,27 @@ fun ComposeWorkbench(
                     updatedTray[i] = up
                 }
                 trayItems = updatedTray
-                api.createMemeFull(
-                    kind = "text",
-                    title = title.trim(),
-                    content = contentField.text.trim(),
-                    tags = selectedTags,
-                    spoiler = spoiler,
-                    layout = "grid",
-                    items = trayItemsToJsonArray(updatedTray),
-                ).fold(
-                    onSuccess = { id ->
-                        db.putKv(COMPOSE_DRAFT_KV_KEY, "")
-                        publishing = false
-                        onPublished(listOf(id))
-                        onDismiss()
-                    },
-                    onFailure = { err ->
-                        publishStatusText = err.message ?: "发布失败"
-                        publishing = false
-                    },
-                )
+                api
+                    .createMemeFull(
+                        kind = "text",
+                        title = title.trim(),
+                        content = contentField.text.trim(),
+                        tags = selectedTags,
+                        spoiler = spoiler,
+                        layout = "grid",
+                        items = trayItemsToJsonArray(updatedTray),
+                    ).fold(
+                        onSuccess = { id ->
+                            db.putKv(COMPOSE_DRAFT_KV_KEY, "")
+                            publishing = false
+                            onPublished(listOf(id))
+                            onDismiss()
+                        },
+                        onFailure = { err ->
+                            publishStatusText = err.message ?: "发布失败"
+                            publishing = false
+                        },
+                    )
                 return@launch
             }
 
@@ -911,55 +943,66 @@ fun ComposeWorkbench(
             val publishedIds = batches.mapNotNull { it.alreadyPostedId }.toMutableList()
 
             for ((pIdx, batch) in pending.withIndex()) {
-                publishStatusText = if (pending.size > 1) {
-                    "正在发布 ${pIdx + 1}/${pending.size}…"
-                } else {
-                    "正在发布…"
-                }
-                val batchItemIds = batch.items.map { it.id }.toSet()
-                val res = api.createMemeFull(
-                    title = title.trim(),
-                    content = contentField.text.trim(),
-                    tags = selectedTags,
-                    spoiler = spoiler,
-                    aiOff = if (aiToggleAllowed) aiOff else false,
-                    layout = "carousel",
-                    items = trayItemsToJsonArray(batch.items),
-                )
-                val newId = res.getOrElse { err ->
-                    publishStatusText = if (publishedIds.isNotEmpty()) {
-                        "已发出 ${publishedIds.size} 帖，剩余 ${pending.size - pIdx} 帖失败：${err.message}"
+                publishStatusText =
+                    if (pending.size > 1) {
+                        "正在发布 ${pIdx + 1}/${pending.size}…"
                     } else {
-                        err.message ?: "发布失败"
+                        "正在发布…"
                     }
-                    publishing = false
-                    return@launch
-                }
+                val batchItemIds = batch.items.map { it.id }.toSet()
+                val res =
+                    api.createMemeFull(
+                        title = title.trim(),
+                        content = contentField.text.trim(),
+                        tags = selectedTags,
+                        spoiler = spoiler,
+                        aiOff = if (aiToggleAllowed) aiOff else false,
+                        layout = "carousel",
+                        items = trayItemsToJsonArray(batch.items),
+                    )
+                val newId =
+                    res.getOrElse { err ->
+                        publishStatusText =
+                            if (publishedIds.isNotEmpty()) {
+                                "已发出 ${publishedIds.size} 帖，剩余 ${pending.size - pIdx} 帖失败：${err.message}"
+                            } else {
+                                err.message ?: "发布失败"
+                            }
+                        publishing = false
+                        return@launch
+                    }
                 publishedIds += newId
-                trayItems = trayItems.map { item ->
-                    if (item.id in batchItemIds) item.copy(postedMemeId = newId) else item
-                }
+                trayItems =
+                    trayItems.map { item ->
+                        if (item.id in batchItemIds) item.copy(postedMemeId = newId) else item
+                    }
             }
 
             // 3. Attach puzzle if configured on first published post (or pending retry target)
             val targetPuzzleMemeId = pendingPuzzleMemeId ?: publishedIds.firstOrNull()
-            val finalPublishedIds = if (publishedIds.isNotEmpty()) {
-                publishedIds.toList()
-            } else {
-                pendingPublishedIds.ifEmpty { listOfNotNull(targetPuzzleMemeId) }
-            }
+            val finalPublishedIds =
+                if (publishedIds.isNotEmpty()) {
+                    publishedIds.toList()
+                } else {
+                    pendingPublishedIds.ifEmpty { listOfNotNull(targetPuzzleMemeId) }
+                }
             if (puzzleDraft.layers.isNotEmpty() && targetPuzzleMemeId != null) {
                 publishStatusText = "正在挂载解密谜题…"
-                val resolvedLayers = puzzleDraft.layers.map { l ->
-                    if ((l.kind == "image" || l.kind == "stego") && l.clueLocalPath != null && l.uploadedImgUrl.isNullOrBlank()) {
-                        val f = File(l.clueLocalPath)
-                        if (f.exists()) {
-                            val bytes = withContext(Dispatchers.IO) { f.readBytes() }
-                            val up = api.uploadMediaBytes(bytes, f.name, "image/jpeg", forWhat = "meme").getOrNull()
-                            if (up != null) l.copy(uploadedImgUrl = up.url) else l
-                        } else l
-                    } else l
-                }
+                val resolvedLayers =
+                    puzzleDraft.layers.map { l ->
+                        if ((l.kind == "image" || l.kind == "stego") && l.clueLocalPath != null && l.uploadedImgUrl.isNullOrBlank()) {
+                            val f = File(l.clueLocalPath)
+                            if (f.exists()) {
+                                val bytes = withContext(Dispatchers.IO) { f.readBytes() }
+                                val up = api.uploadMediaBytes(bytes, f.name, "image/jpeg", forWhat = "meme").getOrNull()
+                                if (up != null) l.copy(uploadedImgUrl = up.url) else l
+                            } else {
+                                l
+                            }
+                        } else {
+                            l
+                        }
+                    }
                 val resolvedPuzzleDraft = puzzleDraft.copy(layers = resolvedLayers)
                 puzzleDraft = resolvedPuzzleDraft
                 val pzRes = api.attachMemePuzzle(targetPuzzleMemeId, resolvedPuzzleDraft)
@@ -983,9 +1026,10 @@ fun ComposeWorkbench(
     }
 
     val currentBatches = remember(trayItems, strategy) { planPublishBatches(trayItems, strategy) }
-    val publishLabel = remember(genre, currentBatches, isEditing, pendingPuzzleMemeId) {
-        if (isEditing) "保存修改" else computePublishButtonLabel(genre, currentBatches, pendingPuzzleMemeId)
-    }
+    val publishLabel =
+        remember(genre, currentBatches, isEditing, pendingPuzzleMemeId) {
+            if (isEditing) "保存修改" else computePublishButtonLabel(genre, currentBatches, pendingPuzzleMemeId)
+        }
 
     Dialog(
         onDismissRequest = { attemptClose() },
@@ -995,1126 +1039,1176 @@ fun ComposeWorkbench(
         DialogBackOwnerScope {
             BackHandler { attemptClose() }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.bg),
-        ) {
-            // Top Bar: ✕  发帖 / 编辑  (●图文 | 文字 | 链接)
-            Surface(color = palette.surface) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .height(ForHappyDimens.topBarHeight)
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { attemptClose() }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "关闭", tint = palette.text)
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg),
+            ) {
+                // Top Bar: ✕  发帖 / 编辑  (●图文 | 文字 | 链接)
+                Surface(color = palette.surface) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .height(ForHappyDimens.topBarHeight)
+                                .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { attemptClose() }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "关闭", tint = palette.text)
+                            }
+                            Text(
+                                text = if (isEditing) "编辑 No.${editingMeme?.id}" else "发帖",
+                                color = palette.text,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
                         }
-                        Text(
-                            text = if (isEditing) "编辑 No.${editingMeme?.id}" else "发帖",
-                            color = palette.text,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
 
-                    if (!isEditing) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            listOf(
-                                ComposeGenre.IMAGE to "图文",
-                                ComposeGenre.TEXT to "文字",
-                                ComposeGenre.LINK to "链接",
-                            ).forEach { (g, label) ->
-                                val selected = genre == g
-                                Surface(
-                                    color = if (selected) palette.primaryContainer else palette.surface2,
-                                    shape = RoundedCornerShape(999.dp),
-                                    modifier = Modifier
-                                        .border(
-                                            1.dp,
-                                            if (selected) palette.primary else palette.line,
-                                            RoundedCornerShape(999.dp),
+                        if (!isEditing) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                listOf(
+                                    ComposeGenre.IMAGE to "图文",
+                                    ComposeGenre.TEXT to "文字",
+                                    ComposeGenre.LINK to "链接",
+                                ).forEach { (g, label) ->
+                                    val selected = genre == g
+                                    Surface(
+                                        color = if (selected) palette.primaryContainer else palette.surface2,
+                                        shape = RoundedCornerShape(999.dp),
+                                        modifier =
+                                            Modifier
+                                                .border(
+                                                    1.dp,
+                                                    if (selected) palette.primary else palette.line,
+                                                    RoundedCornerShape(999.dp),
+                                                ).clickable(enabled = !publishing, role = Role.Button) {
+                                                    if (g != genre) {
+                                                        if (trayItems.isNotEmpty() && g == ComposeGenre.LINK) {
+                                                            pendingGenreSwitch = g
+                                                        } else {
+                                                            genre = g
+                                                        }
+                                                    }
+                                                },
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            color = if (selected) palette.primary else palette.muted,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                         )
-                                        .clickable(enabled = !publishing, role = Role.Button) {
-                                            if (g != genre) {
-                                                if (trayItems.isNotEmpty() && g == ComposeGenre.LINK) {
-                                                    pendingGenreSwitch = g
-                                                } else {
-                                                    genre = g
-                                                }
-                                            }
-                                        },
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider(color = palette.line)
+
+                // Main scrollable workspace
+                LazyColumn(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    contentPadding = PaddingValues(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    // Pending draft restore banner
+                    pendingDraftBanner?.let { snap ->
+                        item(key = "draft_banner") {
+                            Surface(
+                                color = palette.primaryContainer.copy(alpha = 0.7f),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, palette.primary.copy(alpha = 0.4f), RoundedCornerShape(12.dp)),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     Text(
-                                        text = label,
-                                        color = if (selected) palette.primary else palette.muted,
-                                        fontSize = 12.sp,
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            HorizontalDivider(color = palette.line)
-
-            // Main scrollable workspace
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                // Pending draft restore banner
-                pendingDraftBanner?.let { snap ->
-                    item(key = "draft_banner") {
-                        Surface(
-                            color = palette.primaryContainer.copy(alpha = 0.7f),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, palette.primary.copy(alpha = 0.4f), RoundedCornerShape(12.dp)),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text(
-                                    text = "有 1 份草稿 · 继续编辑",
-                                    color = palette.text,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    TextButton(onClick = {
-                                        genre = snap.genre
-                                        strategy = snap.strategy
-                                        trayItems = snap.trayItems
-                                        title = snap.title
-                                        contentField = TextFieldValue(snap.content, TextRange(snap.content.length))
-                                        selectedTags = snap.tags
-                                        spoiler = snap.spoiler
-                                        aiOff = snap.aiOff
-                                        shareRawUrl = snap.shareRawUrl
-                                        puzzleDraft = snap.puzzle
-                                        pendingDraftBanner = null
-                                    }) {
-                                        Text("恢复", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                    }
-                                    TextButton(onClick = {
-                                        pendingDraftBanner = null
-                                        scope.launch { db.putKv(COMPOSE_DRAFT_KV_KEY, "") }
-                                    }) {
-                                        Text("丢弃", color = palette.muted, fontSize = 12.sp)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Clipboard social link banner
-                clipboardBanner?.let { detected ->
-                    item(key = "clip_banner") {
-                        Surface(
-                            color = palette.surface2,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, palette.line, RoundedCornerShape(12.dp)),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Icon(Icons.Rounded.ContentPaste, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "检测到剪贴板链接 ${detected.hostLabel}",
+                                        text = "有 1 份草稿 · 继续编辑",
                                         color = palette.text,
                                         fontSize = 12.5.sp,
                                         fontWeight = FontWeight.Medium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
                                     )
-                                    Text(
-                                        text = detected.url,
-                                        color = palette.muted,
-                                        fontSize = 11.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                Surface(
-                                    color = palette.primary,
-                                    shape = RoundedCornerShape(999.dp),
-                                    modifier = Modifier.clickable(role = Role.Button) {
-                                        genre = ComposeGenre.LINK
-                                        shareRawUrl = detected.url
-                                        clipboardBanner = null
-                                        loadSocialLink(detected.url)
-                                    },
-                                ) {
-                                    Text(
-                                        text = "生成分享帖",
-                                        color = palette.onPrimary,
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { clipboardBanner = null },
-                                    modifier = Modifier.size(24.dp),
-                                ) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "忽略", tint = palette.muted, modifier = Modifier.size(15.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        TextButton(onClick = {
+                                            genre = snap.genre
+                                            strategy = snap.strategy
+                                            trayItems = snap.trayItems
+                                            title = snap.title
+                                            contentField = TextFieldValue(snap.content, TextRange(snap.content.length))
+                                            selectedTags = snap.tags
+                                            spoiler = snap.spoiler
+                                            aiOff = snap.aiOff
+                                            shareRawUrl = snap.shareRawUrl
+                                            puzzleDraft = snap.puzzle
+                                            pendingDraftBanner = null
+                                        }) {
+                                            Text("恢复", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        }
+                                        TextButton(onClick = {
+                                            pendingDraftBanner = null
+                                            scope.launch { db.putKv(COMPOSE_DRAFT_KV_KEY, "") }
+                                        }) {
+                                            Text("丢弃", color = palette.muted, fontSize = 12.sp)
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                // LINK MODE
-                if (genre == ComposeGenre.LINK) {
-                    item(key = "link_editor") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ForHappyTextField(
-                                value = shareRawUrl,
-                                onValueChange = {
-                                    shareRawUrl = it
-                                    if (it.trim() != linkLoadedRaw) {
-                                        linkPreview = null
+                    // Clipboard social link banner
+                    clipboardBanner?.let { detected ->
+                        item(key = "clip_banner") {
+                            Surface(
+                                color = palette.surface2,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, palette.line, RoundedCornerShape(12.dp)),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(Icons.Rounded.ContentPaste, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "检测到剪贴板链接 ${detected.hostLabel}",
+                                            color = palette.text,
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = detected.url,
+                                            color = palette.muted,
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
                                     }
+                                    Surface(
+                                        color = palette.primary,
+                                        shape = RoundedCornerShape(999.dp),
+                                        modifier =
+                                            Modifier.clickable(role = Role.Button) {
+                                                genre = ComposeGenre.LINK
+                                                shareRawUrl = detected.url
+                                                clipboardBanner = null
+                                                loadSocialLink(detected.url)
+                                            },
+                                    ) {
+                                        Text(
+                                            text = "生成分享帖",
+                                            color = palette.onPrimary,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { clipboardBanner = null },
+                                        modifier = Modifier.size(24.dp),
+                                    ) {
+                                        Icon(Icons.Rounded.Close, contentDescription = "忽略", tint = palette.muted, modifier = Modifier.size(15.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // LINK MODE
+                    if (genre == ComposeGenre.LINK) {
+                        item(key = "link_editor") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ForHappyTextField(
+                                    value = shareRawUrl,
+                                    onValueChange = {
+                                        shareRawUrl = it
+                                        if (it.trim() != linkLoadedRaw) {
+                                            linkPreview = null
+                                        }
+                                    },
+                                    label = "粘贴 B站 / 小红书 / X / 抖音等分享链接",
+                                    singleLine = false,
+                                    minLines = 2,
+                                    maxLines = 4,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = linkStatusText ?: "点击读取内容后预览发布",
+                                        color = palette.muted,
+                                        fontSize = 12.sp,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Button(
+                                        enabled = !loadingLink && shareRawUrl.isNotBlank(),
+                                        onClick = { loadSocialLink(shareRawUrl) },
+                                    ) {
+                                        if (loadingLink) {
+                                            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = palette.onPrimary)
+                                            Spacer(Modifier.width(6.dp))
+                                        }
+                                        Text(if (loadingLink) "读取中" else "读取内容")
+                                    }
+                                }
+
+                                linkPreview?.let { pv ->
+                                    Surface(
+                                        color = palette.surface,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .border(1.dp, palette.line, RoundedCornerShape(14.dp)),
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Icon(Icons.Rounded.Link, contentDescription = null, tint = palette.primary, modifier = Modifier.size(16.dp))
+                                                Text("内容预览就绪", color = palette.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                            }
+                                            if (pv.description.isNotBlank()) {
+                                                Text(pv.description, color = palette.text, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                                            }
+                                            if (pv.media.isNotEmpty()) {
+                                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    itemsIndexed(pv.media) { index, m ->
+                                                        AsyncImage(
+                                                            model = MediaUrlRewriter.rewriteMediaUrl(m.poster ?: m.url),
+                                                            imageLoader = api.imageLoader,
+                                                            contentDescription = linkPreviewImageContentDescription(index, pv.media.size),
+                                                            contentScale = ContentScale.Crop,
+                                                            modifier =
+                                                                Modifier
+                                                                    .size(84.dp)
+                                                                    .clip(RoundedCornerShape(10.dp)),
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // MEDIA TRAY (IMAGE mode, or TEXT mode when user chose "+ 配图")
+                    if (genre == ComposeGenre.IMAGE || (genre == ComposeGenre.TEXT && showTextMediaTray)) {
+                        item(key = "media_tray_section") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (genre == ComposeGenre.IMAGE && trayItems.size >= 2 && !isEditing) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text("发布方式", color = palette.muted, fontSize = 12.sp)
+                                        listOf(
+                                            PublishStrategy.MERGE_ONE to "合并一帖",
+                                            PublishStrategy.SOLO_EACH to "每张单发",
+                                            PublishStrategy.CUSTOM to "自定义",
+                                        ).forEach { (st, label) ->
+                                            FilterChip(
+                                                selected = strategy == st,
+                                                onClick = { strategy = st },
+                                                label = { Text(label, fontSize = 11.5.sp) },
+                                                colors =
+                                                    FilterChipDefaults.filterChipColors(
+                                                        selectedContainerColor = palette.primaryContainer,
+                                                        selectedLabelColor = palette.primary,
+                                                    ),
+                                            )
+                                        }
+                                    }
+                                }
+
+                                if (trayItems.isEmpty() && genre == ComposeGenre.IMAGE) {
+                                    Surface(
+                                        color = palette.surface,
+                                        shape = RoundedCornerShape(16.dp),
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .border(1.dp, palette.line, RoundedCornerShape(16.dp))
+                                                .clickable(role = Role.Button) { launchMultiPicker() },
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(vertical = 28.dp, horizontal = 16.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Icon(Icons.Rounded.Image, contentDescription = null, tint = palette.primary, modifier = Modifier.size(32.dp))
+                                            Text("点击从相册选择图片 / 视频 / GIF", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                            Text("最多 $MAX_COMPOSE_FILES 个 · 单个 ≤ 20MB · 大图自动压缩", color = palette.muted, fontSize = 11.5.sp)
+                                        }
+                                    }
+                                } else {
+                                    val stepPx = with(LocalDensity.current) { 82.dp.toPx() }
+                                    val latestTray by rememberUpdatedState(trayItems)
+
+                                    LazyRow(
+                                        userScrollEnabled = draggingId == null,
+                                        horizontalArrangement =
+                                            Arrangement.spacedBy(
+                                                if (genre == ComposeGenre.IMAGE && strategy == PublishStrategy.SOLO_EACH) 14.dp else 4.dp,
+                                            ),
+                                        verticalAlignment = Alignment.Top,
+                                    ) {
+                                        itemsIndexed(trayItems, key = { _, it -> it.id }) { idx, item ->
+                                            val isBeingDragged = draggingId == item.id
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                                    modifier =
+                                                        Modifier
+                                                            .offset {
+                                                                IntOffset(if (isBeingDragged) draggingAccumX.roundToInt() else 0, 0)
+                                                            }.pointerInput(item.id) {
+                                                                detectDragGesturesAfterLongPress(
+                                                                    onDragStart = {
+                                                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                                        draggingId = item.id
+                                                                        draggingAccumX = 0f
+                                                                    },
+                                                                    onDrag = { change, dragAmount ->
+                                                                        change.consume()
+                                                                        draggingAccumX += dragAmount.x
+                                                                        val curList = latestTray
+                                                                        val curIdx = curList.indexOfFirst { it.id == item.id }
+                                                                        if (curIdx >= 0) {
+                                                                            if (draggingAccumX > stepPx && curIdx < curList.lastIndex) {
+                                                                                trayItems = swapAdjacentItem(curList, curIdx, 1)
+                                                                                draggingAccumX -= stepPx
+                                                                            } else if (draggingAccumX < -stepPx && curIdx > 0) {
+                                                                                trayItems = swapAdjacentItem(curList, curIdx, -1)
+                                                                                draggingAccumX += stepPx
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                    onDragEnd = {
+                                                                        draggingId = null
+                                                                        draggingAccumX = 0f
+                                                                    },
+                                                                    onDragCancel = {
+                                                                        draggingId = null
+                                                                        draggingAccumX = 0f
+                                                                    },
+                                                                )
+                                                            },
+                                                ) {
+                                                    val canEditItem = item.postedMemeId == null && !publishing
+                                                    Box(
+                                                        modifier =
+                                                            Modifier
+                                                                .size(78.dp)
+                                                                .clip(RoundedCornerShape(12.dp))
+                                                                .border(
+                                                                    width = if (item.isOverLimit || item.uploadState == "failed") 2.dp else 1.dp,
+                                                                    color =
+                                                                        when {
+                                                                            item.isOverLimit || item.uploadState == "failed" -> palette.danger
+                                                                            item.postedMemeId != null -> palette.primary
+                                                                            else -> palette.line
+                                                                        },
+                                                                    shape = RoundedCornerShape(12.dp),
+                                                                ).semantics {
+                                                                    stateDescription = "第 ${idx + 1} 项，共 ${trayItems.size} 项"
+                                                                    if (canEditItem) {
+                                                                        val actions = mutableListOf<CustomAccessibilityAction>()
+                                                                        if (idx > 0) {
+                                                                            actions +=
+                                                                                CustomAccessibilityAction("前移一位") {
+                                                                                    val curIdx = latestTray.indexOfFirst { it.id == item.id }
+                                                                                    if (curIdx > 0) {
+                                                                                        trayItems = swapAdjacentItem(latestTray, curIdx, -1)
+                                                                                        true
+                                                                                    } else {
+                                                                                        false
+                                                                                    }
+                                                                                }
+                                                                            actions +=
+                                                                                CustomAccessibilityAction("设为封面") {
+                                                                                    val curIdx = latestTray.indexOfFirst { it.id == item.id }
+                                                                                    if (curIdx > 0) {
+                                                                                        val list = latestTray.toMutableList()
+                                                                                        val moved = list.removeAt(curIdx)
+                                                                                        list.add(0, moved)
+                                                                                        trayItems = list
+                                                                                        true
+                                                                                    } else {
+                                                                                        false
+                                                                                    }
+                                                                                }
+                                                                        }
+                                                                        if (idx < trayItems.lastIndex) {
+                                                                            actions +=
+                                                                                CustomAccessibilityAction("后移一位") {
+                                                                                    val curIdx = latestTray.indexOfFirst { it.id == item.id }
+                                                                                    if (curIdx >= 0 && curIdx < latestTray.lastIndex) {
+                                                                                        trayItems = swapAdjacentItem(latestTray, curIdx, 1)
+                                                                                        true
+                                                                                    } else {
+                                                                                        false
+                                                                                    }
+                                                                                }
+                                                                        }
+                                                                        if (actions.isNotEmpty()) {
+                                                                            customActions = actions
+                                                                        }
+                                                                    }
+                                                                }.clickable(enabled = canEditItem, role = Role.Button) {
+                                                                    activeCardMenuId = item.id
+                                                                },
+                                                    ) {
+                                                        val thumbModel: Any? =
+                                                            when {
+                                                                item.posterLocalPath != null -> File(item.posterLocalPath)
+                                                                item.maskedFilePath != null -> File(item.maskedFilePath)
+                                                                item.localFilePath != null -> File(item.localFilePath)
+                                                                else -> item.keptRemoteUrl
+                                                            }
+                                                        AsyncImage(
+                                                            model = thumbModel,
+                                                            imageLoader = api.imageLoader,
+                                                            contentDescription = "媒体 ${idx + 1}",
+                                                            contentScale = ContentScale.Crop,
+                                                            modifier = Modifier.fillMaxSize(),
+                                                        )
+
+                                                        // Top-left index badge
+                                                        Surface(
+                                                            color = Color.Black.copy(alpha = 0.64f),
+                                                            shape = CircleShape,
+                                                            modifier =
+                                                                Modifier
+                                                                    .align(Alignment.TopStart)
+                                                                    .padding(4.dp),
+                                                        ) {
+                                                            Text(
+                                                                text = "${idx + 1}",
+                                                                color = Color.White,
+                                                                fontSize = 10.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
+                                                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                                                            )
+                                                        }
+
+                                                        // Top-right media indicator
+                                                        when {
+                                                            item.isMasked -> {
+                                                                Surface(
+                                                                    color = palette.primary,
+                                                                    shape = RoundedCornerShape(6.dp),
+                                                                    modifier =
+                                                                        Modifier
+                                                                            .align(Alignment.TopEnd)
+                                                                            .padding(4.dp),
+                                                                ) {
+                                                                    Text("打码", color = palette.onPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
+                                                                }
+                                                            }
+                                                            item.isVideo -> {
+                                                                Surface(
+                                                                    color = Color.Black.copy(alpha = 0.72f),
+                                                                    shape = RoundedCornerShape(6.dp),
+                                                                    modifier =
+                                                                        Modifier
+                                                                            .align(Alignment.TopEnd)
+                                                                            .padding(4.dp),
+                                                                ) {
+                                                                    Row(
+                                                                        verticalAlignment = Alignment.CenterVertically,
+                                                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                                                                    ) {
+                                                                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(10.dp))
+                                                                        Text(formatSec(item.durationSec), color = Color.White, fontSize = 9.sp)
+                                                                    }
+                                                                }
+                                                            }
+                                                            item.isGif -> {
+                                                                Surface(
+                                                                    color = Color.Black.copy(alpha = 0.68f),
+                                                                    shape = RoundedCornerShape(6.dp),
+                                                                    modifier =
+                                                                        Modifier
+                                                                            .align(Alignment.TopEnd)
+                                                                            .padding(4.dp),
+                                                                ) {
+                                                                    Text("GIF", color = Color.White, fontSize = 9.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
+                                                                }
+                                                            }
+                                                        }
+
+                                                        // Bottom status badge (over limit / posted / failed)
+                                                        if (item.isOverLimit) {
+                                                            Box(
+                                                                modifier =
+                                                                    Modifier
+                                                                        .align(Alignment.BottomCenter)
+                                                                        .fillMaxWidth()
+                                                                        .background(palette.danger.copy(alpha = 0.9f))
+                                                                        .padding(vertical = 2.dp),
+                                                                contentAlignment = Alignment.Center,
+                                                            ) {
+                                                                Text("超过 20MB", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                                                            }
+                                                        } else if (item.postedMemeId != null) {
+                                                            Box(
+                                                                modifier =
+                                                                    Modifier
+                                                                        .align(Alignment.BottomCenter)
+                                                                        .fillMaxWidth()
+                                                                        .background(palette.primary.copy(alpha = 0.88f))
+                                                                        .padding(vertical = 2.dp),
+                                                                contentAlignment = Alignment.Center,
+                                                            ) {
+                                                                Text("✓ No.${item.postedMemeId}", color = palette.onPrimary, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                                                            }
+                                                        } else if (item.uploadState == "failed") {
+                                                            Box(
+                                                                modifier =
+                                                                    Modifier
+                                                                        .align(Alignment.BottomCenter)
+                                                                        .fillMaxWidth()
+                                                                        .background(palette.danger.copy(alpha = 0.88f))
+                                                                        .padding(vertical = 2.dp),
+                                                                contentAlignment = Alignment.Center,
+                                                            ) {
+                                                                Text("⚠ 失败", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                                                            }
+                                                        }
+
+                                                        DropdownMenu(
+                                                            expanded = activeCardMenuId == item.id,
+                                                            onDismissRequest = { activeCardMenuId = null },
+                                                        ) {
+                                                            if (!item.isVideo && !item.isGif) {
+                                                                DropdownMenuItem(
+                                                                    text = { Text(if (item.isMasked) "重新打码" else "局部打码") },
+                                                                    onClick = {
+                                                                        activeCardMenuId = null
+                                                                        val imageIdx = trayItems.indexOfFirst { it.id == item.id }
+                                                                        if (imageIdx >= 0) {
+                                                                            if (item.localFilePath == null && item.keptRemoteUrl != null) {
+                                                                                scope.launch {
+                                                                                    val f = api.fetchCachedMediaFile(item.keptRemoteOrigUrl ?: item.keptRemoteUrl)
+                                                                                    if (f != null) {
+                                                                                        val staged = ComposeMediaStager.stageFile(context, f, existingId = item.id)
+                                                                                        if (staged != null) {
+                                                                                            trayItems =
+                                                                                                trayItems.map { cur ->
+                                                                                                    if (cur.id == item.id) {
+                                                                                                        cur.copy(localFilePath = staged.localFilePath, width = staged.width, height = staged.height)
+                                                                                                    } else {
+                                                                                                        cur
+                                                                                                    }
+                                                                                                }
+                                                                                            maskEditorTargetIndex = imageIdx
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            } else {
+                                                                                maskEditorTargetIndex = imageIdx
+                                                                            }
+                                                                        }
+                                                                    },
+                                                                )
+                                                            }
+                                                            if (idx > 0) {
+                                                                DropdownMenuItem(
+                                                                    text = { Text("前移一位") },
+                                                                    onClick = {
+                                                                        activeCardMenuId = null
+                                                                        val curIdx = trayItems.indexOfFirst { it.id == item.id }
+                                                                        if (curIdx > 0) {
+                                                                            trayItems = swapAdjacentItem(trayItems, curIdx, -1)
+                                                                        }
+                                                                    },
+                                                                )
+                                                            }
+                                                            if (idx < trayItems.lastIndex) {
+                                                                DropdownMenuItem(
+                                                                    text = { Text("后移一位") },
+                                                                    onClick = {
+                                                                        activeCardMenuId = null
+                                                                        val curIdx = trayItems.indexOfFirst { it.id == item.id }
+                                                                        if (curIdx >= 0 && curIdx < trayItems.lastIndex) {
+                                                                            trayItems = swapAdjacentItem(trayItems, curIdx, 1)
+                                                                        }
+                                                                    },
+                                                                )
+                                                            }
+                                                            if (idx > 0) {
+                                                                DropdownMenuItem(
+                                                                    text = { Text("设为封面") },
+                                                                    onClick = {
+                                                                        activeCardMenuId = null
+                                                                        val curIdx = trayItems.indexOfFirst { it.id == item.id }
+                                                                        if (curIdx > 0) {
+                                                                            val list = trayItems.toMutableList()
+                                                                            val moved = list.removeAt(curIdx)
+                                                                            list.add(0, moved)
+                                                                            trayItems = list
+                                                                        }
+                                                                    },
+                                                                )
+                                                            }
+                                                            DropdownMenuItem(
+                                                                text = { Text("替换") },
+                                                                onClick = {
+                                                                    activeCardMenuId = null
+                                                                    replaceTargetId = item.id
+                                                                    StealthExemptionGate.markInternalJump()
+                                                                    singleReplacePicker.launch(
+                                                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo),
+                                                                    )
+                                                                },
+                                                            )
+                                                            DropdownMenuItem(
+                                                                text = { Text("移除", color = palette.danger) },
+                                                                onClick = {
+                                                                    activeCardMenuId = null
+                                                                    trayItems = trayItems.filterNot { it.id == item.id }
+                                                                },
+                                                            )
+                                                        }
+                                                    }
+
+                                                    if (genre == ComposeGenre.IMAGE && strategy == PublishStrategy.CUSTOM && !isEditing) {
+                                                        val solo = item.soloInCustom
+                                                        Surface(
+                                                            color = if (solo) palette.primaryContainer else palette.surface2,
+                                                            shape = RoundedCornerShape(8.dp),
+                                                            modifier =
+                                                                Modifier
+                                                                    .border(1.dp, if (solo) palette.primary else palette.line, RoundedCornerShape(8.dp))
+                                                                    .clickable(enabled = item.postedMemeId == null && !publishing, role = Role.Button) {
+                                                                        trayItems =
+                                                                            trayItems.map { cur ->
+                                                                                if (cur.id == item.id) cur.copy(soloInCustom = !cur.soloInCustom) else cur
+                                                                            }
+                                                                    },
+                                                        ) {
+                                                            Text(
+                                                                text = if (solo) "单 ▾" else "合 ▾",
+                                                                color = if (solo) palette.primary else palette.muted,
+                                                                fontSize = 11.sp,
+                                                                fontWeight = FontWeight.SemiBold,
+                                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                }
+
+                                                // Thin connector line between merged cards
+                                                if (genre == ComposeGenre.IMAGE && strategy == PublishStrategy.MERGE_ONE && idx < trayItems.lastIndex) {
+                                                    Box(
+                                                        modifier =
+                                                            Modifier
+                                                                .width(10.dp)
+                                                                .height(2.dp)
+                                                                .background(palette.primary.copy(alpha = 0.45f)),
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        if (trayItems.size < MAX_COMPOSE_FILES) {
+                                            item(key = "tray_add") {
+                                                Box(
+                                                    modifier =
+                                                        Modifier
+                                                            .size(78.dp)
+                                                            .clip(RoundedCornerShape(12.dp))
+                                                            .border(1.5.dp, palette.line, RoundedCornerShape(12.dp))
+                                                            .clickable(enabled = !publishing, role = Role.Button) { launchMultiPicker() },
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    Icon(Icons.Rounded.Add, contentDescription = "继续添加", tint = palette.muted, modifier = Modifier.size(26.dp))
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Volume stats line
+                                    val localItems = trayItems.filter { it.keptRemoteUrl == null }
+                                    if (localItems.isNotEmpty()) {
+                                        val origTotal = localItems.sumOf { it.originalBytes }
+                                        val effTotal = localItems.sumOf { it.effectiveBytes }
+                                        val infoText =
+                                            buildString {
+                                                append("共 ${trayItems.size} 项")
+                                                if (origTotal > effTotal) {
+                                                    append(" · ${formatByteSize(origTotal)} → 压缩后约 ${formatByteSize(effTotal)}")
+                                                } else {
+                                                    append(" · ${formatByteSize(effTotal)}")
+                                                }
+                                                if (genre == ComposeGenre.IMAGE && currentBatches.size > 1) {
+                                                    append(" · 将发布 ${currentBatches.size} 帖")
+                                                }
+                                            }
+                                        Text(
+                                            text = infoText,
+                                            color = palette.muted,
+                                            fontSize = 11.5.sp,
+                                            style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // TEXT mode optional image attachment trigger
+                    if (genre == ComposeGenre.TEXT && !showTextMediaTray) {
+                        item(key = "text_attach_btn") {
+                            OutlinedButton(
+                                onClick = {
+                                    showTextMediaTray = true
+                                    launchMultiPicker()
                                 },
-                                label = "粘贴 B站 / 小红书 / X / 抖音等分享链接",
-                                singleLine = false,
-                                minLines = 2,
-                                maxLines = 4,
+                            ) {
+                                Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("添加配图（可选）", fontSize = 12.5.sp)
+                            }
+                        }
+                    }
+
+                    // Title & Body Editor / Preview
+                    item(key = "title_and_body") {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ForHappyTextField(
+                                value = title,
+                                onValueChange = { title = it.take(80) },
+                                label = "标题（选填，80 字）",
+                                singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                             )
+
+                            if (genre == ComposeGenre.TEXT && textPreviewMode) {
+                                Surface(
+                                    color = palette.surface,
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 180.dp)
+                                            .border(1.dp, palette.line, RoundedCornerShape(12.dp)),
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp)) {
+                                        RichChatBodyView(
+                                            rawBody = contentField.text.ifBlank { "_暂无正文内容_" },
+                                            imageLoader = api.imageLoader,
+                                            textColor = palette.text,
+                                        )
+                                    }
+                                }
+                            } else {
+                                ForHappyTextField(
+                                    value = contentField,
+                                    onValueChange = { contentField = it },
+                                    label =
+                                        when (genre) {
+                                            ComposeGenre.TEXT -> "说点什么…（支持 Markdown）"
+                                            ComposeGenre.LINK -> "补充说明（选填）"
+                                            ComposeGenre.IMAGE -> "说点什么…（支持 Markdown，选填）"
+                                        },
+                                    singleLine = false,
+                                    minLines = if (genre == ComposeGenre.TEXT) 8 else 3,
+                                    maxLines = if (genre == ComposeGenre.TEXT) 16 else 6,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    }
+
+                    // Tags Section
+                    item(key = "tags_picker") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                Text("标签", color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    text = linkStatusText ?: "点击读取内容后预览发布",
-                                    color = palette.muted,
+                                    text = "＋ 自定义",
+                                    color = palette.primary,
                                     fontSize = 12.sp,
-                                    modifier = Modifier.weight(1f),
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.clickable(role = Role.Button) { showAddTagDialog = true },
                                 )
-                                Button(
-                                    enabled = !loadingLink && shareRawUrl.isNotBlank(),
-                                    onClick = { loadSocialLink(shareRawUrl) },
-                                ) {
-                                    if (loadingLink) {
-                                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = palette.onPrimary)
-                                        Spacer(Modifier.width(6.dp))
-                                    }
-                                    Text(if (loadingLink) "读取中" else "读取内容")
-                                }
                             }
 
-                            linkPreview?.let { pv ->
-                                Surface(
-                                    color = palette.surface,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .border(1.dp, palette.line, RoundedCornerShape(14.dp)),
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(10.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            Icon(Icons.Rounded.Link, contentDescription = null, tint = palette.primary, modifier = Modifier.size(16.dp))
-                                            Text("内容预览就绪", color = palette.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                        }
-                                        if (pv.description.isNotBlank()) {
-                                            Text(pv.description, color = palette.text, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
-                                        }
-                                        if (pv.media.isNotEmpty()) {
-                                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                itemsIndexed(pv.media) { index, m ->
-                                                    AsyncImage(
-                                                        model = MediaUrlRewriter.rewriteMediaUrl(m.poster ?: m.url),
-                                                        imageLoader = api.imageLoader,
-                                                        contentDescription = linkPreviewImageContentDescription(index, pv.media.size),
-                                                        contentScale = ContentScale.Crop,
-                                                        modifier = Modifier
-                                                            .size(84.dp)
-                                                            .clip(RoundedCornerShape(10.dp)),
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // MEDIA TRAY (IMAGE mode, or TEXT mode when user chose "+ 配图")
-                if (genre == ComposeGenre.IMAGE || (genre == ComposeGenre.TEXT && showTextMediaTray)) {
-                    item(key = "media_tray_section") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (genre == ComposeGenre.IMAGE && trayItems.size >= 2 && !isEditing) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                            if (selectedTags.isNotEmpty()) {
+                                FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    Text("发布方式", color = palette.muted, fontSize = 12.sp)
-                                    listOf(
-                                        PublishStrategy.MERGE_ONE to "合并一帖",
-                                        PublishStrategy.SOLO_EACH to "每张单发",
-                                        PublishStrategy.CUSTOM to "自定义",
-                                    ).forEach { (st, label) ->
-                                        FilterChip(
-                                            selected = strategy == st,
-                                            onClick = { strategy = st },
-                                            label = { Text(label, fontSize = 11.5.sp) },
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = palette.primaryContainer,
-                                                selectedLabelColor = palette.primary,
-                                            ),
-                                        )
-                                    }
-                                }
-                            }
-
-                            if (trayItems.isEmpty() && genre == ComposeGenre.IMAGE) {
-                                Surface(
-                                    color = palette.surface,
-                                    shape = RoundedCornerShape(16.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .border(1.dp, palette.line, RoundedCornerShape(16.dp))
-                                        .clickable(role = Role.Button) { launchMultiPicker() },
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(vertical = 28.dp, horizontal = 16.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    ) {
-                                        Icon(Icons.Rounded.Image, contentDescription = null, tint = palette.primary, modifier = Modifier.size(32.dp))
-                                        Text("点击从相册选择图片 / 视频 / GIF", color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                        Text("最多 $MAX_COMPOSE_FILES 个 · 单个 ≤ 20MB · 大图自动压缩", color = palette.muted, fontSize = 11.5.sp)
-                                    }
-                                }
-                            } else {
-                                val stepPx = with(LocalDensity.current) { 82.dp.toPx() }
-                                val latestTray by rememberUpdatedState(trayItems)
-
-                                LazyRow(
-                                    userScrollEnabled = draggingId == null,
-                                    horizontalArrangement = Arrangement.spacedBy(
-                                        if (genre == ComposeGenre.IMAGE && strategy == PublishStrategy.SOLO_EACH) 14.dp else 4.dp,
-                                    ),
-                                    verticalAlignment = Alignment.Top,
-                                ) {
-                                    itemsIndexed(trayItems, key = { _, it -> it.id }) { idx, item ->
-                                        val isBeingDragged = draggingId == item.id
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Column(
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                                modifier = Modifier
-                                                    .offset {
-                                                        IntOffset(if (isBeingDragged) draggingAccumX.roundToInt() else 0, 0)
-                                                    }
-                                                    .pointerInput(item.id) {
-                                                        detectDragGesturesAfterLongPress(
-                                                            onDragStart = {
-                                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                                draggingId = item.id
-                                                                draggingAccumX = 0f
-                                                            },
-                                                            onDrag = { change, dragAmount ->
-                                                                change.consume()
-                                                                draggingAccumX += dragAmount.x
-                                                                val curList = latestTray
-                                                                val curIdx = curList.indexOfFirst { it.id == item.id }
-                                                                if (curIdx >= 0) {
-                                                                    if (draggingAccumX > stepPx && curIdx < curList.lastIndex) {
-                                                                        trayItems = swapAdjacentItem(curList, curIdx, 1)
-                                                                        draggingAccumX -= stepPx
-                                                                    } else if (draggingAccumX < -stepPx && curIdx > 0) {
-                                                                        trayItems = swapAdjacentItem(curList, curIdx, -1)
-                                                                        draggingAccumX += stepPx
-                                                                    }
-                                                                }
-                                                            },
-                                                            onDragEnd = {
-                                                                draggingId = null
-                                                                draggingAccumX = 0f
-                                                            },
-                                                            onDragCancel = {
-                                                                draggingId = null
-                                                                draggingAccumX = 0f
-                                                            },
-                                                        )
-                                                    },
+                                    selectedTags.forEach { tag ->
+                                        Surface(
+                                            color = palette.primaryContainer,
+                                            shape = RoundedCornerShape(999.dp),
+                                            modifier =
+                                                Modifier
+                                                    .border(1.dp, palette.primary, RoundedCornerShape(999.dp))
+                                                    .clickable(role = Role.Button) { selectedTags = selectedTags - tag },
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
                                             ) {
-                                                val canEditItem = item.postedMemeId == null && !publishing
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(78.dp)
-                                                        .clip(RoundedCornerShape(12.dp))
-                                                        .border(
-                                                            width = if (item.isOverLimit || item.uploadState == "failed") 2.dp else 1.dp,
-                                                            color = when {
-                                                                item.isOverLimit || item.uploadState == "failed" -> palette.danger
-                                                                item.postedMemeId != null -> palette.primary
-                                                                else -> palette.line
-                                                            },
-                                                            shape = RoundedCornerShape(12.dp),
-                                                        )
-                                                        .semantics {
-                                                            stateDescription = "第 ${idx + 1} 项，共 ${trayItems.size} 项"
-                                                            if (canEditItem) {
-                                                                val actions = mutableListOf<CustomAccessibilityAction>()
-                                                                if (idx > 0) {
-                                                                    actions += CustomAccessibilityAction("前移一位") {
-                                                                        val curIdx = latestTray.indexOfFirst { it.id == item.id }
-                                                                        if (curIdx > 0) {
-                                                                            trayItems = swapAdjacentItem(latestTray, curIdx, -1)
-                                                                            true
-                                                                        } else false
-                                                                    }
-                                                                    actions += CustomAccessibilityAction("设为封面") {
-                                                                        val curIdx = latestTray.indexOfFirst { it.id == item.id }
-                                                                        if (curIdx > 0) {
-                                                                            val list = latestTray.toMutableList()
-                                                                            val moved = list.removeAt(curIdx)
-                                                                            list.add(0, moved)
-                                                                            trayItems = list
-                                                                            true
-                                                                        } else false
-                                                                    }
-                                                                }
-                                                                if (idx < trayItems.lastIndex) {
-                                                                    actions += CustomAccessibilityAction("后移一位") {
-                                                                        val curIdx = latestTray.indexOfFirst { it.id == item.id }
-                                                                        if (curIdx >= 0 && curIdx < latestTray.lastIndex) {
-                                                                            trayItems = swapAdjacentItem(latestTray, curIdx, 1)
-                                                                            true
-                                                                        } else false
-                                                                    }
-                                                                }
-                                                                if (actions.isNotEmpty()) {
-                                                                    customActions = actions
-                                                                }
-                                                            }
-                                                        }
-                                                        .clickable(enabled = canEditItem, role = Role.Button) {
-                                                            activeCardMenuId = item.id
-                                                        },
-                                                ) {
-                                                    val thumbModel: Any? = when {
-                                                        item.posterLocalPath != null -> File(item.posterLocalPath)
-                                                        item.maskedFilePath != null -> File(item.maskedFilePath)
-                                                        item.localFilePath != null -> File(item.localFilePath)
-                                                        else -> item.keptRemoteUrl
-                                                    }
-                                                    AsyncImage(
-                                                        model = thumbModel,
-                                                        imageLoader = api.imageLoader,
-                                                        contentDescription = "媒体 ${idx + 1}",
-                                                        contentScale = ContentScale.Crop,
-                                                        modifier = Modifier.fillMaxSize(),
-                                                    )
-
-                                                    // Top-left index badge
-                                                    Surface(
-                                                        color = Color.Black.copy(alpha = 0.64f),
-                                                        shape = CircleShape,
-                                                        modifier = Modifier
-                                                            .align(Alignment.TopStart)
-                                                            .padding(4.dp),
-                                                    ) {
-                                                        Text(
-                                                            text = "${idx + 1}",
-                                                            color = Color.White,
-                                                            fontSize = 10.sp,
-                                                            fontWeight = FontWeight.Bold,
-                                                            style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
-                                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-                                                        )
-                                                    }
-
-                                                    // Top-right media indicator
-                                                    when {
-                                                        item.isMasked -> {
-                                                            Surface(
-                                                                color = palette.primary,
-                                                                shape = RoundedCornerShape(6.dp),
-                                                                modifier = Modifier
-                                                                    .align(Alignment.TopEnd)
-                                                                    .padding(4.dp),
-                                                            ) {
-                                                                Text("打码", color = palette.onPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
-                                                            }
-                                                        }
-                                                        item.isVideo -> {
-                                                            Surface(
-                                                                color = Color.Black.copy(alpha = 0.72f),
-                                                                shape = RoundedCornerShape(6.dp),
-                                                                modifier = Modifier
-                                                                    .align(Alignment.TopEnd)
-                                                                    .padding(4.dp),
-                                                            ) {
-                                                                Row(
-                                                                    verticalAlignment = Alignment.CenterVertically,
-                                                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-                                                                ) {
-                                                                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(10.dp))
-                                                                    Text(formatSec(item.durationSec), color = Color.White, fontSize = 9.sp)
-                                                                }
-                                                            }
-                                                        }
-                                                        item.isGif -> {
-                                                            Surface(
-                                                                color = Color.Black.copy(alpha = 0.68f),
-                                                                shape = RoundedCornerShape(6.dp),
-                                                                modifier = Modifier
-                                                                    .align(Alignment.TopEnd)
-                                                                    .padding(4.dp),
-                                                            ) {
-                                                                Text("GIF", color = Color.White, fontSize = 9.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
-                                                            }
-                                                        }
-                                                    }
-
-                                                    // Bottom status badge (over limit / posted / failed)
-                                                    if (item.isOverLimit) {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .align(Alignment.BottomCenter)
-                                                                .fillMaxWidth()
-                                                                .background(palette.danger.copy(alpha = 0.9f))
-                                                                .padding(vertical = 2.dp),
-                                                            contentAlignment = Alignment.Center,
-                                                        ) {
-                                                            Text("超过 20MB", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
-                                                        }
-                                                    } else if (item.postedMemeId != null) {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .align(Alignment.BottomCenter)
-                                                                .fillMaxWidth()
-                                                                .background(palette.primary.copy(alpha = 0.88f))
-                                                                .padding(vertical = 2.dp),
-                                                            contentAlignment = Alignment.Center,
-                                                        ) {
-                                                            Text("✓ No.${item.postedMemeId}", color = palette.onPrimary, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
-                                                        }
-                                                    } else if (item.uploadState == "failed") {
-                                                        Box(
-                                                            modifier = Modifier
-                                                                .align(Alignment.BottomCenter)
-                                                                .fillMaxWidth()
-                                                                .background(palette.danger.copy(alpha = 0.88f))
-                                                                .padding(vertical = 2.dp),
-                                                            contentAlignment = Alignment.Center,
-                                                        ) {
-                                                            Text("⚠ 失败", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
-                                                        }
-                                                    }
-
-                                                    DropdownMenu(
-                                                        expanded = activeCardMenuId == item.id,
-                                                        onDismissRequest = { activeCardMenuId = null },
-                                                    ) {
-                                                        if (!item.isVideo && !item.isGif) {
-                                                            DropdownMenuItem(
-                                                                text = { Text(if (item.isMasked) "重新打码" else "局部打码") },
-                                                                onClick = {
-                                                                    activeCardMenuId = null
-                                                                    val imageIdx = trayItems.indexOfFirst { it.id == item.id }
-                                                                    if (imageIdx >= 0) {
-                                                                        if (item.localFilePath == null && item.keptRemoteUrl != null) {
-                                                                            scope.launch {
-                                                                                val f = api.fetchCachedMediaFile(item.keptRemoteOrigUrl ?: item.keptRemoteUrl)
-                                                                                if (f != null) {
-                                                                                    val staged = ComposeMediaStager.stageFile(context, f, existingId = item.id)
-                                                                                    if (staged != null) {
-                                                                                        trayItems = trayItems.map { cur ->
-                                                                                            if (cur.id == item.id) {
-                                                                                                cur.copy(localFilePath = staged.localFilePath, width = staged.width, height = staged.height)
-                                                                                            } else cur
-                                                                                        }
-                                                                                        maskEditorTargetIndex = imageIdx
-                                                                                    }
-                                                                                }
-                                                                            }
-                                                                        } else {
-                                                                            maskEditorTargetIndex = imageIdx
-                                                                        }
-                                                                    }
-                                                                },
-                                                            )
-                                                        }
-                                                        if (idx > 0) {
-                                                            DropdownMenuItem(
-                                                                text = { Text("前移一位") },
-                                                                onClick = {
-                                                                    activeCardMenuId = null
-                                                                    val curIdx = trayItems.indexOfFirst { it.id == item.id }
-                                                                    if (curIdx > 0) {
-                                                                        trayItems = swapAdjacentItem(trayItems, curIdx, -1)
-                                                                    }
-                                                                },
-                                                            )
-                                                        }
-                                                        if (idx < trayItems.lastIndex) {
-                                                            DropdownMenuItem(
-                                                                text = { Text("后移一位") },
-                                                                onClick = {
-                                                                    activeCardMenuId = null
-                                                                    val curIdx = trayItems.indexOfFirst { it.id == item.id }
-                                                                    if (curIdx >= 0 && curIdx < trayItems.lastIndex) {
-                                                                        trayItems = swapAdjacentItem(trayItems, curIdx, 1)
-                                                                    }
-                                                                },
-                                                            )
-                                                        }
-                                                        if (idx > 0) {
-                                                            DropdownMenuItem(
-                                                                text = { Text("设为封面") },
-                                                                onClick = {
-                                                                    activeCardMenuId = null
-                                                                    val curIdx = trayItems.indexOfFirst { it.id == item.id }
-                                                                    if (curIdx > 0) {
-                                                                        val list = trayItems.toMutableList()
-                                                                        val moved = list.removeAt(curIdx)
-                                                                        list.add(0, moved)
-                                                                        trayItems = list
-                                                                    }
-                                                                },
-                                                            )
-                                                        }
-                                                        DropdownMenuItem(
-                                                            text = { Text("替换") },
-                                                            onClick = {
-                                                                activeCardMenuId = null
-                                                                replaceTargetId = item.id
-                                                                StealthExemptionGate.markInternalJump()
-                                                                singleReplacePicker.launch(
-                                                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo),
-                                                                )
-                                                            },
-                                                        )
-                                                        DropdownMenuItem(
-                                                            text = { Text("移除", color = palette.danger) },
-                                                            onClick = {
-                                                                activeCardMenuId = null
-                                                                trayItems = trayItems.filterNot { it.id == item.id }
-                                                            },
-                                                        )
-                                                    }
-                                                }
-
-                                                if (genre == ComposeGenre.IMAGE && strategy == PublishStrategy.CUSTOM && !isEditing) {
-                                                    val solo = item.soloInCustom
-                                                    Surface(
-                                                        color = if (solo) palette.primaryContainer else palette.surface2,
-                                                        shape = RoundedCornerShape(8.dp),
-                                                        modifier = Modifier
-                                                            .border(1.dp, if (solo) palette.primary else palette.line, RoundedCornerShape(8.dp))
-                                                            .clickable(enabled = item.postedMemeId == null && !publishing, role = Role.Button) {
-                                                                trayItems = trayItems.map { cur ->
-                                                                    if (cur.id == item.id) cur.copy(soloInCustom = !cur.soloInCustom) else cur
-                                                                }
-                                                            },
-                                                    ) {
-                                                        Text(
-                                                            text = if (solo) "单 ▾" else "合 ▾",
-                                                            color = if (solo) palette.primary else palette.muted,
-                                                            fontSize = 11.sp,
-                                                            fontWeight = FontWeight.SemiBold,
-                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                                        )
-                                                    }
-                                                }
-                                            }
-
-                                            // Thin connector line between merged cards
-                                            if (genre == ComposeGenre.IMAGE && strategy == PublishStrategy.MERGE_ONE && idx < trayItems.lastIndex) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .width(10.dp)
-                                                        .height(2.dp)
-                                                        .background(palette.primary.copy(alpha = 0.45f)),
-                                                )
+                                                Text("#$tag", color = palette.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                                Icon(Icons.Rounded.Close, contentDescription = "移除", tint = palette.primary, modifier = Modifier.size(13.dp))
                                             }
                                         }
                                     }
-
-                                    if (trayItems.size < MAX_COMPOSE_FILES) {
-                                        item(key = "tray_add") {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(78.dp)
-                                                    .clip(RoundedCornerShape(12.dp))
-                                                    .border(1.5.dp, palette.line, RoundedCornerShape(12.dp))
-                                                    .clickable(enabled = !publishing, role = Role.Button) { launchMultiPicker() },
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Icon(Icons.Rounded.Add, contentDescription = "继续添加", tint = palette.muted, modifier = Modifier.size(26.dp))
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Volume stats line
-                                val localItems = trayItems.filter { it.keptRemoteUrl == null }
-                                if (localItems.isNotEmpty()) {
-                                    val origTotal = localItems.sumOf { it.originalBytes }
-                                    val effTotal = localItems.sumOf { it.effectiveBytes }
-                                    val infoText = buildString {
-                                        append("共 ${trayItems.size} 项")
-                                        if (origTotal > effTotal) {
-                                            append(" · ${formatByteSize(origTotal)} → 压缩后约 ${formatByteSize(effTotal)}")
-                                        } else {
-                                            append(" · ${formatByteSize(effTotal)}")
-                                        }
-                                        if (genre == ComposeGenre.IMAGE && currentBatches.size > 1) {
-                                            append(" · 将发布 ${currentBatches.size} 帖")
-                                        }
-                                    }
-                                    Text(
-                                        text = infoText,
-                                        color = palette.muted,
-                                        fontSize = 11.5.sp,
-                                        style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
-                                    )
                                 }
                             }
-                        }
-                    }
-                }
 
-                // TEXT mode optional image attachment trigger
-                if (genre == ComposeGenre.TEXT && !showTextMediaTray) {
-                    item(key = "text_attach_btn") {
-                        OutlinedButton(
-                            onClick = {
-                                showTextMediaTray = true
-                                launchMultiPicker()
-                            },
-                        ) {
-                            Icon(Icons.Rounded.Image, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("添加配图（可选）", fontSize = 12.5.sp)
-                        }
-                    }
-                }
-
-                // Title & Body Editor / Preview
-                item(key = "title_and_body") {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ForHappyTextField(
-                            value = title,
-                            onValueChange = { title = it.take(80) },
-                            label = "标题（选填，80 字）",
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-
-                        if (genre == ComposeGenre.TEXT && textPreviewMode) {
-                            Surface(
-                                color = palette.surface,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 180.dp)
-                                    .border(1.dp, palette.line, RoundedCornerShape(12.dp)),
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    RichChatBodyView(
-                                        rawBody = contentField.text.ifBlank { "_暂无正文内容_" },
-                                        imageLoader = api.imageLoader,
-                                        textColor = palette.text,
-                                    )
-                                }
-                            }
-                        } else {
-                            ForHappyTextField(
-                                value = contentField,
-                                onValueChange = { contentField = it },
-                                label = when (genre) {
-                                    ComposeGenre.TEXT -> "说点什么…（支持 Markdown）"
-                                    ComposeGenre.LINK -> "补充说明（选填）"
-                                    ComposeGenre.IMAGE -> "说点什么…（支持 Markdown，选填）"
-                                },
-                                singleLine = false,
-                                minLines = if (genre == ComposeGenre.TEXT) 8 else 3,
-                                maxLines = if (genre == ComposeGenre.TEXT) 16 else 6,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-                }
-
-                // Tags Section
-                item(key = "tags_picker") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("标签", color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                text = "＋ 自定义",
-                                color = palette.primary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.clickable(role = Role.Button) { showAddTagDialog = true },
-                            )
-                        }
-
-                        if (selectedTags.isNotEmpty()) {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                selectedTags.forEach { tag ->
+                                popularTags.filterNot { it in selectedTags }.take(12).forEach { tag ->
                                     Surface(
-                                        color = palette.primaryContainer,
+                                        color = palette.surface2,
                                         shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier
-                                            .border(1.dp, palette.primary, RoundedCornerShape(999.dp))
-                                            .clickable(role = Role.Button) { selectedTags = selectedTags - tag },
+                                        modifier =
+                                            Modifier
+                                                .border(1.dp, palette.line, RoundedCornerShape(999.dp))
+                                                .clickable(role = Role.Button) { selectedTags = selectedTags + tag },
                                     ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        ) {
-                                            Text("#$tag", color = palette.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                            Icon(Icons.Rounded.Close, contentDescription = "移除", tint = palette.primary, modifier = Modifier.size(13.dp))
-                                        }
+                                        Text(
+                                            text = "#$tag",
+                                            color = palette.muted,
+                                            fontSize = 11.5.sp,
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                        )
                                     }
                                 }
                             }
                         }
-
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            popularTags.filterNot { it in selectedTags }.take(12).forEach { tag ->
-                                Surface(
-                                    color = palette.surface2,
-                                    shape = RoundedCornerShape(999.dp),
-                                    modifier = Modifier
-                                        .border(1.dp, palette.line, RoundedCornerShape(999.dp))
-                                        .clickable(role = Role.Button) { selectedTags = selectedTags + tag },
-                                ) {
-                                    Text(
-                                        text = "#$tag",
-                                        color = palette.muted,
-                                        fontSize = 11.5.sp,
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                    )
-                                }
-                            }
-                        }
                     }
-                }
 
-                // Toggles: Spoiler + AI comment off + Puzzle entry
-                item(key = "switches_section") {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = palette.danger, modifier = Modifier.size(18.dp))
-                                Column {
-                                    Text("敏感 / 慎点", color = palette.text, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
-                                    Text("其他用户浏览时默认模糊", color = palette.muted, fontSize = 11.sp)
-                                }
-                            }
-                            Switch(checked = spoiler, onCheckedChange = { spoiler = it })
-                        }
-
-                        if (genre == ComposeGenre.IMAGE) {
+                    // Toggles: Spoiler + AI comment off + Puzzle entry
+                    item(key = "switches_section") {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Icon(Icons.Rounded.SmartToy, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = palette.danger, modifier = Modifier.size(18.dp))
                                     Column {
-                                        Text("关闭本帖 AI 小伙伴评论", color = palette.text, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
-                                        Text(aiStatusNote, color = palette.muted, fontSize = 11.sp)
+                                        Text("敏感 / 慎点", color = palette.text, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
+                                        Text("其他用户浏览时默认模糊", color = palette.muted, fontSize = 11.sp)
                                     }
                                 }
-                                Switch(
-                                    checked = aiOff,
-                                    enabled = aiToggleAllowed,
-                                    onCheckedChange = { aiOff = it },
-                                )
+                                Switch(checked = spoiler, onCheckedChange = { spoiler = it })
                             }
 
-                            if (!isEditing) {
-                                HorizontalDivider(color = palette.line, modifier = Modifier.padding(vertical = 4.dp))
+                            if (genre == ComposeGenre.IMAGE) {
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable(role = Role.Button) {
-                                            if (puzzleDraft.layers.isEmpty()) {
-                                                puzzleDraft = puzzleDraft.copy(
-                                                    layers = listOf(PuzzleLayerDraft(id = UUID.randomUUID().toString())),
-                                                )
-                                            }
-                                            showPuzzleSheet = true
-                                        }
-                                        .padding(vertical = 8.dp),
+                                    modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Icon(Icons.Rounded.Lock, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
-                                        Text("挂载解密谜题", color = palette.text, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
+                                        Icon(Icons.Rounded.SmartToy, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
+                                        Column {
+                                            Text("关闭本帖 AI 小伙伴评论", color = palette.text, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
+                                            Text(aiStatusNote, color = palette.muted, fontSize = 11.sp)
+                                        }
                                     }
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        val activeCount = puzzleDraft.layers.count { it.prompt.isNotBlank() || it.answer.isNotBlank() }
-                                        Text(
-                                            text = if (activeCount > 0) "已设 $activeCount 层" else "未设置",
-                                            color = if (activeCount > 0) palette.primary else palette.muted,
-                                            fontSize = 12.5.sp,
-                                        )
-                                        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = palette.muted, modifier = Modifier.size(18.dp))
+                                    Switch(
+                                        checked = aiOff,
+                                        enabled = aiToggleAllowed,
+                                        onCheckedChange = { aiOff = it },
+                                    )
+                                }
+
+                                if (!isEditing) {
+                                    HorizontalDivider(color = palette.line, modifier = Modifier.padding(vertical = 4.dp))
+                                    Row(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .clickable(role = Role.Button) {
+                                                    if (puzzleDraft.layers.isEmpty()) {
+                                                        puzzleDraft =
+                                                            puzzleDraft.copy(
+                                                                layers = listOf(PuzzleLayerDraft(id = UUID.randomUUID().toString())),
+                                                            )
+                                                    }
+                                                    showPuzzleSheet = true
+                                                }.padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Icon(Icons.Rounded.Lock, contentDescription = null, tint = palette.primary, modifier = Modifier.size(18.dp))
+                                            Text("挂载解密谜题", color = palette.text, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
+                                        }
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            val activeCount = puzzleDraft.layers.count { it.prompt.isNotBlank() || it.answer.isNotBlank() }
+                                            Text(
+                                                text = if (activeCount > 0) "已设 $activeCount 层" else "未设置",
+                                                color = if (activeCount > 0) palette.primary else palette.muted,
+                                                fontSize = 12.5.sp,
+                                            )
+                                            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = palette.muted, modifier = Modifier.size(18.dp))
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            // Bottom Sticky Area: Markdown Bar (TEXT mode) + Publish Bar
-            Surface(
-                color = palette.surface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding(),
-            ) {
-                Column {
-                    if (genre == ComposeGenre.TEXT) {
-                        HorizontalDivider(color = palette.line)
-                        if (showStickerPicker) {
-                            LaunchedEffect(Unit) {
-                                if (stickerPacks.isEmpty()) {
-                                    stickerPacks = api.fetchStickerPacks().filter { !it.hidden && it.items.isNotEmpty() }
+                // Bottom Sticky Area: Markdown Bar (TEXT mode) + Publish Bar
+                Surface(
+                    color = palette.surface,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .imePadding(),
+                ) {
+                    Column {
+                        if (genre == ComposeGenre.TEXT) {
+                            HorizontalDivider(color = palette.line)
+                            if (showStickerPicker) {
+                                LaunchedEffect(Unit) {
+                                    if (stickerPacks.isEmpty()) {
+                                        stickerPacks = api.fetchStickerPacks().filter { !it.hidden && it.items.isNotEmpty() }
+                                    }
+                                }
+                                val firstPack = stickerPacks.firstOrNull()
+                                if (firstPack != null) {
+                                    LazyRow(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .background(palette.surface2)
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        items(firstPack.items.take(32), key = { it }) { itemName ->
+                                            AsyncImage(
+                                                model = MediaUrlRewriter.stickerUrl(firstPack.key, itemName, firstPack.ext),
+                                                imageLoader = api.imageLoader,
+                                                contentDescription = itemName,
+                                                modifier =
+                                                    Modifier
+                                                        .size(34.dp)
+                                                        .clickable(role = Role.Button) {
+                                                            contentField = insertAtSelection(contentField, "[${firstPack.key}:$itemName]")
+                                                            showStickerPicker = false
+                                                        },
+                                            )
+                                        }
+                                    }
                                 }
                             }
-                            val firstPack = stickerPacks.firstOrNull()
-                            if (firstPack != null) {
-                                LazyRow(
-                                    modifier = Modifier
+
+                            LazyRow(
+                                modifier =
+                                    Modifier
                                         .fillMaxWidth()
-                                        .background(palette.surface2)
-                                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    items(firstPack.items.take(32), key = { it }) { itemName ->
-                                        AsyncImage(
-                                            model = MediaUrlRewriter.stickerUrl(firstPack.key, itemName, firstPack.ext),
-                                            imageLoader = api.imageLoader,
-                                            contentDescription = itemName,
-                                            modifier = Modifier
-                                                .size(34.dp)
-                                                .clickable(role = Role.Button) {
-                                                    contentField = insertAtSelection(contentField, "[${firstPack.key}:$itemName]")
-                                                    showStickerPicker = false
-                                                },
-                                        )
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                item {
+                                    MarkdownShortcutChip("B") {
+                                        contentField = wrapSelection(contentField, "**", "**", "粗体")
+                                    }
+                                }
+                                item {
+                                    MarkdownShortcutChip("I") {
+                                        contentField = wrapSelection(contentField, "*", "*", "斜体")
+                                    }
+                                }
+                                item {
+                                    MarkdownShortcutChip("H") {
+                                        contentField = insertAtSelection(contentField, "\n## ")
+                                    }
+                                }
+                                item {
+                                    MarkdownShortcutChip("❝") {
+                                        contentField = insertAtSelection(contentField, "\n> ")
+                                    }
+                                }
+                                item {
+                                    MarkdownShortcutChip("</>") {
+                                        contentField = wrapSelection(contentField, "\n```\n", "\n```\n", "代码")
+                                    }
+                                }
+                                item {
+                                    MarkdownShortcutChip("▸折叠") {
+                                        contentField = wrapSelection(contentField, "[details=\"展开\"]\n", "\n[/details]", "内容")
+                                    }
+                                }
+                                item {
+                                    MarkdownShortcutChip("▓spoiler") {
+                                        contentField = wrapSelection(contentField, "||", "||", "剧透")
+                                    }
+                                }
+                                item {
+                                    MarkdownShortcutChip("☺贴纸") {
+                                        showStickerPicker = !showStickerPicker
+                                    }
+                                }
+                                item {
+                                    MarkdownShortcutChip(
+                                        label = if (textPreviewMode) "编辑" else "预览",
+                                        highlighted = textPreviewMode,
+                                    ) {
+                                        textPreviewMode = !textPreviewMode
                                     }
                                 }
                             }
                         }
 
-                        LazyRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            item {
-                                MarkdownShortcutChip("B") {
-                                    contentField = wrapSelection(contentField, "**", "**", "粗体")
-                                }
-                            }
-                            item {
-                                MarkdownShortcutChip("I") {
-                                    contentField = wrapSelection(contentField, "*", "*", "斜体")
-                                }
-                            }
-                            item {
-                                MarkdownShortcutChip("H") {
-                                    contentField = insertAtSelection(contentField, "\n## ")
-                                }
-                            }
-                            item {
-                                MarkdownShortcutChip("❝") {
-                                    contentField = insertAtSelection(contentField, "\n> ")
-                                }
-                            }
-                            item {
-                                MarkdownShortcutChip("</>") {
-                                    contentField = wrapSelection(contentField, "\n```\n", "\n```\n", "代码")
-                                }
-                            }
-                            item {
-                                MarkdownShortcutChip("▸折叠") {
-                                    contentField = wrapSelection(contentField, "[details=\"展开\"]\n", "\n[/details]", "内容")
-                                }
-                            }
-                            item {
-                                MarkdownShortcutChip("▓spoiler") {
-                                    contentField = wrapSelection(contentField, "||", "||", "剧透")
-                                }
-                            }
-                            item {
-                                MarkdownShortcutChip("☺贴纸") {
-                                    showStickerPicker = !showStickerPicker
-                                }
-                            }
-                            item {
-                                MarkdownShortcutChip(
-                                    label = if (textPreviewMode) "编辑" else "预览",
-                                    highlighted = textPreviewMode,
-                                ) {
-                                    textPreviewMode = !textPreviewMode
-                                }
-                            }
-                        }
-                    }
-
-                    HorizontalDivider(color = palette.line)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = publishStatusText ?: if (isEditing) "修改将同步至原帖" else "离开未发布可保存草稿",
-                                color = if (publishStatusText?.contains("失败") == true || publishStatusText?.contains("超过") == true) {
-                                    palette.danger
-                                } else {
-                                    palette.muted
-                                },
-                                fontSize = 12.sp,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-
-                        Spacer(Modifier.width(10.dp))
-
-                        val canSubmit = !publishing && when {
-                            pendingPuzzleMemeId != null -> true
-                            isEditing -> genre == ComposeGenre.TEXT || trayItems.isNotEmpty()
-                            genre == ComposeGenre.LINK -> linkPreview != null && linkLoadedRaw == shareRawUrl.trim()
-                            genre == ComposeGenre.TEXT -> title.isNotBlank() || contentField.text.isNotBlank()
-                            else -> trayItems.isNotEmpty() && trayItems.none { it.isOverLimit }
-                        }
-
+                        HorizontalDivider(color = palette.line)
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            if (me == null) {
-                                OutlinedButton(
-                                    enabled = !publishing,
-                                    onClick = { onRequireLogin() },
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = publishStatusText ?: if (isEditing) "修改将同步至原帖" else "离开未发布可保存草稿",
+                                    color =
+                                        if (publishStatusText?.contains("失败") == true || publishStatusText?.contains("超过") == true) {
+                                            palette.danger
+                                        } else {
+                                            palette.muted
+                                        },
+                                    fontSize = 12.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+
+                            Spacer(Modifier.width(10.dp))
+
+                            val canSubmit =
+                                !publishing &&
+                                    when {
+                                        pendingPuzzleMemeId != null -> true
+                                        isEditing -> genre == ComposeGenre.TEXT || trayItems.isNotEmpty()
+                                        genre == ComposeGenre.LINK -> linkPreview != null && linkLoadedRaw == shareRawUrl.trim()
+                                        genre == ComposeGenre.TEXT -> title.isNotBlank() || contentField.text.isNotBlank()
+                                        else -> trayItems.isNotEmpty() && trayItems.none { it.isOverLimit }
+                                    }
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (me == null) {
+                                    OutlinedButton(
+                                        enabled = !publishing,
+                                        onClick = { onRequireLogin() },
+                                        shape = RoundedCornerShape(999.dp),
+                                    ) {
+                                        Text(
+                                            text = "去登录",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                    }
+                                }
+
+                                val retryMemeId = pendingPuzzleMemeId
+                                if (retryMemeId != null) {
+                                    TextButton(
+                                        enabled = !publishing,
+                                        onClick = {
+                                            val doneIds = pendingPublishedIds.ifEmpty { listOf(retryMemeId) }
+                                            pendingPuzzleMemeId = null
+                                            pendingPublishedIds = emptyList()
+                                            scope.launch {
+                                                db.putKv(COMPOSE_DRAFT_KV_KEY, "")
+                                                onPublished(doneIds)
+                                                onDismiss()
+                                            }
+                                        },
+                                    ) {
+                                        Text(
+                                            text = "跳过并关闭",
+                                            color = palette.muted,
+                                            fontSize = 12.5.sp,
+                                        )
+                                    }
+                                }
+
+                                Button(
+                                    enabled = canSubmit,
+                                    onClick = { submitPublish() },
+                                    colors =
+                                        ButtonDefaults.buttonColors(
+                                            containerColor = palette.primary,
+                                            contentColor = palette.onPrimary,
+                                        ),
                                     shape = RoundedCornerShape(999.dp),
                                 ) {
+                                    if (publishing) {
+                                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = palette.onPrimary)
+                                        Spacer(Modifier.width(6.dp))
+                                    }
                                     Text(
-                                        text = "去登录",
-                                        fontSize = 13.sp,
+                                        text = if (publishing) "发布中…" else publishLabel,
+                                        fontSize = 13.5.sp,
                                         fontWeight = FontWeight.SemiBold,
                                     )
                                 }
                             }
-
-                            val retryMemeId = pendingPuzzleMemeId
-                            if (retryMemeId != null) {
-                                TextButton(
-                                    enabled = !publishing,
-                                    onClick = {
-                                        val doneIds = pendingPublishedIds.ifEmpty { listOf(retryMemeId) }
-                                        pendingPuzzleMemeId = null
-                                        pendingPublishedIds = emptyList()
-                                        scope.launch {
-                                            db.putKv(COMPOSE_DRAFT_KV_KEY, "")
-                                            onPublished(doneIds)
-                                            onDismiss()
-                                        }
-                                    },
-                                ) {
-                                    Text(
-                                        text = "跳过并关闭",
-                                        color = palette.muted,
-                                        fontSize = 12.5.sp,
-                                    )
-                                }
-                            }
-
-                            Button(
-                                enabled = canSubmit,
-                                onClick = { submitPublish() },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = palette.primary,
-                                    contentColor = palette.onPrimary,
-                                ),
-                                shape = RoundedCornerShape(999.dp),
-                            ) {
-                                if (publishing) {
-                                    CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = palette.onPrimary)
-                                    Spacer(Modifier.width(6.dp))
-                                }
-                                Text(
-                                    text = if (publishing) "发布中…" else publishLabel,
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
                         }
                     }
                 }
             }
-        }
         }
     }
 
@@ -2254,24 +2348,25 @@ private fun PuzzleEditorSheet(
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
     var cluePickLayerId by remember { mutableStateOf<String?>(null) }
-    val cluePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia(),
-    ) { uri ->
-        val tid = cluePickLayerId
-        cluePickLayerId = null
-        if (uri != null && tid != null) {
-            val dir = File(context.cacheDir, "compose_staging").apply { mkdirs() }
-            val outFile = File(dir, "clue_${tid}.jpg")
-            runCatching {
-                context.contentResolver.openInputStream(uri)?.use { inp ->
-                    outFile.outputStream().use { out -> inp.copyTo(out) }
+    val cluePicker =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickVisualMedia(),
+        ) { uri ->
+            val tid = cluePickLayerId
+            cluePickLayerId = null
+            if (uri != null && tid != null) {
+                val dir = File(context.cacheDir, "compose_staging").apply { mkdirs() }
+                val outFile = File(dir, "clue_$tid.jpg")
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { inp ->
+                        outFile.outputStream().use { out -> inp.copyTo(out) }
+                    }
+                }
+                if (outFile.exists() && outFile.length() > 0L) {
+                    layers = layers.map { l -> if (l.id == tid) l.copy(clueLocalPath = outFile.absolutePath, uploadedImgUrl = null) else l }
                 }
             }
-            if (outFile.exists() && outFile.length() > 0L) {
-                layers = layers.map { l -> if (l.id == tid) l.copy(clueLocalPath = outFile.absolutePath, uploadedImgUrl = null) else l }
-            }
         }
-    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -2279,11 +2374,12 @@ private fun PuzzleEditorSheet(
         containerColor = palette.bg,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
@@ -2307,15 +2403,17 @@ private fun PuzzleEditorSheet(
                 Surface(
                     color = palette.surface,
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, palette.line, RoundedCornerShape(14.dp)),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .border(1.dp, palette.line, RoundedCornerShape(14.dp)),
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(role = Role.Button) { expandedIdx = if (expanded) -1 else idx },
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable(role = Role.Button) { expandedIdx = if (expanded) -1 else idx },
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -2380,11 +2478,14 @@ private fun PuzzleEditorSheet(
                                     if (trayImages.isNotEmpty() && layer.clueLocalPath == null) {
                                         OutlinedButton(onClick = {
                                             val firstTray = trayImages.first()
-                                            layers = layers.map { cur ->
-                                                if (cur.id == layer.id) {
-                                                    cur.copy(clueLocalPath = firstTray.maskedFilePath ?: firstTray.localFilePath, uploadedImgUrl = firstTray.keptRemoteUrl)
-                                                } else cur
-                                            }
+                                            layers =
+                                                layers.map { cur ->
+                                                    if (cur.id == layer.id) {
+                                                        cur.copy(clueLocalPath = firstTray.maskedFilePath ?: firstTray.localFilePath, uploadedImgUrl = firstTray.keptRemoteUrl)
+                                                    } else {
+                                                        cur
+                                                    }
+                                                }
                                         }) {
                                             Text("用托盘首图", fontSize = 12.sp)
                                         }
@@ -2410,7 +2511,11 @@ private fun PuzzleEditorSheet(
                                     maxLines = 6,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
-                                val opts = layer.optionsRaw.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+                                val opts =
+                                    layer.optionsRaw
+                                        .split('\n')
+                                        .map { it.trim() }
+                                        .filter { it.isNotEmpty() }
                                 if (opts.isNotEmpty()) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         opts.take(4).forEach { opt ->
@@ -2465,11 +2570,12 @@ private fun PuzzleEditorSheet(
                         selected = rewardKind == k,
                         onClick = {
                             rewardKind = k
-                            rewardType = when (k) {
-                                "secret" -> "text"
-                                "credit" -> if (rewardType in setOf("text", "link")) rewardType else "text"
-                                else -> if (rewardType in setOf("codes", "link")) rewardType else "codes"
-                            }
+                            rewardType =
+                                when (k) {
+                                    "secret" -> "text"
+                                    "credit" -> if (rewardType in setOf("text", "link")) rewardType else "text"
+                                    else -> if (rewardType in setOf("codes", "link")) rewardType else "codes"
+                                }
                         },
                         label = { Text(lbl, fontSize = 12.sp) },
                     )
@@ -2533,14 +2639,19 @@ private fun PuzzleEditorSheet(
                 }
                 Button(
                     onClick = {
-                        val invalid = layers.indexOfFirst { l ->
-                            if (l.kind == "quiz") {
-                                val opts = l.optionsRaw.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
-                                opts.size < 2 || l.answer.isBlank()
-                            } else {
-                                l.answer.isBlank()
+                        val invalid =
+                            layers.indexOfFirst { l ->
+                                if (l.kind == "quiz") {
+                                    val opts =
+                                        l.optionsRaw
+                                            .split('\n')
+                                            .map { it.trim() }
+                                            .filter { it.isNotEmpty() }
+                                    opts.size < 2 || l.answer.isBlank()
+                                } else {
+                                    l.answer.isBlank()
+                                }
                             }
-                        }
                         if (invalid >= 0) {
                             expandedIdx = invalid
                             errorMsg = "请完善第 ${invalid + 1} 层的题目与答案"
@@ -2613,24 +2724,28 @@ fun SystemShareTargetSheet(
         val text = payload.sharedText.orEmpty().trim()
         val social = SocialLinkDetector.detectFirstSocialLink(text)
         val hasMedia = payload.uris.isNotEmpty()
-        val request = when {
-            !hasMedia && social != null -> ComposeLaunchRequest(
-                triggerSeq = System.currentTimeMillis(),
-                initialGenre = ComposeGenre.LINK,
-                initialShareUrl = social.url,
-            )
-            !hasMedia -> ComposeLaunchRequest(
-                triggerSeq = System.currentTimeMillis(),
-                initialGenre = ComposeGenre.TEXT,
-                initialContent = text,
-            )
-            else -> ComposeLaunchRequest(
-                triggerSeq = System.currentTimeMillis(),
-                initialGenre = ComposeGenre.IMAGE,
-                sharedUris = payload.uris,
-                initialContent = text,
-            )
-        }
+        val request =
+            when {
+                !hasMedia && social != null ->
+                    ComposeLaunchRequest(
+                        triggerSeq = System.currentTimeMillis(),
+                        initialGenre = ComposeGenre.LINK,
+                        initialShareUrl = social.url,
+                    )
+                !hasMedia ->
+                    ComposeLaunchRequest(
+                        triggerSeq = System.currentTimeMillis(),
+                        initialGenre = ComposeGenre.TEXT,
+                        initialContent = text,
+                    )
+                else ->
+                    ComposeLaunchRequest(
+                        triggerSeq = System.currentTimeMillis(),
+                        initialGenre = ComposeGenre.IMAGE,
+                        sharedUris = payload.uris,
+                        initialContent = text,
+                    )
+            }
         onDismiss()
         onOpenComposeForShare(request)
     }
@@ -2658,20 +2773,22 @@ fun SystemShareTargetSheet(
                         posterKey = api.uploadMediaBytes(pBytes, pf.name, "image/jpeg", forWhat = "chat").getOrNull()?.key
                     }
                 }
-                uploadedMediaList += buildJsonObject {
-                    put("key", JsonPrimitive(up.key))
-                    if (posterKey != null) put("poster", JsonPrimitive(posterKey))
-                    if (staged.width > 0) put("w", JsonPrimitive(staged.width))
-                    if (staged.height > 0) put("h", JsonPrimitive(staged.height))
-                    put("name", JsonPrimitive(staged.fileName))
-                }
+                uploadedMediaList +=
+                    buildJsonObject {
+                        put("key", JsonPrimitive(up.key))
+                        if (posterKey != null) put("poster", JsonPrimitive(posterKey))
+                        if (staged.width > 0) put("w", JsonPrimitive(staged.width))
+                        if (staged.height > 0) put("h", JsonPrimitive(staged.height))
+                        put("name", JsonPrimitive(staged.fileName))
+                    }
             }
             val bodyText = payload.sharedText.orEmpty().trim()
-            val res = if (uploadedMediaList.isNotEmpty()) {
-                api.sendChatMessageWithMedia(groupId, bodyText, JsonArray(uploadedMediaList))
-            } else {
-                api.sendChatMessage(groupId, bodyText, replyToId = null, retry = false)
-            }
+            val res =
+                if (uploadedMediaList.isNotEmpty()) {
+                    api.sendChatMessageWithMedia(groupId, bodyText, JsonArray(uploadedMediaList))
+                } else {
+                    api.sendChatMessage(groupId, bodyText, replyToId = null, retry = false)
+                }
             sending = false
             res.fold(
                 onSuccess = {
@@ -2702,19 +2819,21 @@ fun SystemShareTargetSheet(
                 val bytes = withContext(Dispatchers.IO) { mainFile.readBytes() }
                 val up = api.uploadMediaBytes(bytes, staged.fileName, staged.mimeType, forWhat = "chat").getOrNull() ?: continue
                 fallbackUrls += MediaUrlRewriter.rewriteMediaUrl(up.url.ifBlank { "/img/${up.key}" })
-                mediaObjs += buildJsonObject {
-                    put("key", JsonPrimitive(up.key))
-                    if (staged.width > 0) put("w", JsonPrimitive(staged.width))
-                    if (staged.height > 0) put("h", JsonPrimitive(staged.height))
-                }
+                mediaObjs +=
+                    buildJsonObject {
+                        put("key", JsonPrimitive(up.key))
+                        if (staged.width > 0) put("w", JsonPrimitive(staged.width))
+                        if (staged.height > 0) put("h", JsonPrimitive(staged.height))
+                    }
             }
             val bodyText = payload.sharedText.orEmpty().trim()
-            val ok = api.sendDmMessageWithMedia(
-                threadId = threadId,
-                body = bodyText,
-                media = JsonArray(mediaObjs),
-                fallbackImageUrls = fallbackUrls,
-            )
+            val ok =
+                api.sendDmMessageWithMedia(
+                    threadId = threadId,
+                    body = bodyText,
+                    media = JsonArray(mediaObjs),
+                    fallbackImageUrls = fallbackUrls,
+                )
             sending = false
             if (ok) {
                 onSentToDm(threadId)
@@ -2731,10 +2850,11 @@ fun SystemShareTargetSheet(
         containerColor = palette.bg,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (isDisguised) {
@@ -2906,10 +3026,11 @@ private fun ShareActionRow(
     Surface(
         color = palette.surface,
         shape = RoundedCornerShape(12.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, palette.line, RoundedCornerShape(12.dp))
-            .clickable(enabled = enabled, role = Role.Button) { onClick() },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .border(1.dp, palette.line, RoundedCornerShape(12.dp))
+                .clickable(enabled = enabled, role = Role.Button) { onClick() },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -2936,9 +3057,10 @@ private fun MarkdownShortcutChip(
     Surface(
         color = if (highlighted) palette.primaryContainer else palette.surface2,
         shape = RoundedCornerShape(8.dp),
-        modifier = Modifier
-            .border(1.dp, if (highlighted) palette.primary else palette.line, RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button) { onClick() },
+        modifier =
+            Modifier
+                .border(1.dp, if (highlighted) palette.primary else palette.line, RoundedCornerShape(8.dp))
+                .clickable(role = Role.Button) { onClick() },
     ) {
         Text(
             text = label,
@@ -2979,11 +3101,12 @@ private fun insertAtSelection(
     return TextFieldValue(newText, TextRange(cursor))
 }
 
-private fun formatByteSize(bytes: Long): String = when {
-    bytes >= 1024L * 1024L -> String.format(Locale.US, "%.1fMB", bytes / (1024f * 1024f))
-    bytes >= 1024L -> "${maxOf(1L, bytes / 1024L)}KB"
-    else -> "${bytes}B"
-}
+private fun formatByteSize(bytes: Long): String =
+    when {
+        bytes >= 1024L * 1024L -> String.format(Locale.US, "%.1fMB", bytes / (1024f * 1024f))
+        bytes >= 1024L -> "${maxOf(1L, bytes / 1024L)}KB"
+        else -> "${bytes}B"
+    }
 
 private fun formatSec(totalSec: Int): String {
     val s = totalSec.coerceAtLeast(0)

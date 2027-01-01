@@ -33,3 +33,9 @@ codegen-units = 1
 opt-level = 2
 strip = true
 panic = "abort"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[lints.clippy]
+all = "warn"

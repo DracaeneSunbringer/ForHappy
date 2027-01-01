@@ -20,8 +20,7 @@ internal data class ShellNetworkBannerState(
     val running: Boolean = false,
     val hasError: Boolean = false,
 ) {
-    fun shouldShow(startupGraceElapsed: Boolean): Boolean =
-        (!running && startupGraceElapsed) || hasError
+    fun shouldShow(startupGraceElapsed: Boolean): Boolean = (!running && startupGraceElapsed) || hasError
 
     val isFailure: Boolean
         get() = !running && hasError
@@ -33,8 +32,7 @@ internal fun RustNetStatus.toShellNetworkBannerState(): ShellNetworkBannerState 
         hasError = !lastError.isNullOrBlank(),
     )
 
-internal fun Flow<RustNetStatus>.toShellNetworkBannerState(): Flow<ShellNetworkBannerState> =
-    map { it.toShellNetworkBannerState() }.distinctUntilChanged()
+internal fun Flow<RustNetStatus>.toShellNetworkBannerState(): Flow<ShellNetworkBannerState> = map { it.toShellNetworkBannerState() }.distinctUntilChanged()
 
 internal data class ShellChatUnreadBadgeState(
     val totalUnreadCount: Int = 0,
@@ -47,8 +45,7 @@ internal fun ChatSessionController.ChatUiState.toUnreadBadgeState(): ShellChatUn
         hasUnreadMention = hasUnreadMention,
     )
 
-internal fun Flow<ChatSessionController.ChatUiState>.toUnreadBadgeState(): Flow<ShellChatUnreadBadgeState> =
-    map { it.toUnreadBadgeState() }.distinctUntilChanged()
+internal fun Flow<ChatSessionController.ChatUiState>.toUnreadBadgeState(): Flow<ShellChatUnreadBadgeState> = map { it.toUnreadBadgeState() }.distinctUntilChanged()
 
 internal data class MessagesTabClickResolution(
     val request: ChatOpenSessionRequest,
@@ -60,20 +57,23 @@ internal fun resolveMessagesTabClickRequest(
     unreadCycleCursor: Int,
     requestIdProvider: () -> Long = { System.nanoTime() },
 ): MessagesTabClickResolution {
-    val unreadTargets = buildList {
-        chatState.groups.filter { g ->
-            (if (g.muted) g.atMe else g.unread) > 0
-        }.forEach { g ->
-            add(ChatOpenSessionRequest(mode = "group", groupId = g.id))
-        }
-        if (chatState.dmEnabled) {
-            chatState.dmThreads.filter { t ->
-                !t.muted && t.id !in chatState.mutedDmIds && t.unread > 0
-            }.forEach { t ->
-                add(ChatOpenSessionRequest(mode = "dm", dmThreadId = t.id))
+    val unreadTargets =
+        buildList {
+            chatState.groups
+                .filter { g ->
+                    (if (g.muted) g.atMe else g.unread) > 0
+                }.forEach { g ->
+                    add(ChatOpenSessionRequest(mode = "group", groupId = g.id))
+                }
+            if (chatState.dmEnabled) {
+                chatState.dmThreads
+                    .filter { t ->
+                        !t.muted && t.id !in chatState.mutedDmIds && t.unread > 0
+                    }.forEach { t ->
+                        add(ChatOpenSessionRequest(mode = "dm", dmThreadId = t.id))
+                    }
             }
         }
-    }
     return if (unreadTargets.isNotEmpty()) {
         val idx = unreadCycleCursor % unreadTargets.size
         MessagesTabClickResolution(
@@ -82,19 +82,21 @@ internal fun resolveMessagesTabClickRequest(
         )
     } else if (chatState.shouldBypassSessionList()) {
         val joined = chatState.groups.filter { it.joined }
-        val targetGroupId = if (joined.size >= 2) {
-            val curIdx = joined.indexOfFirst { it.id == chatState.activeGroupId }
-            val nextIdx = if (curIdx >= 0) (curIdx + 1) % joined.size else 0
-            joined[nextIdx].id
-        } else {
-            joined.firstOrNull()?.id ?: chatState.activeGroupId
-        }
+        val targetGroupId =
+            if (joined.size >= 2) {
+                val curIdx = joined.indexOfFirst { it.id == chatState.activeGroupId }
+                val nextIdx = if (curIdx >= 0) (curIdx + 1) % joined.size else 0
+                joined[nextIdx].id
+            } else {
+                joined.firstOrNull()?.id ?: chatState.activeGroupId
+            }
         MessagesTabClickResolution(
-            request = ChatOpenSessionRequest(
-                mode = "group",
-                groupId = targetGroupId,
-                requestId = requestIdProvider(),
-            ),
+            request =
+                ChatOpenSessionRequest(
+                    mode = "group",
+                    groupId = targetGroupId,
+                    requestId = requestIdProvider(),
+                ),
             nextUnreadCycleCursor = unreadCycleCursor,
         )
     } else {
@@ -179,62 +181,63 @@ internal class SessionBootstrapCoordinator(
 
     private fun launchBootstrapJob(): Job {
         lateinit var launched: Job
-        launched = scope.launch {
-            // Keep community skins catalog asynchronous without blocking bootstrap completion.
-            scope.launch { runCatching { fetchCommunitySkinsCatalog() } }
+        launched =
+            scope.launch {
+                // Keep community skins catalog asynchronous without blocking bootstrap completion.
+                scope.launch { runCatching { fetchCommunitySkinsCatalog() } }
 
-            var resolvedUser: MeUser? = null
-            supervisorScope {
-                launch {
-                    runCatching { scanDynamicTopbarModules() }.onSuccess { scanned ->
-                        onModulesLoaded(scanned)
-                        runCatching { loadPinnedHubIds(scanned) }.onSuccess { pinned ->
-                            onPinnedHubIdsLoaded(pinned)
-                        }
-                    }
-                }
-                launch {
-                    runCatching { fetchNotices() }.onSuccess { notices ->
-                        onNoticesLoaded(notices)
-                    }
-                }
-
-                resolvedUser = runCatching { fetchMe() }.getOrNull()
-                onUserLoaded(resolvedUser)
-
-                val user = resolvedUser
-                if (user != null) {
-                    supervisorScope {
-                        launch { runCatching { recordSiteVisit() } }
-                        launch { runCatching { refreshGroups() } }
-                        launch { runCatching { refreshNotifs(user.id) } }
-                        launch {
-                            runCatching { fetchTodayStats() }.onSuccess { stats ->
-                                onTodayStatsLoaded(stats)
+                var resolvedUser: MeUser? = null
+                supervisorScope {
+                    launch {
+                        runCatching { scanDynamicTopbarModules() }.onSuccess { scanned ->
+                            onModulesLoaded(scanned)
+                            runCatching { loadPinnedHubIds(scanned) }.onSuccess { pinned ->
+                                onPinnedHubIdsLoaded(pinned)
                             }
                         }
                     }
-                } else {
-                    onLoggedOutStateReset()
-                }
-            }
+                    launch {
+                        runCatching { fetchNotices() }.onSuccess { notices ->
+                            onNoticesLoaded(notices)
+                        }
+                    }
 
-            if (activeJob === launched) {
-                hasCompleted = true
-                resolvedAuthenticatedUser = resolvedUser != null
-                activeJob = null
-                val shouldRetryOnNetworkReady =
-                    networkReadyRetryPending &&
-                        !resolvedAuthenticatedUser &&
-                        !networkReadyRetried &&
-                        hasSessionCookie()
-                networkReadyRetryPending = false
-                if (shouldRetryOnNetworkReady) {
-                    networkReadyRetried = true
-                    launchBootstrapJob()
+                    resolvedUser = runCatching { fetchMe() }.getOrNull()
+                    onUserLoaded(resolvedUser)
+
+                    val user = resolvedUser
+                    if (user != null) {
+                        supervisorScope {
+                            launch { runCatching { recordSiteVisit() } }
+                            launch { runCatching { refreshGroups() } }
+                            launch { runCatching { refreshNotifs(user.id) } }
+                            launch {
+                                runCatching { fetchTodayStats() }.onSuccess { stats ->
+                                    onTodayStatsLoaded(stats)
+                                }
+                            }
+                        }
+                    } else {
+                        onLoggedOutStateReset()
+                    }
+                }
+
+                if (activeJob === launched) {
+                    hasCompleted = true
+                    resolvedAuthenticatedUser = resolvedUser != null
+                    activeJob = null
+                    val shouldRetryOnNetworkReady =
+                        networkReadyRetryPending &&
+                            !resolvedAuthenticatedUser &&
+                            !networkReadyRetried &&
+                            hasSessionCookie()
+                    networkReadyRetryPending = false
+                    if (shouldRetryOnNetworkReady) {
+                        networkReadyRetried = true
+                        launchBootstrapJob()
+                    }
                 }
             }
-        }
         launched.invokeOnCompletion { cause ->
             if (cause is CancellationException && activeJob === launched) {
                 activeJob = null

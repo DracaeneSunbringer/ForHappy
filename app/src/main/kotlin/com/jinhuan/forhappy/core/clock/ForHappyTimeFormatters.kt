@@ -55,5 +55,9 @@ object ForHappyTimeFormatters {
     ): String = if (epochMillis <= 0L) "" else formatEpochMillis(epochMillis, formatter, zone)
 
     fun shanghaiIsoDate(epochSec: Long): String =
-        Instant.ofEpochSecond(epochSec).atZone(SHANGHAI_ZONE).toLocalDate().toString()
+        Instant
+            .ofEpochSecond(epochSec)
+            .atZone(SHANGHAI_ZONE)
+            .toLocalDate()
+            .toString()
 }

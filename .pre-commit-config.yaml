@@ -1,0 +1,33 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+
+  - repo: local
+    hooks:
+      - id: cargo-fmt
+        name: cargo fmt --check (forhappy-net)
+        entry: cargo fmt --manifest-path rust/forhappy-net/Cargo.toml --check
+        language: system
+        files: ^rust/forhappy-net/.*\.rs$
+        pass_filenames: false
+
+      - id: cargo-clippy
+        name: cargo clippy (forhappy-net)
+        entry: cargo clippy --manifest-path rust/forhappy-net/Cargo.toml --all-targets -- -D warnings
+        language: system
+        files: ^rust/forhappy-net/(src/.*\.rs|Cargo\.toml|Cargo\.lock)$
+        pass_filenames: false
+
+      - id: spotless-check
+        name: Gradle Spotless check
+        entry: ./gradlew spotlessCheck
+        language: system
+        files: \.(kt|kts)$
+        pass_filenames: false

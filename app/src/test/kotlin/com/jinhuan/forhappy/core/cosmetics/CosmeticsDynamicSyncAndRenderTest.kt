@@ -18,39 +18,45 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CosmeticsDynamicSyncAndRenderTest {
-
     @Test
     fun parseAndApplyWebModulesDecodesUnicodeAndUpdatesAllCatalogs() {
-        val fakeTitleCollectionJs = """
+        val fakeTitleCollectionJs =
+            """
             var rows = [
               ["claude", "\u62FE\u5149\u53F8\u4E66", "\u6BCF\u6B21\u76F8\u9047\uFF0C\u90FD\u7559\u6709\u5149\u8292", "flower", "#b9824e", "#efcfa1", "SSR"],
               ["starlight_sync_test", "\u661F\u8F89\u540C\u6B65", "\u52A8\u6001\u4E0B\u53D1\u6D4B\u8BD5\u79F0\u53F7", "star", "#3b82f6", "#bfdbfe", "SSR"]
             ];
-        """.trimIndent()
-        val fakePersonalV2Js = """
+            """.trimIndent()
+        val fakePersonalV2Js =
+            """
             export const PERSONAL_V2_TITLES={"pv2-sync-test":{"name":"动态星旅","mood":"实时热更专属","rarity":"SSR","art":"v2"}}
-        """.trimIndent()
-        val fakePv2ArtCss = """
+            """.trimIndent()
+        val fakePv2ArtCss =
+            """
             .pt-pv2-sync-test { --pv-title-x: 42%; --pv-title-y: 54%; --pv-title-pad: 18px; }
-        """.trimIndent()
-        val fakePalCss = """
+            """.trimIndent()
+        val fakePalCss =
+            """
             .pt-p099 { --pt-ink: #123456; --pt-paper: #eef8ff; --pt-accent: #f59e0b; }
-        """.trimIndent()
-        val fakeGrowthV5Js = """
+            """.trimIndent()
+        val fakeGrowthV5Js =
+            """
             export const GROWTH_V5=["resource_respect","fishing_boss_sync"]
-        """.trimIndent()
-        val fakeSymbolsJs = """
+            """.trimIndent()
+        val fakeSymbolsJs =
+            """
             export const TITLE_SYMBOLS = { star: 'M12 2l3 6', nova_sync: 'M2 2L20 20' }
-        """.trimIndent()
+            """.trimIndent()
 
-        val snapJson = BadgeAndCosmeticRegistry.parseAndApplyWebModules(
-            titleCollectionJs = fakeTitleCollectionJs,
-            personalV2CatalogJs = fakePersonalV2Js,
-            growthV5Js = fakeGrowthV5Js,
-            personalV2ArtCss = fakePv2ArtCss,
-            personalPalettesCss = fakePalCss,
-            titleSymbolsJs = fakeSymbolsJs,
-        )
+        val snapJson =
+            BadgeAndCosmeticRegistry.parseAndApplyWebModules(
+                titleCollectionJs = fakeTitleCollectionJs,
+                personalV2CatalogJs = fakePersonalV2Js,
+                growthV5Js = fakeGrowthV5Js,
+                personalV2ArtCss = fakePv2ArtCss,
+                personalPalettesCss = fakePalCss,
+                titleSymbolsJs = fakeSymbolsJs,
+            )
 
         val claudeMeta = BadgeAndCosmeticRegistry.resolveRaffleTitle("claude")
         assertNotNull(claudeMeta)
@@ -80,7 +86,8 @@ class CosmeticsDynamicSyncAndRenderTest {
 
     @Test
     fun succubusLaceDynamicFourPieceSyncAndBorderBoxShiftWorkAccurately() {
-        val catalogJson = """
+        val catalogJson =
+            """
             {
               "entries": [
                 {
@@ -96,14 +103,15 @@ class CosmeticsDynamicSyncAndRenderTest {
                 }
               ]
             }
-        """.trimIndent()
+            """.trimIndent()
         BadgeAndCosmeticRegistry.updateCommunitySkinsCatalog(catalogJson)
         val synced = BadgeAndCosmeticRegistry.allCommunitySkins()["succubus-lace"]
         assertNotNull(synced)
         assertEquals("绯夜魅魔", synced?.name)
         assertTrue(synced?.hasTitle == true && synced.hasBadge && synced.hasBubble && synced.hasReply)
 
-        val bubbleCss = """
+        val bubbleCss =
+            """
             .cskin-bubble-succubus-lace {
               padding: 3px 6px !important;
               border-width: 25px 34px 23px 38px !important;
@@ -126,10 +134,11 @@ class CosmeticsDynamicSyncAndRenderTest {
               border-image-source: url("data:image/webp;base64,DD") !important;
               color: #fdf2f8 !important;
             }
-        """.trimIndent()
+            """.trimIndent()
         assertTrue(ChatBubbleCosmetics.registerParsedCommunityCss("bubble", "bcss", bubbleCss))
 
-        val titleCss = """
+        val titleCss =
+            """
             .cskin-title-succubus-lace {
               height: 48px;
               padding: 2px 4px 0 4px !important;
@@ -147,10 +156,11 @@ class CosmeticsDynamicSyncAndRenderTest {
               right: -38px; top: 6px; width: 20px; height: 20px;
               background: center / contain no-repeat url("data:image/svg+xml,%3Csvg/%3E");
             }
-        """.trimIndent()
+            """.trimIndent()
         assertTrue(ChatBubbleCosmetics.registerParsedCommunityCss("title", "tcss", titleCss))
 
-        val replyCss = """
+        val replyCss =
+            """
             .cskin-reply-succubus-lace {
               padding: 0 4px !important;
               border-width: 15px 54px 13px 62px !important;
@@ -163,10 +173,11 @@ class CosmeticsDynamicSyncAndRenderTest {
               left: -38px; top: -2px; width: 24px; height: 24px;
               background: center / contain no-repeat url("data:image/svg+xml,%3Csvg/%3E");
             }
-        """.trimIndent()
+            """.trimIndent()
         assertTrue(ChatBubbleCosmetics.registerParsedCommunityCss("reply", "rcss", replyCss))
 
-        val badgeCss = """
+        val badgeCss =
+            """
             .cskin-badge-succubus-lace {
               width: 28px; height: 28px;
               background: url("data:image/webp;base64,BD") center / contain no-repeat !important;
@@ -175,20 +186,21 @@ class CosmeticsDynamicSyncAndRenderTest {
               inset: -4px;
               background: center / contain no-repeat url("data:image/svg+xml,%3Csvg/%3E");
             }
-        """.trimIndent()
+            """.trimIndent()
         assertTrue(ChatBubbleCosmetics.registerParsedCommunityCss("badge", "bdcss", badgeCss))
 
-        val deco = buildJsonObject {
-            put(
-                "community",
-                buildJsonObject {
-                    put("bubble", JsonPrimitive("succubus-lace"))
-                    put("title", JsonPrimitive("succubus-lace"))
-                    put("badge", JsonPrimitive("succubus-lace"))
-                    put("reply", JsonPrimitive("succubus-lace"))
-                },
-            )
-        }
+        val deco =
+            buildJsonObject {
+                put(
+                    "community",
+                    buildJsonObject {
+                        put("bubble", JsonPrimitive("succubus-lace"))
+                        put("title", JsonPrimitive("succubus-lace"))
+                        put("badge", JsonPrimitive("succubus-lace"))
+                        put("reply", JsonPrimitive("succubus-lace"))
+                    },
+                )
+            }
 
         // Light & Dark bubble: dark mode pseudo layers still reference light CSS indices (`community-css:...`)
         val darkBubble = ChatBubbleCosmetics.resolveBubbleFromDeco(deco, frame = false, isDarkTheme = true)
@@ -196,7 +208,15 @@ class CosmeticsDynamicSyncAndRenderTest {
         assertEquals(2, darkBubble?.pseudoLayers?.size)
         assertEquals(0f, darkBubble?.pseudoLayers?.get(0)?.topDp ?: -1f, 0.01f)
         assertEquals(0f, darkBubble?.pseudoLayers?.get(0)?.leftDp ?: -1f, 0.01f)
-        assertTrue(darkBubble?.pseudoLayers?.get(0)?.bgImagesBottomToTop?.firstOrNull()?.sourceUrl?.startsWith("community-css:") == true)
+        assertTrue(
+            darkBubble
+                ?.pseudoLayers
+                ?.get(0)
+                ?.bgImagesBottomToTop
+                ?.firstOrNull()
+                ?.sourceUrl
+                ?.startsWith("community-css:") == true,
+        )
 
         // Reply frame (`frame = true`) now receives parsed 9-slice & pseudo layers
         val replyStyle = ChatBubbleCosmetics.resolveBubbleFromDeco(deco, frame = true, isDarkTheme = false)
@@ -224,14 +244,15 @@ class CosmeticsDynamicSyncAndRenderTest {
 
     @Test
     fun badgeAlwaysIconOnlySpriteGridWallNormalizationAndShowcaseWork() {
-        val spriteCss = """
+        val spriteCss =
+            """
             .cskin-badge-grid-test {
               width: 24px; height: 24px;
               background-image: url("data:image/webp;base64,AA");
               background-size: 900% 500%;
               background-position: 25% 50%;
             }
-        """.trimIndent()
+            """.trimIndent()
         val parsedSprite = ChatBubbleCosmetics.parseCommunityBadgeCss(spriteCss)
         assertNotNull(parsedSprite)
         assertEquals(9, parsedSprite?.spriteCols)
@@ -239,7 +260,8 @@ class CosmeticsDynamicSyncAndRenderTest {
         assertEquals(2, parsedSprite?.spriteCol)
         assertEquals(2, parsedSprite?.spriteRow)
 
-        val dotTitleCss = """
+        val dotTitleCss =
+            """
             .cskin-title-waibi-test {
               padding-inline: 10px 14px;
               border: 1.5px solid #bc8331;
@@ -256,7 +278,7 @@ class CosmeticsDynamicSyncAndRenderTest {
               transform: translateY(-50%);
               box-shadow: -8px 0 0 #bc8331;
             }
-        """.trimIndent()
+            """.trimIndent()
         val parsedDot = ChatBubbleCosmetics.parseCommunityTitleCss(dotTitleCss)
         assertNotNull(parsedDot)
         assertEquals(1, parsedDot?.pseudoLayers?.size)
@@ -267,12 +289,13 @@ class CosmeticsDynamicSyncAndRenderTest {
         assertEquals(7.5f, dotLayer?.rightDp ?: 0f, 0.01f)
 
         // Badge alwaysIconOnly & levelText rules (`earnedLevel` on title/badge, `displayLevel` on bubble)
-        val raffleGeminiDeco = buildJsonObject {
-            put("ft", JsonPrimitive("gemini"))
-            put("fn", JsonPrimitive(100))
-            put("fl", JsonPrimitive(50))
-            put("sc", JsonPrimitive("wall"))
-        }
+        val raffleGeminiDeco =
+            buildJsonObject {
+                put("ft", JsonPrimitive("gemini"))
+                put("fn", JsonPrimitive(100))
+                put("fl", JsonPrimitive(50))
+                put("sc", JsonPrimitive("wall"))
+            }
         val geminiPost = BadgeAndCosmeticRegistry.resolveEquippedIdentity(decoJson = raffleGeminiDeco, where = "post")
         assertNotNull(geminiPost.title)
         assertEquals("Lv100", geminiPost.title?.levelText)
@@ -281,50 +304,72 @@ class CosmeticsDynamicSyncAndRenderTest {
         assertEquals("Lv100", geminiCard.title?.levelText)
         assertFalse(geminiCard.badge?.alwaysIconOnly ?: true)
 
-        val raffleClaudeDeco = buildJsonObject {
-            put("ft", JsonPrimitive("claude"))
-            put("fn", JsonPrimitive(100))
-        }
+        val raffleClaudeDeco =
+            buildJsonObject {
+                put("ft", JsonPrimitive("claude"))
+                put("fn", JsonPrimitive(100))
+            }
         val claudeId = BadgeAndCosmeticRegistry.resolveEquippedIdentity(decoJson = raffleClaudeDeco, where = "card")
         assertEquals("拾光司书", claudeId.title?.label)
         assertEquals("shiguang", claudeId.title?.specialKind)
         assertTrue(claudeId.badge?.alwaysIconOnly == true)
 
         // Wall normalization & Showcase keys
-        val parsedDeco = BadgeAndCosmeticRegistry.parseServerDecoConfig(
-            buildJsonObject {
-                put("sc", JsonPrimitive("wall"))
-                put("bs", JsonPrimitive("wall"))
-                put("f", JsonPrimitive("song"))
-                put("fx", JsonPrimitive("shine"))
-                put("community", buildJsonObject { put("reply", JsonPrimitive("succubus-lace")) })
-                put("showcase", JsonArray(listOf(JsonPrimitive("badge:guide"), JsonPrimitive("official:coder"))))
-            },
-        )
+        val parsedDeco =
+            BadgeAndCosmeticRegistry.parseServerDecoConfig(
+                buildJsonObject {
+                    put("sc", JsonPrimitive("wall"))
+                    put("bs", JsonPrimitive("wall"))
+                    put("f", JsonPrimitive("song"))
+                    put("fx", JsonPrimitive("shine"))
+                    put("community", buildJsonObject { put("reply", JsonPrimitive("succubus-lace")) })
+                    put("showcase", JsonArray(listOf(JsonPrimitive("badge:guide"), JsonPrimitive("official:coder"))))
+                },
+            )
         assertEquals("post", parsedDeco.decoScope)
         assertEquals("post", parsedDeco.badgeScope)
         assertEquals("succubus-lace", parsedDeco.communityReplyId)
         assertEquals(listOf("badge:guide", "official:coder"), parsedDeco.showcaseKeys)
 
-        val serialized = BadgeAndCosmeticRegistry.buildServerDecoPayload(
-            originalDeco = null,
-            config = DecoConfig(decoScope = "wall", badgeScope = "wall", communityReplyId = "succubus-lace", showcaseKeys = emptyList()),
-        )
+        val serialized =
+            BadgeAndCosmeticRegistry.buildServerDecoPayload(
+                originalDeco = null,
+                config = DecoConfig(decoScope = "wall", badgeScope = "wall", communityReplyId = "succubus-lace", showcaseKeys = emptyList()),
+            )
         assertEquals("post", serialized["sc"]?.jsonPrimitive?.content)
         assertEquals("post", serialized["bs"]?.jsonPrimitive?.content)
-        assertEquals("succubus-lace", serialized["community"]?.jsonObject?.get("reply")?.jsonPrimitive?.content)
+        assertEquals(
+            "succubus-lace",
+            serialized["community"]
+                ?.jsonObject
+                ?.get("reply")
+                ?.jsonPrimitive
+                ?.content,
+        )
         assertEquals(0, serialized["showcase"]?.jsonArray?.size)
 
-        val badgesArr = buildJsonArray {
-            add(buildJsonObject { put("id", JsonPrimitive("guide")); put("n", JsonPrimitive(5)) })
-            add(buildJsonObject { put("id", JsonPrimitive("guess")); put("n", JsonPrimitive(10)) })
-        }
+        val badgesArr =
+            buildJsonArray {
+                add(
+                    buildJsonObject {
+                        put("id", JsonPrimitive("guide"))
+                        put("n", JsonPrimitive(5))
+                    },
+                )
+                add(
+                    buildJsonObject {
+                        put("id", JsonPrimitive("guess"))
+                        put("n", JsonPrimitive(10))
+                    },
+                )
+            }
         val ots = listOf(OfficialTitleMeta(id = "coder", name = "代码诗人", mood = "写诗"))
-        val (selectedShowcase, availableShowcase) = BadgeAndCosmeticRegistry.resolveShowcaseItems(
-            badgesJson = badgesArr,
-            officialTitles = ots,
-            showcaseKeys = listOf("official:coder", "badge:guide"),
-        )
+        val (selectedShowcase, availableShowcase) =
+            BadgeAndCosmeticRegistry.resolveShowcaseItems(
+                badgesJson = badgesArr,
+                officialTitles = ots,
+                showcaseKeys = listOf("official:coder", "badge:guide"),
+            )
         assertEquals(3, availableShowcase.size)
         assertEquals(listOf("official:coder", "badge:guide"), selectedShowcase.map { it.key })
     }
@@ -341,28 +386,36 @@ class CosmeticsDynamicSyncAndRenderTest {
             ),
         )
 
-        val emptyLocked = BadgeAndCosmeticRegistry.allUnlockedGrowthRewards(
-            unlocksJson = null,
-            allCosmetics = false,
-        )
+        val emptyLocked =
+            BadgeAndCosmeticRegistry.allUnlockedGrowthRewards(
+                unlocksJson = null,
+                allCosmetics = false,
+            )
         assertTrue(emptyLocked.isEmpty())
 
-        val partialUnlocked = BadgeAndCosmeticRegistry.allUnlockedGrowthRewards(
-            unlocksJson = JsonArray(listOf(JsonPrimitive("guess:1"), JsonPrimitive("farm_harvest:1"))),
-            allCosmetics = false,
-        ).map { it.id }.toSet()
+        val partialUnlocked =
+            BadgeAndCosmeticRegistry
+                .allUnlockedGrowthRewards(
+                    unlocksJson = JsonArray(listOf(JsonPrimitive("guess:1"), JsonPrimitive("farm_harvest:1"))),
+                    allCosmetics = false,
+                ).map { it.id }
+                .toSet()
         assertEquals(setOf("g1", "fh1"), partialUnlocked)
         assertFalse("g2" in partialUnlocked)
 
-        val ownerAll = BadgeAndCosmeticRegistry.allUnlockedGrowthRewards(
-            unlocksJson = null,
-            allCosmetics = true,
-        ).map { it.id }.toSet()
+        val ownerAll =
+            BadgeAndCosmeticRegistry
+                .allUnlockedGrowthRewards(
+                    unlocksJson = null,
+                    allCosmetics = true,
+                ).map { it.id }
+                .toSet()
         assertTrue(setOf("g1", "g2", "fh1").all { it in ownerAll })
 
-        val keys = BadgeAndCosmeticRegistry.parseUnlockKeys(
-            JsonArray(listOf(JsonPrimitive("title:guangjie"))),
-        )
+        val keys =
+            BadgeAndCosmeticRegistry.parseUnlockKeys(
+                JsonArray(listOf(JsonPrimitive("title:guangjie"))),
+            )
         assertTrue("title:guangjie" in keys)
     }
 
@@ -378,12 +431,13 @@ class CosmeticsDynamicSyncAndRenderTest {
         assertEquals("growth:farm_harvest", BadgeAndCosmeticRegistry.canonicalCosmeticKey("farm_harvest", isBadgeId = true))
         assertEquals("badge:guide", BadgeAndCosmeticRegistry.canonicalCosmeticKey("guide", isBadgeId = true))
 
-        val blocked = setOf(
-            "community:succubus-lace",
-            "raffle:chickengun",
-            "growth:rank",
-            "growth:activity",
-        )
+        val blocked =
+            setOf(
+                "community:succubus-lace",
+                "raffle:chickengun",
+                "growth:rank",
+                "growth:activity",
+            )
         assertTrue(BadgeAndCosmeticRegistry.isCosmeticBlocked("community:succubus-lace", blocked))
         assertTrue(BadgeAndCosmeticRegistry.isCosmeticBlocked("ft:chickengun", blocked))
         assertTrue(BadgeAndCosmeticRegistry.isCosmeticBlocked("ft:chickengun", blocked, isBadgeId = true))
@@ -391,14 +445,15 @@ class CosmeticsDynamicSyncAndRenderTest {
         assertTrue(BadgeAndCosmeticRegistry.isCosmeticBlocked("farm_harvest", blocked, isBadgeId = true))
         assertFalse(BadgeAndCosmeticRegistry.isCosmeticBlocked("community:aurora-preset", blocked))
 
-        val cfg = DecoConfig(
-            customTitle = "测试",
-            cleanHideOthersNick = true,
-            cleanHideReplyFrames = true,
-            cleanPauseOrnaments = true,
-            blockedCosmeticKeys = blocked,
-            blockedKeyHideFullSet = false,
-        )
+        val cfg =
+            DecoConfig(
+                customTitle = "测试",
+                cleanHideOthersNick = true,
+                cleanHideReplyFrames = true,
+                cleanPauseOrnaments = true,
+                blockedCosmeticKeys = blocked,
+                blockedKeyHideFullSet = false,
+            )
         val cleanJson = BadgeAndCosmeticRegistry.encodeLocalCleanConfig(cfg)
         val serverPayload = BadgeAndCosmeticRegistry.buildServerDecoPayload(null, cfg)
         assertFalse(serverPayload.containsKey("cleanHideReplyFrames"))

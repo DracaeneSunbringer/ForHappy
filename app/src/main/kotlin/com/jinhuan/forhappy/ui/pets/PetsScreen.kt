@@ -119,9 +119,10 @@ fun PetsScreen(
 
     if (me == null) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.bg),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(palette.bg),
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -137,20 +138,23 @@ fun PetsScreen(
         return
     }
 
-    val calendar = remember(serverNowTickSec, ui.world?.clockStart) {
-        IsleClockRules.snapshot(serverNowTickSec)
-    }
+    val calendar =
+        remember(serverNowTickSec, ui.world?.clockStart) {
+            IsleClockRules.snapshot(serverNowTickSec)
+        }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(palette.bg),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(palette.bg),
     ) {
         Surface(color = palette.surface) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -164,10 +168,11 @@ fun PetsScreen(
                             selected = subTab == id,
                             onClick = { subTab = id },
                             label = { Text(label, fontSize = 12.sp) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = palette.primary,
-                                selectedLabelColor = palette.onPrimary,
-                            ),
+                            colors =
+                                FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = palette.primary,
+                                    selectedLabelColor = palette.onPrimary,
+                                ),
                         )
                     }
                 }
@@ -238,37 +243,40 @@ fun PetsScreen(
                                             val curEnergy = energy
                                             val curClean = cleanliness
                                             val curAff = affection
-                                            val (nH, nE, nC, nA) = when (act) {
-                                                "feed" -> listOf((curHunger + 18).coerceAtMost(100), curEnergy, curClean, (curAff + 2).coerceAtMost(100))
-                                                "play" -> listOf((curHunger - 4).coerceAtLeast(0), (curEnergy - 10).coerceAtLeast(0), curClean, (curAff + 7).coerceAtMost(100))
-                                                else -> listOf(curHunger, (curEnergy - 4).coerceAtLeast(0), (curClean + 22).coerceAtMost(100), (curAff + 3).coerceAtMost(100))
-                                            }
-                                            scope.launch {
-                                                val res = coord.idempotentBattleOrStatePost(
-                                                    "/api/pet/state",
-                                                    buildJsonObject {
-                                                        put("user_id", JsonPrimitive(me.id))
-                                                        put("revision", JsonPrimitive(rev))
-                                                        put(
-                                                            "state",
-                                                            buildJsonObject {
-                                                                put("level", JsonPrimitive(lv))
-                                                                put("xp", JsonPrimitive(xp))
-                                                                put("hunger", JsonPrimitive(nH))
-                                                                put("energy", JsonPrimitive(nE))
-                                                                put("cleanliness", JsonPrimitive(nC))
-                                                                put("affection", JsonPrimitive(nA))
-                                                                cloud?.nickname?.let { put("nickname", JsonPrimitive(it)) }
-                                                                cloud?.activePet?.let { put("activePet", JsonPrimitive(it)) }
-                                                            },
-                                                        )
-                                                    },
-                                                )
-                                                actionFeedback = when (res) {
-                                                    is PetCoexistenceCoordinator.SimpleWriteOutcome.Success -> "$label 云档已保存"
-                                                    is PetCoexistenceCoordinator.SimpleWriteOutcome.Failed -> res.message
-                                                    is PetCoexistenceCoordinator.SimpleWriteOutcome.UnconfirmedReconciled -> res.message
+                                            val (nH, nE, nC, nA) =
+                                                when (act) {
+                                                    "feed" -> listOf((curHunger + 18).coerceAtMost(100), curEnergy, curClean, (curAff + 2).coerceAtMost(100))
+                                                    "play" -> listOf((curHunger - 4).coerceAtLeast(0), (curEnergy - 10).coerceAtLeast(0), curClean, (curAff + 7).coerceAtMost(100))
+                                                    else -> listOf(curHunger, (curEnergy - 4).coerceAtLeast(0), (curClean + 22).coerceAtMost(100), (curAff + 3).coerceAtMost(100))
                                                 }
+                                            scope.launch {
+                                                val res =
+                                                    coord.idempotentBattleOrStatePost(
+                                                        "/api/pet/state",
+                                                        buildJsonObject {
+                                                            put("user_id", JsonPrimitive(me.id))
+                                                            put("revision", JsonPrimitive(rev))
+                                                            put(
+                                                                "state",
+                                                                buildJsonObject {
+                                                                    put("level", JsonPrimitive(lv))
+                                                                    put("xp", JsonPrimitive(xp))
+                                                                    put("hunger", JsonPrimitive(nH))
+                                                                    put("energy", JsonPrimitive(nE))
+                                                                    put("cleanliness", JsonPrimitive(nC))
+                                                                    put("affection", JsonPrimitive(nA))
+                                                                    cloud?.nickname?.let { put("nickname", JsonPrimitive(it)) }
+                                                                    cloud?.activePet?.let { put("activePet", JsonPrimitive(it)) }
+                                                                },
+                                                            )
+                                                        },
+                                                    )
+                                                actionFeedback =
+                                                    when (res) {
+                                                        is PetCoexistenceCoordinator.SimpleWriteOutcome.Success -> "$label 云档已保存"
+                                                        is PetCoexistenceCoordinator.SimpleWriteOutcome.Failed -> res.message
+                                                        is PetCoexistenceCoordinator.SimpleWriteOutcome.UnconfirmedReconciled -> res.message
+                                                    }
                                                 coord.fetchPetState()
                                             }
                                         },
@@ -291,35 +299,44 @@ fun PetsScreen(
                 val world = ui.world
                 val worldState = world?.state
                 val energy = worldState?.get("en")?.jsonPrimitive?.intOrNull ?: 0
-                val sprLv = runCatching { worldState?.get("tools")?.jsonObject?.get("spr")?.jsonPrimitive?.intOrNull }.getOrNull() ?: 0
+                val sprLv =
+                    runCatching {
+                        worldState
+                            ?.get("tools")
+                            ?.jsonObject
+                            ?.get("spr")
+                            ?.jsonPrimitive
+                            ?.intOrNull
+                    }.getOrNull() ?: 0
                 val sprCover = listOf(0, 8, 16, 24).getOrElse(sprLv) { 0 }
 
-                val (plotsCount, readyIndices, dryIndices) = remember(worldState, serverNowTickSec, sprCover, calendar.weatherIndex) {
-                    val arr = worldState?.get("plots")?.jsonArray
-                    if (arr == null) {
-                        Triple(0, emptyList<Int>(), emptyList<Int>())
-                    } else {
-                        val ready = mutableListOf<Int>()
-                        val dry = mutableListOf<Int>()
-                        arr.forEachIndexed { idx, elem ->
-                            if (elem is JsonNull) return@forEachIndexed
-                            val obj = runCatching { elem.jsonObject }.getOrNull() ?: return@forEachIndexed
-                            val cropId = obj["c"]?.jsonPrimitive?.content ?: return@forEachIndexed
-                            val plantedAt = obj["t"]?.jsonPrimitive?.longOrNull ?: 0L
-                            val watered = obj["w"]?.jsonPrimitive?.intOrNull ?: 0
-                            val bonus = obj["g"]?.jsonPrimitive?.longOrNull ?: 0L
-                            val harvests = obj["h"]?.jsonPrimitive?.intOrNull ?: 0
-                            val autoWater = idx < sprCover || calendar.weatherIndex == 1
-                            val stage = IsleClockRules.cropStage(cropId, plantedAt, bonus, harvests, autoWater, serverNowTickSec)
-                            if (stage >= 3) {
-                                ready += idx
-                            } else if (stage in 0..2 && !autoWater && watered <= stage) {
-                                dry += idx
+                val (plotsCount, readyIndices, dryIndices) =
+                    remember(worldState, serverNowTickSec, sprCover, calendar.weatherIndex) {
+                        val arr = worldState?.get("plots")?.jsonArray
+                        if (arr == null) {
+                            Triple(0, emptyList<Int>(), emptyList<Int>())
+                        } else {
+                            val ready = mutableListOf<Int>()
+                            val dry = mutableListOf<Int>()
+                            arr.forEachIndexed { idx, elem ->
+                                if (elem is JsonNull) return@forEachIndexed
+                                val obj = runCatching { elem.jsonObject }.getOrNull() ?: return@forEachIndexed
+                                val cropId = obj["c"]?.jsonPrimitive?.content ?: return@forEachIndexed
+                                val plantedAt = obj["t"]?.jsonPrimitive?.longOrNull ?: 0L
+                                val watered = obj["w"]?.jsonPrimitive?.intOrNull ?: 0
+                                val bonus = obj["g"]?.jsonPrimitive?.longOrNull ?: 0L
+                                val harvests = obj["h"]?.jsonPrimitive?.intOrNull ?: 0
+                                val autoWater = idx < sprCover || calendar.weatherIndex == 1
+                                val stage = IsleClockRules.cropStage(cropId, plantedAt, bonus, harvests, autoWater, serverNowTickSec)
+                                if (stage >= 3) {
+                                    ready += idx
+                                } else if (stage in 0..2 && !autoWater && watered <= stage) {
+                                    dry += idx
+                                }
                             }
+                            Triple(arr.size, ready, dry)
                         }
-                        Triple(arr.size, ready, dry)
                     }
-                }
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -331,9 +348,10 @@ fun PetsScreen(
                             Surface(
                                 color = palette.gold.copy(alpha = 0.16f),
                                 shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .border(1.dp, palette.gold, RoundedCornerShape(16.dp)),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, palette.gold, RoundedCornerShape(16.dp)),
                             ) {
                                 Row(
                                     modifier = Modifier.padding(12.dp),
@@ -382,14 +400,15 @@ fun PetsScreen(
                                         fontWeight = FontWeight.Bold,
                                     )
                                     Text(
-                                        text = String.format(
-                                            Locale.CHINA,
-                                            "岛时 %02d:%02d · 本季余 %d 天 · %s",
-                                            calendar.isleHour,
-                                            calendar.isleMinute,
-                                            calendar.seasonDaysLeft,
-                                            if (calendar.isLongNight) "长夜静默期" else "白天运行期",
-                                        ),
+                                        text =
+                                            String.format(
+                                                Locale.CHINA,
+                                                "岛时 %02d:%02d · 本季余 %d 天 · %s",
+                                                calendar.isleHour,
+                                                calendar.isleMinute,
+                                                calendar.seasonDaysLeft,
+                                                if (calendar.isLongNight) "长夜静默期" else "白天运行期",
+                                            ),
                                         color = palette.muted,
                                         fontSize = 12.sp,
                                     )
@@ -414,9 +433,10 @@ fun PetsScreen(
                                     Surface(
                                         color = palette.surface2,
                                         shape = RoundedCornerShape(10.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 3.dp),
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(vertical = 3.dp),
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -462,21 +482,23 @@ fun PetsScreen(
                                     enabled = readyIndices.isNotEmpty(),
                                     onClick = {
                                         scope.launch {
-                                            val actions = readyIndices.map { i ->
-                                                buildJsonObject {
-                                                    put("a", JsonPrimitive("harvest"))
-                                                    put("i", JsonPrimitive(i))
+                                            val actions =
+                                                readyIndices.map { i ->
+                                                    buildJsonObject {
+                                                        put("a", JsonPrimitive("harvest"))
+                                                        put("i", JsonPrimitive(i))
+                                                    }
                                                 }
-                                            }
                                             val res = coord.submitWorldActions(actions)
-                                            actionFeedback = when (res) {
-                                                is PetCoexistenceCoordinator.WorldActOutcome.Applied ->
-                                                    "收获 ${actions.size} 块成熟作物完成 (rev=${res.snapshot.rev})"
-                                                is PetCoexistenceCoordinator.WorldActOutcome.ConflictAdopted ->
-                                                    res.reason
-                                                is PetCoexistenceCoordinator.WorldActOutcome.Failed ->
-                                                    res.message
-                                            }
+                                            actionFeedback =
+                                                when (res) {
+                                                    is PetCoexistenceCoordinator.WorldActOutcome.Applied ->
+                                                        "收获 ${actions.size} 块成熟作物完成 (rev=${res.snapshot.rev})"
+                                                    is PetCoexistenceCoordinator.WorldActOutcome.ConflictAdopted ->
+                                                        res.reason
+                                                    is PetCoexistenceCoordinator.WorldActOutcome.Failed ->
+                                                        res.message
+                                                }
                                         }
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.onPrimary),
@@ -490,21 +512,23 @@ fun PetsScreen(
                                     enabled = dryIndices.isNotEmpty(),
                                     onClick = {
                                         scope.launch {
-                                            val actions = dryIndices.map { i ->
-                                                buildJsonObject {
-                                                    put("a", JsonPrimitive("water"))
-                                                    put("i", JsonPrimitive(i))
+                                            val actions =
+                                                dryIndices.map { i ->
+                                                    buildJsonObject {
+                                                        put("a", JsonPrimitive("water"))
+                                                        put("i", JsonPrimitive(i))
+                                                    }
                                                 }
-                                            }
                                             val res = coord.submitWorldActions(actions)
-                                            actionFeedback = when (res) {
-                                                is PetCoexistenceCoordinator.WorldActOutcome.Applied ->
-                                                    "已完成 ${actions.size} 块作物浇水 (rev=${res.snapshot.rev})"
-                                                is PetCoexistenceCoordinator.WorldActOutcome.ConflictAdopted ->
-                                                    res.reason
-                                                is PetCoexistenceCoordinator.WorldActOutcome.Failed ->
-                                                    res.message
-                                            }
+                                            actionFeedback =
+                                                when (res) {
+                                                    is PetCoexistenceCoordinator.WorldActOutcome.Applied ->
+                                                        "已完成 ${actions.size} 块作物浇水 (rev=${res.snapshot.rev})"
+                                                    is PetCoexistenceCoordinator.WorldActOutcome.ConflictAdopted ->
+                                                        res.reason
+                                                    is PetCoexistenceCoordinator.WorldActOutcome.Failed ->
+                                                        res.message
+                                                }
                                         }
                                     },
                                     modifier = Modifier.weight(1f),
@@ -549,11 +573,12 @@ fun PetsScreen(
                                         OutlinedButton(onClick = {
                                             scope.launch {
                                                 val res = coord.nonIdempotentWorldPost("/api/pet/world/help/${nb.resolvedId}")
-                                                actionFeedback = when (res) {
-                                                    is PetCoexistenceCoordinator.SimpleWriteOutcome.Success -> "已帮 ${nb.displayName} 照料"
-                                                    is PetCoexistenceCoordinator.SimpleWriteOutcome.UnconfirmedReconciled -> res.message
-                                                    is PetCoexistenceCoordinator.SimpleWriteOutcome.Failed -> res.message
-                                                }
+                                                actionFeedback =
+                                                    when (res) {
+                                                        is PetCoexistenceCoordinator.SimpleWriteOutcome.Success -> "已帮 ${nb.displayName} 照料"
+                                                        is PetCoexistenceCoordinator.SimpleWriteOutcome.UnconfirmedReconciled -> res.message
+                                                        is PetCoexistenceCoordinator.SimpleWriteOutcome.Failed -> res.message
+                                                    }
                                             }
                                         }) {
                                             Text("帮忙", fontSize = 12.sp)
@@ -561,11 +586,12 @@ fun PetsScreen(
                                         OutlinedButton(onClick = {
                                             scope.launch {
                                                 val res = coord.nonIdempotentWorldPost("/api/pet/world/visit/${nb.resolvedId}")
-                                                actionFeedback = when (res) {
-                                                    is PetCoexistenceCoordinator.SimpleWriteOutcome.Success -> "完成串门 ${nb.displayName}"
-                                                    is PetCoexistenceCoordinator.SimpleWriteOutcome.UnconfirmedReconciled -> res.message
-                                                    is PetCoexistenceCoordinator.SimpleWriteOutcome.Failed -> res.message
-                                                }
+                                                actionFeedback =
+                                                    when (res) {
+                                                        is PetCoexistenceCoordinator.SimpleWriteOutcome.Success -> "完成串门 ${nb.displayName}"
+                                                        is PetCoexistenceCoordinator.SimpleWriteOutcome.UnconfirmedReconciled -> res.message
+                                                        is PetCoexistenceCoordinator.SimpleWriteOutcome.Failed -> res.message
+                                                    }
                                             }
                                         }) {
                                             Text("串门", fontSize = 12.sp)
@@ -587,16 +613,18 @@ fun PetsScreen(
                                 Spacer(Modifier.height(6.dp))
                                 guardBattles.take(5).forEach { b ->
                                     val isAtk = b.attackerId == me.id
-                                    val outcome = when {
-                                        b.winner == -1 -> "打平"
-                                        (b.winner == 0) == isAtk -> "获胜"
-                                        else -> "落败"
-                                    }
-                                    val desc = if (isAtk) {
-                                        "拜访 ${b.defender} · $outcome"
-                                    } else {
-                                        "${b.attacker} 来袭 · 守护$outcome"
-                                    }
+                                    val outcome =
+                                        when {
+                                            b.winner == -1 -> "打平"
+                                            (b.winner == 0) == isAtk -> "获胜"
+                                            else -> "落败"
+                                        }
+                                    val desc =
+                                        if (isAtk) {
+                                            "拜访 ${b.defender} · $outcome"
+                                        } else {
+                                            "${b.attacker} 来袭 · 守护$outcome"
+                                        }
                                     Text("• $desc", color = palette.muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 2.dp))
                                 }
                             }
@@ -609,20 +637,25 @@ fun PetsScreen(
 }
 
 @Composable
-private fun StatProgressRow(label: String, value: Int) {
+private fun StatProgressRow(
+    label: String,
+    value: Int,
+) {
     val palette = LocalForHappyPalette.current
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, color = palette.muted, fontSize = 12.sp, modifier = Modifier.width(56.dp))
         LinearProgressIndicator(
             progress = { (value / 100f).coerceIn(0f, 1f) },
-            modifier = Modifier
-                .weight(1f)
-                .height(8.dp),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .height(8.dp),
             color = palette.primary,
             trackColor = palette.surface2,
         )
