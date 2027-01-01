@@ -145,6 +145,7 @@ import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
+import com.jinhuan.forhappy.ui.components.assignStableKeys
 import com.jinhuan.forhappy.ui.components.linkPreviewImageContentDescription
 import com.jinhuan.forhappy.ui.components.swapAdjacentItem
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
@@ -1300,8 +1301,19 @@ fun ComposeWorkbench(
                                                 Text(pv.description, color = palette.text, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
                                             }
                                             if (pv.media.isNotEmpty()) {
+                                                val keyedPreviewMedia =
+                                                    remember(pv.media) {
+                                                        assignStableKeys(pv.media) { m ->
+                                                            "preview_${m.kind}_${m.url}_${m.poster.orEmpty()}"
+                                                        }
+                                                    }
                                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    itemsIndexed(pv.media) { index, m ->
+                                                    itemsIndexed(
+                                                        items = keyedPreviewMedia,
+                                                        key = { _, keyed -> keyed.key },
+                                                        contentType = { _, keyed -> "preview_${keyed.item.kind}" },
+                                                    ) { index, keyed ->
+                                                        val m = keyed.item
                                                         AsyncImage(
                                                             model = MediaUrlRewriter.rewriteMediaUrl(m.poster ?: m.url),
                                                             imageLoader = api.imageLoader,

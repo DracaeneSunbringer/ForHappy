@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -139,8 +140,10 @@ import com.jinhuan.forhappy.ui.components.BoostPillText
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
 import com.jinhuan.forhappy.ui.components.ForHappyIconAction
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
+import com.jinhuan.forhappy.ui.components.MemeDetailSkeleton
 import com.jinhuan.forhappy.ui.components.ReactionChip
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
+import com.jinhuan.forhappy.ui.components.assignStableKeys
 import com.jinhuan.forhappy.ui.components.boostPresetAccent
 import com.jinhuan.forhappy.ui.components.galleryTileContentDescription
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
@@ -427,9 +430,7 @@ fun MemeDetailModal(
                     val maxMediaHeight = maxHeight * 0.70f
 
                     if (loading) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = palette.primary)
-                        }
+                        MemeDetailSkeleton(modifier = Modifier.fillMaxSize())
                     } else {
                         val m = item
                         Column(
@@ -1067,8 +1068,13 @@ fun MemeDetailModal(
                                                                 .distinct()
                                                                 .take(10)
                                                         }
+                                                    val mentionItems = remember(candidates) { (candidates + "欢欢").distinct() }
                                                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                        items(candidates + listOf("欢欢")) { uname ->
+                                                        items(
+                                                            items = mentionItems,
+                                                            key = { "mention_$it" },
+                                                            contentType = { "mention_candidate" },
+                                                        ) { uname ->
                                                             WallSheetPill(label = "@$uname", selected = false) {
                                                                 commentDraft += "@$uname "
                                                                 showMentionSuggestions = false
@@ -1375,8 +1381,21 @@ fun MemeDetailModal(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text("助推与回应名单", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                val keyedReplies =
+                    remember(who.replies) {
+                        assignStableKeys(who.replies) { e ->
+                            "who_reply_${e.username.ifBlank { e.displayName }}_${e.text.orEmpty()}"
+                        }
+                    }
+                val keyedReactions =
+                    remember(who.resolvedReactions) {
+                        assignStableKeys(who.resolvedReactions) { e ->
+                            "who_react_${e.username.ifBlank { e.displayName }}_${e.emoji.orEmpty()}"
+                        }
+                    }
                 LazyColumn(modifier = Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(who.replies) { entry ->
+                    items(keyedReplies, key = { it.key }, contentType = { "who_reply" }) { keyed ->
+                        val entry = keyed.item
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1387,7 +1406,8 @@ fun MemeDetailModal(
                             entry.text?.let { BoostPillText(text = it, imageLoader = api.imageLoader, fontSize = 12.sp) }
                         }
                     }
-                    items(who.resolvedReactions) { entry ->
+                    items(keyedReactions, key = { it.key }, contentType = { "who_reaction" }) { keyed ->
+                        val entry = keyed.item
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1512,6 +1532,12 @@ private fun DetailMediaStage(
                 .background(Color.Black.copy(alpha = 0.06f)),
     ) {
         if (meme.layout == "grid" && mediaItems.size > 1) {
+            val keyedMedia =
+                remember(mediaItems) {
+                    assignStableKeys(mediaItems) { m ->
+                        "gallery_${m.k.orEmpty()}_${m.resolvedFullUrl}_${m.resolvedThumbOrUrl}"
+                    }
+                }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 modifier =
@@ -1522,8 +1548,12 @@ private fun DetailMediaStage(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                items(mediaItems.size) { idx ->
-                    val item = mediaItems[idx]
+                itemsIndexed(
+                    items = keyedMedia,
+                    key = { _, keyed -> keyed.key },
+                    contentType = { _, keyed -> "gallery_${keyed.item.k.orEmpty()}" },
+                ) { idx, keyed ->
+                    val item = keyed.item
                     val url = MediaUrlRewriter.rewriteMediaUrl(item.resolvedThumbOrUrl)
                     val tileDescription =
                         galleryTileContentDescription(

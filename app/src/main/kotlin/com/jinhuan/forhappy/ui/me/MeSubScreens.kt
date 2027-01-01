@@ -120,11 +120,14 @@ import com.jinhuan.forhappy.ui.components.BadgePill
 import com.jinhuan.forhappy.ui.components.BoostPillText
 import com.jinhuan.forhappy.ui.components.ChatCosmeticBoostPill
 import com.jinhuan.forhappy.ui.components.ChatCosmeticBubbleBox
+import com.jinhuan.forhappy.ui.components.DualGridSkeleton
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
+import com.jinhuan.forhappy.ui.components.ListRowsSkeleton
 import com.jinhuan.forhappy.ui.components.LocalAnimatedBubbleColors
 import com.jinhuan.forhappy.ui.components.LocalPauseCosmeticAnimations
 import com.jinhuan.forhappy.ui.components.TitleChipView
+import com.jinhuan.forhappy.ui.components.assignStableKeys
 import com.jinhuan.forhappy.ui.components.parseSafeHex
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
@@ -670,19 +673,32 @@ fun WalletDetailDialog(
                     }
 
                     if (loading) {
-                        item(key = "loading") {
-                            Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = palette.primary)
-                            }
+                        item(key = "loading", contentType = "loading") {
+                            ListRowsSkeleton(
+                                count = 6,
+                                showAvatar = false,
+                                showTrailing = true,
+                                contentPadding = PaddingValues(vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     } else if (filteredRows.isEmpty()) {
-                        item(key = "empty") {
+                        item(key = "empty", contentType = "empty") {
                             Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                                 Text("该分类下暂无流水记录", color = palette.muted, fontSize = 13.sp)
                             }
                         }
                     } else {
-                        items(filteredRows) { row: WalletLedgerRow ->
+                        val keyedLedgerRows =
+                            assignStableKeys(filteredRows) { row ->
+                                "ledger_${row.kind}_${row.createdAt}_${row.delta.toBits()}_${row.balanceAfter.toBits()}"
+                            }
+                        items(
+                            items = keyedLedgerRows,
+                            key = { it.key },
+                            contentType = { "wallet_ledger_row" },
+                        ) { keyed ->
+                            val row: WalletLedgerRow = keyed.item
                             val positive = row.delta > 0
                             Surface(
                                 color = palette.surface,
@@ -935,9 +951,19 @@ fun WealthRankDialog(
 
                 when {
                     loading -> {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = walletGold)
-                        }
+                        ListRowsSkeleton(
+                            count = 8,
+                            showAvatar = true,
+                            showTrailing = true,
+                            contentPadding =
+                                PaddingValues(
+                                    start = 16.dp,
+                                    top = 12.dp,
+                                    end = 16.dp,
+                                    bottom = 14.dp + navBottomPad,
+                                ),
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
                     errorMsg != null -> {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -970,7 +996,16 @@ fun WealthRankDialog(
                                     bottom = 14.dp + navBottomPad,
                                 ),
                         ) {
-                            itemsIndexed(rows) { idx, row ->
+                            val keyedRankRows =
+                                assignStableKeys(rows) { row ->
+                                    "wealth_${row.username.ifBlank { row.name }}"
+                                }
+                            itemsIndexed(
+                                items = keyedRankRows,
+                                key = { _, keyed -> keyed.key },
+                                contentType = { _, _ -> "wealth_rank_row" },
+                            ) { idx, keyed ->
+                                val row = keyed.item
                                 val rank = idx + 1
                                 val placeColor =
                                     when (rank) {
@@ -1239,19 +1274,30 @@ fun Cards52bDialog(
                     }
 
                     if (loading) {
-                        item(key = "loading") {
-                            Box(modifier = Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = palette.primary)
-                            }
+                        item(key = "loading", contentType = "loading") {
+                            DualGridSkeleton(
+                                rowCount = 3,
+                                mediaAspectRatio = 0.75f,
+                                contentPadding = PaddingValues(vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     } else if (cards.isEmpty()) {
-                        item(key = "empty") {
+                        item(key = "empty", contentType = "empty") {
                             Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                                 Text("暂无卡包数据，点击右上角去抽卡试试", color = palette.muted, fontSize = 13.sp)
                             }
                         }
                     } else {
-                        items(cards.chunked(2)) { rowCards ->
+                        val cardRows =
+                            cards
+                                .distinctBy { "${it.packId}_${it.id}_${it.name}" }
+                                .chunked(2)
+                        items(
+                            items = cardRows,
+                            key = { rowCards -> rowCards.joinToString(prefix = "card_row_", separator = "|") { "${it.packId}_${it.id}_${it.name}" } },
+                            contentType = { "card_52b_pair" },
+                        ) { rowCards ->
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 rowCards.forEach { card ->
                                     val artUrl = card.asset?.takeIf { it.isNotBlank() }?.let { MediaUrlRewriter.rewriteMediaUrl(it) }
@@ -2972,10 +3018,14 @@ fun InviteCodesDialog(
                         }
                     }
                     if (loading) {
-                        item(key = "loading") {
-                            Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(color = palette.primary)
-                            }
+                        item(key = "loading", contentType = "loading") {
+                            ListRowsSkeleton(
+                                count = 5,
+                                showAvatar = false,
+                                showTrailing = true,
+                                contentPadding = PaddingValues(vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     } else if (invites.isEmpty()) {
                         item(key = "empty") {

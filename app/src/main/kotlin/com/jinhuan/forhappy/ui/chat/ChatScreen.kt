@@ -58,7 +58,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -225,12 +224,15 @@ import com.jinhuan.forhappy.ui.components.LocalPauseCosmeticAnimations
 import com.jinhuan.forhappy.ui.components.ReactionChip
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
 import com.jinhuan.forhappy.ui.components.TitleChipView
+import com.jinhuan.forhappy.ui.components.assignStableKeys
 import com.jinhuan.forhappy.ui.components.boostPresetAccent
 import com.jinhuan.forhappy.ui.components.cardCoverContentDescription
+import com.jinhuan.forhappy.ui.components.deduplicateSavedStickers
 import com.jinhuan.forhappy.ui.components.forHappyInputTextStyle
 import com.jinhuan.forhappy.ui.components.formatMentionOrCountBadge
 import com.jinhuan.forhappy.ui.components.parseSafeHex
 import com.jinhuan.forhappy.ui.components.quotedReplyThumbnailContentDescription
+import com.jinhuan.forhappy.ui.components.stableFavoriteKey
 import com.jinhuan.forhappy.ui.compose.ComposeMediaStager
 import com.jinhuan.forhappy.ui.disguise.DisguiseSanitizer
 import com.jinhuan.forhappy.ui.me.KV_DECO_CLEAN
@@ -809,7 +811,7 @@ fun ChatScreen(
             val packsDef = async { api.fetchStickerPacks().filter { !it.hidden && it.items.isNotEmpty() } }
             val favDef = async { api.fetchStickers() }
             stickerPacks = packsDef.await()
-            savedStickers = favDef.await()
+            savedStickers = deduplicateSavedStickers(favDef.await())
             activePackKey = stickerPacks.firstOrNull()?.tabKey ?: if (savedStickers.isNotEmpty()) "__fav__" else null
         }
     }
@@ -3018,13 +3020,18 @@ fun ChatScreen(
                                         Text("正在加载平台表情…", color = palette.muted, fontSize = 12.sp)
                                     }
                                 } else if (activePackKey == "__fav__") {
+                                    val uniqueSavedStickers = remember(savedStickers) { deduplicateSavedStickers(savedStickers) }
                                     LazyVerticalGrid(
                                         columns = GridCells.Adaptive(52.dp),
                                         contentPadding = PaddingValues(8.dp),
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         verticalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
-                                        itemsIndexed(savedStickers, key = { idx, st -> "fav_${idx}_${st.messageId}_${st.index}" }) { _, st ->
+                                        items(
+                                            items = uniqueSavedStickers,
+                                            key = { st -> st.stableFavoriteKey() },
+                                            contentType = { "saved_sticker" },
+                                        ) { st ->
                                             val url =
                                                 st.url?.let { MediaUrlRewriter.rewriteMediaUrl(it) }
                                                     ?: MediaUrlRewriter.stickerUrl(st.pack, st.name, st.ext)
@@ -5881,9 +5888,19 @@ private fun BoostHistoryDialog(
         onDismissRequest = onDismiss,
         title = { Text("助推 / Boost 记录 (${msg.boosts.size})") },
         text = {
+            val keyedBoosts =
+                remember(msg.boosts) {
+                    assignStableKeys(msg.boosts) { b ->
+                        "boost_${b.userId}_${b.username}_${b.at}_${b.text}"
+                    }
+                }
             LazyColumn(modifier = Modifier.height(260.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(msg.boosts.size) { idx ->
-                    val b = msg.boosts[idx]
+                items(
+                    items = keyedBoosts,
+                    key = { it.key },
+                    contentType = { "chat_boost" },
+                ) { keyed ->
+                    val b = keyed.item
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         ForHappyAvatar(username = b.displayAuthor, avatarUrl = b.avatar, imageLoader = api.imageLoader, size = 26.dp)
                         Column(modifier = Modifier.weight(1f)) {

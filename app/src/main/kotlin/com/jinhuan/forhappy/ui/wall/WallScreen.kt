@@ -149,6 +149,7 @@ import com.jinhuan.forhappy.ui.components.ForHappyBellIconButton
 import com.jinhuan.forhappy.ui.components.ForHappyIconAction
 import com.jinhuan.forhappy.ui.components.ReactionChip
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
+import com.jinhuan.forhappy.ui.components.WallFeedSkeleton
 import com.jinhuan.forhappy.ui.components.forHappyHeading
 import com.jinhuan.forhappy.ui.theme.ForHappyDimens
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
@@ -980,9 +981,20 @@ fun WallScreen(
                     },
         ) {
             if (loading && memes.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = palette.primary)
-                }
+                val skeletonColumns = if (filter.viewMode == "single" || filter.viewMode == "pager") 1 else 2
+                val skeletonTopClearance = statusTopPad + 52.dp + (if (activeNotice != null) 42.dp else 0.dp) + 10.dp
+                val skeletonBottomClearance = navBottomPad + 88.dp
+                WallFeedSkeleton(
+                    columns = skeletonColumns,
+                    contentPadding =
+                        PaddingValues(
+                            start = if (palette.isModernUi) (if (skeletonColumns == 1) 14.dp else 10.dp) else (if (skeletonColumns == 1) 12.dp else 8.dp),
+                            end = if (palette.isModernUi) (if (skeletonColumns == 1) 14.dp else 10.dp) else (if (skeletonColumns == 1) 12.dp else 8.dp),
+                            top = if (palette.isModernUi) skeletonTopClearance else 8.dp,
+                            bottom = if (palette.isModernUi) skeletonBottomClearance else 8.dp,
+                        ),
+                    modifier = Modifier.fillMaxSize(),
+                )
             } else if (memes.isEmpty()) {
                 PullToRefreshBox(
                     isRefreshing = refreshing,

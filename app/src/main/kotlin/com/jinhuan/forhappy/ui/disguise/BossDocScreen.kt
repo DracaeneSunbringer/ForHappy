@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import com.jinhuan.forhappy.core.model.ForHappyJson
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.ui.components.ForHappyIconAction
+import com.jinhuan.forhappy.ui.components.assignStableKeys
 import com.jinhuan.forhappy.ui.components.forHappyLiveRegion
 import com.jinhuan.forhappy.ui.theme.BossDocDarkPalette
 import com.jinhuan.forhappy.ui.theme.BossDocLightPalette
@@ -300,7 +301,13 @@ fun BossDocScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                itemsIndexed(kbDocs) { idx, entry ->
+                val keyedKbDocs = assignStableKeys(kbDocs) { entry -> "kb_${entry.title}_${entry.meta}" }
+                itemsIndexed(
+                    items = keyedKbDocs,
+                    key = { _, keyed -> keyed.key },
+                    contentType = { _, _ -> "boss_kb_doc" },
+                ) { idx, keyed ->
+                    val entry = keyed.item
                     Surface(
                         color = if (idx == 0) calloutBg else barBg,
                         shape = RoundedCornerShape(10.dp),
