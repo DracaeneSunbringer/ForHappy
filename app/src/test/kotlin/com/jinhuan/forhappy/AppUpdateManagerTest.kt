@@ -335,6 +335,25 @@ class AppUpdateManagerTest {
     }
 
     @Test
+    fun parseReleaseJson_rejectsNonObjectAndInvalidJson() {
+        for (invalid in listOf("[1, 2, 3]", "\"plain-string\"", "{invalid")) {
+            var threw = false
+            try {
+                AppUpdateManager.parseReleaseJson(invalid)
+            } catch (_: Throwable) {
+                threw = true
+            }
+            assertTrue("Expected parseReleaseJson to throw for: $invalid", threw)
+        }
+    }
+
+    @Test
+    fun verifyFileSha256_returnsFalseForMissingFile() {
+        val missing = File("/nonexistent/path/forhappy_missing.apk")
+        assertFalse(AppUpdateManager.verifyFileSha256(missing, "a".repeat(64)))
+    }
+
+    @Test
     fun applyMirrorPrefix_rejectsNonHttpsPrefixes() {
         val raw = "https://github.com/DracaeneSunbringer/ForHappy/releases/download/v0.2.0/ForHappy-v0.2.0.apk"
         assertFalse(AppUpdateManager.isValidMirrorPrefix("http://evil.example.com/https://github.com"))

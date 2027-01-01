@@ -13,6 +13,7 @@ import com.jinhuan.forhappy.BuildConfig
 import com.jinhuan.forhappy.core.db.ForHappyDatabase
 import com.jinhuan.forhappy.core.model.ForHappyJson
 import com.jinhuan.forhappy.core.navigation.StealthExemptionGate
+import com.jinhuan.forhappy.core.util.sha256Hex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +29,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -41,7 +41,6 @@ import java.io.InputStream
 import java.io.RandomAccessFile
 import java.net.HttpURLConnection
 import java.net.URL
-import java.security.MessageDigest
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.util.concurrent.CopyOnWriteArrayList
@@ -149,11 +148,6 @@ internal object PackageManagerApkArchiveInspector : ApkArchiveInspector {
         )
     }
 
-    private fun sha256Hex(bytes: ByteArray): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-        return digest.joinToString("") { "%02x".format(it) }
-    }
-
     private fun isDebugCertificate(certBytes: ByteArray): Boolean {
         return runCatching {
             val cf = CertificateFactory.getInstance("X.509")
@@ -251,8 +245,6 @@ object AppUpdateManager {
     private val XIU2_BLOCK_REGEX = Regex("""const\s+download_url_us\s*=\s*\[([\s\S]*?)\]\s*,\s*clone_url""")
     private val XIU2_ACTIVE_ROW_REGEX = Regex("""^\['(https://[^']+)',\s*'([^']*)',\s*'([^']*)'""")
     private val XIU2_COMMENTED_ROW_REGEX = Regex("""^//\s*\['(https://[^']+)'""")
-
-    private val jsonParser = Json { ignoreUnknownKeys = true }
 
     private data class WinningProbe(
         val conn: HttpURLConnection,
@@ -417,7 +409,7 @@ object AppUpdateManager {
     }
 
     internal fun parseReleaseJson(jsonText: String): ReleaseUpdateInfo {
-        val root = jsonParser.parseToJsonElement(jsonText).jsonObject
+        val root = ForHappyJson.parseToJsonElement(jsonText).jsonObject
         val tagName = root["tag_name"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
         require(tagName.isNotBlank()) { "Release 缺少 tag_name" }
 
@@ -653,18 +645,7 @@ object AppUpdateManager {
         return cleaned.takeIf { it.length == 64 && it.all { ch -> ch in '0'..'9' || ch in 'a'..'f' } }
     }
 
-    internal fun computeFileSha256(file: File): String {
-        val md = MessageDigest.getInstance("SHA-256")
-        val buffer = ByteArray(16 * 1024)
-        file.inputStream().use { input ->
-            while (true) {
-                val n = input.read(buffer)
-                if (n < 0) break
-                md.update(buffer, 0, n)
-            }
-        }
-        return md.digest().joinToString("") { "%02x".format(it) }
-    }
+    internal fun computeFileSha256(file: File): String = sha256Hex(file)
 
     internal fun verifyFileSha256(file: File, expectedSha256: String): Boolean {
         val normalizedExpected = normalizeSha256Digest(expectedSha256) ?: return false
