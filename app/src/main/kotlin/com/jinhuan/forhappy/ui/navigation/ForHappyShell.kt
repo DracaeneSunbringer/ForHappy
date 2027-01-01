@@ -92,6 +92,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.jinhuan.forhappy.ForHappyApp
+import com.jinhuan.forhappy.core.chat.ChatSessionController
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.compose.ComposeGenre
 import com.jinhuan.forhappy.core.compose.ComposeLaunchRequest
@@ -110,10 +111,10 @@ import com.jinhuan.forhappy.core.model.NotifItem
 import com.jinhuan.forhappy.core.model.PrivacyStealthConfig
 import com.jinhuan.forhappy.core.model.SiteNotice
 import com.jinhuan.forhappy.core.model.TodayStats
-import com.jinhuan.forhappy.core.moyu.MoyuCalculator
 import com.jinhuan.forhappy.core.navigation.DeepLinkRouter
 import com.jinhuan.forhappy.core.navigation.DeepLinkTarget
 import com.jinhuan.forhappy.core.navigation.SharedIncomingPayload
+import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.update.UpdateStatus
 import com.jinhuan.forhappy.ui.chat.ChatNotificationJump
 import com.jinhuan.forhappy.ui.chat.ChatScreen
@@ -152,7 +153,11 @@ import com.jinhuan.forhappy.ui.web.ShelllessWebScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -241,15 +246,12 @@ fun ForHappyShell(
 
     var moyuConfig by remember { mutableStateOf(MoyuConfig()) }
     var todayStats by remember { mutableStateOf<TodayStats?>(null) }
-    var moyuForegroundSec by remember { mutableLongStateOf(0L) }
-    var nowTickSec by remember { mutableLongStateOf(ServerClock.serverNowMs() / 1000L) }
+    val moyuForegroundSecFlow = remember { MutableStateFlow(0L) }
     var pinnedHubIds by remember { mutableStateOf<List<String>>(emptyList()) }
     var showDiscoverQuickRing by remember { mutableStateOf(false) }
     var forceWallUnseenSignal by remember { mutableIntStateOf(0) }
     var pendingSettingsSubpage by remember { mutableStateOf<String?>(null) }
 
-    val netStatus by api.rustNetManager.status.collectAsState()
-    val chatState by chatController.uiState.collectAsState()
     val updateState by app.updateController.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var shownUpdateTag by remember { mutableStateOf<String?>(null) }
@@ -265,27 +267,30 @@ fun ForHappyShell(
     val currentBossActive by rememberUpdatedState(bossKeyActive)
     val currentDisguise by rememberUpdatedState(effectiveDisguise)
 
-    fun refreshNotifs(targetUserId: Long? = me?.id) {
+    suspend fun refreshNotifsSuspend(targetUserId: Long? = me?.id) {
         val uid = targetUserId ?: return
         if (inFlightNotifWrites > 0) {
             notifReloadQueued = true
             return
         }
         val seq = ++notifRequestSeq
-        scope.launch {
-            notifsLoading = true
-            try {
-                val payload = api.fetchNotifsPayload()
-                if (seq == notifRequestSeq && me?.id == uid && inFlightNotifWrites == 0) {
-                    notifs = payload.items
-                    notifUnreadCount = payload.unread.coerceAtLeast(0)
-                }
-            } finally {
-                if (seq == notifRequestSeq) {
-                    notifsLoading = false
-                }
+        notifsLoading = true
+        try {
+            val payload = api.fetchNotifsPayload()
+            if (seq == notifRequestSeq && me?.id == uid && inFlightNotifWrites == 0) {
+                notifs = payload.items
+                notifUnreadCount = payload.unread.coerceAtLeast(0)
+            }
+        } finally {
+            if (seq == notifRequestSeq) {
+                notifsLoading = false
             }
         }
+    }
+
+    fun refreshNotifs(targetUserId: Long? = me?.id) {
+        if (targetUserId == null) return
+        scope.launch { refreshNotifsSuspend(targetUserId) }
     }
 
     fun markAllNotificationsRead() {
@@ -337,26 +342,34 @@ fun ForHappyShell(
         }
     }
 
-    fun bootstrapSession() {
-        scope.launch {
-            launch { runCatching { api.fetchCommunitySkinsCatalog() } }
-            val currentUser = api.fetchMe()
-            me = currentUser
-            val scanned = api.scanDynamicTopbarModules()
-            modules = scanned
-            pinnedHubIds = loadPinnedHubIds(api, resolveHubCatalog(scanned))
-            siteNotices = api.fetchNotices()
-            if (currentUser != null) {
-                api.recordSiteVisit()
-                chatController.refreshGroups()
-                refreshNotifs(currentUser.id)
-                todayStats = api.fetchTodayStats()
-            } else {
+    val bootstrapCoordinator = remember(api, chatController) {
+        SessionBootstrapCoordinator(
+            scope = scope,
+            hasSessionCookie = { api.cookieJar.hasSessionCookieFor() },
+            fetchCommunitySkinsCatalog = { api.fetchCommunitySkinsCatalog() },
+            fetchMe = { api.fetchMe() },
+            scanDynamicTopbarModules = { api.scanDynamicTopbarModules() },
+            loadPinnedHubIds = { scanned -> loadPinnedHubIds(api, resolveHubCatalog(scanned)) },
+            fetchNotices = { api.fetchNotices() },
+            recordSiteVisit = { api.recordSiteVisit() },
+            refreshGroups = { chatController.refreshGroups() },
+            refreshNotifs = { uid -> refreshNotifsSuspend(uid) },
+            fetchTodayStats = { api.fetchTodayStats() },
+            onUserLoaded = { currentUser -> me = currentUser },
+            onModulesLoaded = { scanned -> modules = scanned },
+            onPinnedHubIdsLoaded = { pinned -> pinnedHubIds = pinned },
+            onNoticesLoaded = { notices -> siteNotices = notices },
+            onTodayStatsLoaded = { stats -> todayStats = stats },
+            onLoggedOutStateReset = {
                 notifs = emptyList()
                 notifUnreadCount = 0
                 todayStats = null
-            }
-        }
+            },
+        )
+    }
+
+    fun bootstrapSession(force: Boolean = false) {
+        bootstrapCoordinator.bootstrap(force = force)
     }
 
     fun openSmartRoute(rawRoute: String, title: String = "探索页面") {
@@ -549,14 +562,14 @@ fun ForHappyShell(
         val todayIso = Instant.ofEpochSecond(ServerClock.serverNowMs() / 1000L)
             .atZone(ZoneId.of("Asia/Shanghai")).toLocalDate().toString()
         val savedDay = api.getPref(KV_MOYU_FG_DAY)
-        moyuForegroundSec = if (savedDay == todayIso) {
+        moyuForegroundSecFlow.value = if (savedDay == todayIso) {
             api.getPref(KV_MOYU_FG_SEC)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
         } else {
             api.putPref(KV_MOYU_FG_DAY, todayIso)
             api.putPref(KV_MOYU_FG_SEC, "0")
             0L
         }
-        bootstrapSession()
+        bootstrapSession(force = false)
         app.updateController.ensureStartupCheck()
         delay(3_000L)
         startupGraceElapsed = true
@@ -582,30 +595,32 @@ fun ForHappyShell(
         while (isShellResumed && !currentBossActive) {
             delay(1000L)
             val nowSec = ServerClock.serverNowMs() / 1000L
-            nowTickSec = nowSec
             val curDay = Instant.ofEpochSecond(nowSec)
                 .atZone(ZoneId.of("Asia/Shanghai")).toLocalDate().toString()
             if (curDay != trackedDay) {
                 trackedDay = curDay
-                moyuForegroundSec = 0L
+                moyuForegroundSecFlow.value = 0L
                 api.putPref(KV_MOYU_FG_DAY, curDay)
                 api.putPref(KV_MOYU_FG_SEC, "0")
             } else {
-                moyuForegroundSec++
-                if (moyuForegroundSec % 10L == 0L) {
+                val nextSec = moyuForegroundSecFlow.value + 1L
+                moyuForegroundSecFlow.value = nextSec
+                if (nextSec % 10L == 0L) {
                     api.putPref(KV_MOYU_FG_DAY, curDay)
-                    api.putPref(KV_MOYU_FG_SEC, moyuForegroundSec.toString())
+                    api.putPref(KV_MOYU_FG_SEC, nextSec.toString())
                 }
             }
         }
     }
 
-    var didBootstrapSession by remember { mutableStateOf(false) }
-    LaunchedEffect(netStatus.running, netStatus.winnerIp) {
-        if (!didBootstrapSession && netStatus.running && api.cookieJar.hasSessionCookieFor()) {
-            didBootstrapSession = true
-            bootstrapSession()
-        }
+    LaunchedEffect(Unit) {
+        api.rustNetManager.status
+            .map { it.running }
+            .distinctUntilChanged()
+            .filter { it }
+            .collect {
+                bootstrapCoordinator.onNetworkReady()
+            }
     }
 
     val seenFlushRev by app.seenTracker.flushRevision.collectAsState()
@@ -840,7 +855,6 @@ fun ForHappyShell(
             }
 
             val isImeVisible = WindowInsets.isImeVisible
-            val showNetworkStrip = (!netStatus.running && startupGraceElapsed) || !netStatus.lastError.isNullOrBlank()
             val hasNewDiscoverModule = remember(modules) {
                 modules.any { it.isNewFromTopbar && !TopbarModuleScanner.isRetiredRoute(it.route) }
             }
@@ -849,55 +863,19 @@ fun ForHappyShell(
                 (updateState.status == UpdateStatus.AVAILABLE ||
                     updateState.status == UpdateStatus.READY_TO_INSTALL)
 
-            val wallMoyuPill = remember(moyuConfig, effectiveDisguise, bossKeyActive, nowTickSec) {
-                if (moyuConfig.showInWallHeader &&
-                    effectiveDisguise == AppDisguiseMode.NONE &&
-                    !bossKeyActive &&
-                    moyuConfig.monthlySalary > 0.0
-                ) {
-                    MoyuCalculator.compute(nowTickSec, moyuConfig).formattedEarnedToday
-                } else {
-                    null
-                }
-            }
+            val showWallMoyuPill = moyuConfig.showInWallHeader &&
+                effectiveDisguise == AppDisguiseMode.NONE &&
+                !bossKeyActive &&
+                moyuConfig.monthlySalary > 0.0
 
             val onMessagesTabClick: () -> Unit = {
                 if (activeTab == "messages") {
-                    val unreadTargets = buildList {
-                        chatState.groups.filter { g ->
-                            (if (g.muted) g.atMe else g.unread) > 0
-                        }.forEach { g ->
-                            add(ChatOpenSessionRequest(mode = "group", groupId = g.id))
-                        }
-                        if (chatState.dmEnabled) {
-                            chatState.dmThreads.filter { t ->
-                                !t.muted && t.id !in chatState.mutedDmIds && t.unread > 0
-                            }.forEach { t ->
-                                add(ChatOpenSessionRequest(mode = "dm", dmThreadId = t.id))
-                            }
-                        }
-                    }
-                    if (unreadTargets.isNotEmpty()) {
-                        val idx = unreadCycleCursor % unreadTargets.size
-                        unreadCycleCursor++
-                        chatOpenRequest = unreadTargets[idx].copy(requestId = System.nanoTime())
-                    } else if (chatState.shouldBypassSessionList()) {
-                        val joined = chatState.groups.filter { it.joined }
-                        val targetGroupId = if (joined.size >= 2) {
-                            val curIdx = joined.indexOfFirst { it.id == chatState.activeGroupId }
-                            val nextIdx = if (curIdx >= 0) (curIdx + 1) % joined.size else 0
-                            joined[nextIdx].id
-                        } else {
-                            joined.firstOrNull()?.id ?: chatState.activeGroupId
-                        }
-                        chatOpenRequest = ChatOpenSessionRequest(
-                            mode = "group",
-                            groupId = targetGroupId,
-                            requestId = System.nanoTime(),
-                        )
-                    } else {
-                        chatOpenRequest = ChatOpenSessionRequest(mode = "list")
-                    }
+                    val resolution = resolveMessagesTabClickRequest(
+                        chatState = chatController.uiState.value,
+                        unreadCycleCursor = unreadCycleCursor,
+                    )
+                    unreadCycleCursor = resolution.nextUnreadCycleCursor
+                    chatOpenRequest = resolution.request
                 } else {
                     activeTab = "messages"
                 }
@@ -930,7 +908,8 @@ fun ForHappyShell(
                         onToggleBlurAll = { enabled ->
                             onUpdatePrivacyConfig(privacyConfig.copy(blurAllEnabled = enabled))
                         },
-                        moyuHeaderPillText = wallMoyuPill,
+                        moyuConfig = moyuConfig,
+                        showMoyuHeaderPill = showWallMoyuPill,
                         onClickMoyuPill = {
                             discoverInitialRoute = "/moyu"
                             activeTab = "discover"
@@ -1028,9 +1007,9 @@ fun ForHappyShell(
                         todayStats = todayStats,
                         moyuConfig = moyuConfig,
                         onMoyuConfigUpdated = { moyuConfig = it },
-                        moyuForegroundSec = moyuForegroundSec,
+                        moyuForegroundSecFlow = moyuForegroundSecFlow,
                         onResetMoyuForeground = {
-                            moyuForegroundSec = 0L
+                            moyuForegroundSecFlow.value = 0L
                             scope.launch { api.putPref(KV_MOYU_FG_SEC, "0") }
                         },
                         onPinnedIdsChanged = { pinnedHubIds = it },
@@ -1110,7 +1089,7 @@ fun ForHappyShell(
                         },
                         initialSettingsSubpage = pendingSettingsSubpage,
                         onConsumeSettingsSubpage = { pendingSettingsSubpage = null },
-                        onRefreshMe = { bootstrapSession() },
+                        onRefreshMe = { bootstrapSession(force = true) },
                         chatController = chatController,
                         effectiveDisguise = effectiveDisguise,
                         bossKeyActive = bossKeyActive,
@@ -1120,7 +1099,6 @@ fun ForHappyShell(
 
             if (palette.isModernUi) {
                 val showDock = !isImeVisible && !wallScrollDockHidden && !(activeTab == "messages" && chatDockHidden)
-                val netFail = !netStatus.running && !netStatus.lastError.isNullOrBlank()
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -1130,67 +1108,17 @@ fun ForHappyShell(
                         renderActiveTab()
                     }
 
-                    if (showNetworkStrip) {
-                        Surface(
-                            color = palette.surfaceRaised,
-                            shape = CircleShape,
-                            shadowElevation = 8.dp,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .navigationBarsPadding()
-                                .padding(
-                                    start = 20.dp,
-                                    end = 20.dp,
-                                    bottom = if (showDock) 80.dp else 14.dp,
-                                )
-                                .border(1.dp, palette.glassBorder, CircleShape)
-                                .clickable {
-                                    pendingSettingsSubpage = "network"
-                                    activeTab = "me"
-                                },
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(if (netFail) palette.danger else palette.gold),
-                                )
-                                Text(
-                                    text = if (netFail) "网络连接失败 · 点按查看" else "网络连接中…",
-                                    color = if (netFail) palette.danger else palette.text,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Surface(
-                                    color = palette.primaryContainer,
-                                    shape = CircleShape,
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .clickable {
-                                            if (netStatus.running) {
-                                                api.rustNetManager.triggerReselect()
-                                            } else {
-                                                api.rustNetManager.start()
-                                            }
-                                        },
-                                ) {
-                                    Text(
-                                        text = "重试",
-                                        color = palette.primary,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    ModernShellNetworkStrip(
+                        api = api,
+                        startupGraceElapsed = startupGraceElapsed,
+                        showDock = showDock,
+                        palette = palette,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        onOpenNetworkSettings = {
+                            pendingSettingsSubpage = "network"
+                            activeTab = "me"
+                        },
+                    )
 
                     SnackbarHost(
                         hostState = snackbarHostState,
@@ -1243,13 +1171,10 @@ fun ForHappyShell(
                                         openBrowseSettingsSignal++
                                     },
                                 )
-                                ModernCapsuleDockItem(
+                                ModernMessagesDockItem(
                                     modifier = Modifier.weight(1f),
                                     selected = activeTab == "messages",
-                                    icon = Icons.AutoMirrored.Rounded.Chat,
-                                    label = "消息",
-                                    badgeCount = chatState.totalUnreadCount,
-                                    badgeIsMention = chatState.hasUnreadMention,
+                                    chatController = chatController,
                                     palette = palette,
                                     onClick = onMessagesTabClick,
                                 )
@@ -1290,49 +1215,15 @@ fun ForHappyShell(
                             modifier = Modifier.statusBarsPadding(),
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                if (showNetworkStrip) {
-                                    val netFail = !netStatus.running && !netStatus.lastError.isNullOrBlank()
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(ForHappyDimens.inlineBannerHeight)
-                                            .background(palette.surface2)
-                                            .clickable {
-                                                pendingSettingsSubpage = "network"
-                                                activeTab = "me"
-                                            }
-                                            .padding(horizontal = 14.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = if (netFail) "网络连接失败 · 点按查看" else "网络连接中…",
-                                            color = if (netFail) palette.danger else palette.muted,
-                                            fontSize = 12.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(
-                                            text = "重试",
-                                            color = palette.primary,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .clickable {
-                                                    if (netStatus.running) {
-                                                        api.rustNetManager.triggerReselect()
-                                                    } else {
-                                                        api.rustNetManager.start()
-                                                    }
-                                                }
-                                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                                        )
-                                    }
-                                    HorizontalDivider(color = palette.line)
-                                }
+                                ClassicShellNetworkStrip(
+                                    api = api,
+                                    startupGraceElapsed = startupGraceElapsed,
+                                    palette = palette,
+                                    onOpenNetworkSettings = {
+                                        pendingSettingsSubpage = "network"
+                                        activeTab = "me"
+                                    },
+                                )
                             }
                         }
                     },
@@ -1368,13 +1259,10 @@ fun ForHappyShell(
                                                 openBrowseSettingsSignal++
                                             },
                                         )
-                                        CompactBottomBarItem(
+                                        ClassicMessagesBottomBarItem(
                                             modifier = Modifier.weight(1f),
                                             selected = activeTab == "messages",
-                                            icon = Icons.AutoMirrored.Rounded.Chat,
-                                            label = "消息",
-                                            badgeCount = chatState.totalUnreadCount,
-                                            badgeIsMention = chatState.hasUnreadMention,
+                                            chatController = chatController,
                                             palette = palette,
                                             onClick = onMessagesTabClick,
                                         )
@@ -1597,13 +1485,18 @@ fun ForHappyShell(
     }
 
     activeSharePayload?.let { sharePayload ->
+        val shareGroups by remember(chatController) {
+            chatController.uiState
+                .map { it.groups }
+                .distinctUntilChanged()
+        }.collectAsState(initial = chatController.uiState.value.groups)
         SystemShareTargetSheet(
             context = context,
             api = api,
             me = me,
             payload = sharePayload,
             disguiseMode = effectiveDisguise,
-            groups = chatState.groups,
+            groups = shareGroups,
             onRequireLogin = { showLoginModal = true },
             onOpenComposeForShare = { req ->
                 activeComposeRequest = req
@@ -1679,7 +1572,7 @@ fun ForHappyShell(
                     api = api,
                     onAuthenticated = {
                         showLoginModal = false
-                        bootstrapSession()
+                        bootstrapSession(force = true)
                     },
                     onDismiss = { showLoginModal = false },
                 )
@@ -1980,4 +1873,176 @@ private fun CompactBottomBarItem(
             style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
         )
     }
+}
+
+@Composable
+private fun ModernShellNetworkStrip(
+    api: ForHappyApiClient,
+    startupGraceElapsed: Boolean,
+    showDock: Boolean,
+    palette: ForHappyPalette,
+    onOpenNetworkSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val bannerState by remember(api.rustNetManager) {
+        api.rustNetManager.status.toShellNetworkBannerState()
+    }.collectAsState(initial = api.rustNetManager.status.value.toShellNetworkBannerState())
+
+    if (!bannerState.shouldShow(startupGraceElapsed)) return
+    val netFail = bannerState.isFailure
+    Surface(
+        color = palette.surfaceRaised,
+        shape = CircleShape,
+        shadowElevation = 8.dp,
+        modifier = modifier
+            .navigationBarsPadding()
+            .padding(
+                start = 20.dp,
+                end = 20.dp,
+                bottom = if (showDock) 80.dp else 14.dp,
+            )
+            .border(1.dp, palette.glassBorder, CircleShape)
+            .clickable { onOpenNetworkSettings() },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(if (netFail) palette.danger else palette.gold),
+            )
+            Text(
+                text = if (netFail) "网络连接失败 · 点按查看" else "网络连接中…",
+                color = if (netFail) palette.danger else palette.text,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Surface(
+                color = palette.primaryContainer,
+                shape = CircleShape,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable {
+                        if (api.rustNetManager.status.value.running) {
+                            api.rustNetManager.triggerReselect()
+                        } else {
+                            api.rustNetManager.start()
+                        }
+                    },
+            ) {
+                Text(
+                    text = "重试",
+                    color = palette.primary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClassicShellNetworkStrip(
+    api: ForHappyApiClient,
+    startupGraceElapsed: Boolean,
+    palette: ForHappyPalette,
+    onOpenNetworkSettings: () -> Unit,
+) {
+    val bannerState by remember(api.rustNetManager) {
+        api.rustNetManager.status.toShellNetworkBannerState()
+    }.collectAsState(initial = api.rustNetManager.status.value.toShellNetworkBannerState())
+
+    if (!bannerState.shouldShow(startupGraceElapsed)) return
+    val netFail = bannerState.isFailure
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(ForHappyDimens.inlineBannerHeight)
+            .background(palette.surface2)
+            .clickable { onOpenNetworkSettings() }
+            .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = if (netFail) "网络连接失败 · 点按查看" else "网络连接中…",
+            color = if (netFail) palette.danger else palette.muted,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = "重试",
+            color = palette.primary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .clickable {
+                    if (api.rustNetManager.status.value.running) {
+                        api.rustNetManager.triggerReselect()
+                    } else {
+                        api.rustNetManager.start()
+                    }
+                }
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+    }
+    HorizontalDivider(color = palette.line)
+}
+
+@Composable
+private fun ModernMessagesDockItem(
+    selected: Boolean,
+    chatController: ChatSessionController,
+    palette: ForHappyPalette,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val badgeState by remember(chatController) {
+        chatController.uiState.toUnreadBadgeState()
+    }.collectAsState(initial = chatController.uiState.value.toUnreadBadgeState())
+
+    ModernCapsuleDockItem(
+        modifier = modifier,
+        selected = selected,
+        icon = Icons.AutoMirrored.Rounded.Chat,
+        label = "消息",
+        badgeCount = badgeState.totalUnreadCount,
+        badgeIsMention = badgeState.hasUnreadMention,
+        palette = palette,
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun ClassicMessagesBottomBarItem(
+    selected: Boolean,
+    chatController: ChatSessionController,
+    palette: ForHappyPalette,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val badgeState by remember(chatController) {
+        chatController.uiState.toUnreadBadgeState()
+    }.collectAsState(initial = chatController.uiState.value.toUnreadBadgeState())
+
+    CompactBottomBarItem(
+        modifier = modifier,
+        selected = selected,
+        icon = Icons.AutoMirrored.Rounded.Chat,
+        label = "消息",
+        badgeCount = badgeState.totalUnreadCount,
+        badgeIsMention = badgeState.hasUnreadMention,
+        palette = palette,
+        onClick = onClick,
+    )
 }
