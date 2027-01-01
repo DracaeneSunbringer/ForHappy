@@ -2,6 +2,7 @@ package com.jinhuan.forhappy.ui.navigation
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -114,6 +115,7 @@ import com.jinhuan.forhappy.core.moyu.MoyuCalculator
 import com.jinhuan.forhappy.core.navigation.DeepLinkRouter
 import com.jinhuan.forhappy.core.navigation.DeepLinkTarget
 import com.jinhuan.forhappy.core.navigation.SharedIncomingPayload
+import com.jinhuan.forhappy.core.navigation.StealthExemptionGate
 import com.jinhuan.forhappy.core.update.UpdateStatus
 import com.jinhuan.forhappy.ui.chat.ChatNotificationJump
 import com.jinhuan.forhappy.ui.chat.ChatScreen
@@ -151,6 +153,7 @@ import com.jinhuan.forhappy.ui.wall.MemeDetailModal
 import com.jinhuan.forhappy.ui.wall.WallScreen
 import com.jinhuan.forhappy.ui.web.LoginWebSheet
 import com.jinhuan.forhappy.ui.web.ShelllessWebScreen
+import com.jinhuan.forhappy.ui.web.WebSecurityPolicies
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -360,23 +363,24 @@ fun ForHappyShell(
     }
 
     fun openSmartRoute(rawRoute: String, title: String = "探索页面") {
-        val clean = rawRoute.trim()
-        if (clean.isBlank()) return
-        val pathOnly = when {
-            clean.startsWith("http://", ignoreCase = true) || clean.startsWith("https://", ignoreCase = true) -> {
-                val uri = runCatching { android.net.Uri.parse(clean) }.getOrNull()
-                val host = uri?.host?.lowercase().orEmpty()
-                if (host != "52dmeme.com" && host != "www.52dmeme.com" && host != "cc.52dmeme.com") {
-                    webLinkModalTitle = title.takeIf { it != "探索页面" }
-                    webLinkModalUrl = clean
-                    return
+        val resolved = WebSecurityPolicies.resolveSmartRouteTarget(rawRoute)
+        val (clean, pathOnly) = when (resolved) {
+            WebSecurityPolicies.SmartRouteTarget.Blocked -> return
+            is WebSecurityPolicies.SmartRouteTarget.ExternalBrowser -> {
+                StealthExemptionGate.markInternalJump()
+                val launched = runCatching {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(resolved.url))
+                        .addCategory(Intent.CATEGORY_BROWSABLE)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(intent)
                 }
-                uri?.path.orEmpty()
+                if (launched.isFailure) {
+                    StealthExemptionGate.clear()
+                }
+                return
             }
-            else -> clean.substringBefore('?').substringBefore('#')
-        }.let { p ->
-            val withSlash = if (p.startsWith("/")) p else "/$p"
-            if (withSlash.length > 1) withSlash.trimEnd('/') else withSlash
+            is WebSecurityPolicies.SmartRouteTarget.InternalRoute ->
+                resolved.normalizedRoute to resolved.pathOnly
         }
 
         val normalizedPath = when (pathOnly) {

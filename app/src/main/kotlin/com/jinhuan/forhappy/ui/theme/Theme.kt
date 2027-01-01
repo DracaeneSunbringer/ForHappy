@@ -46,6 +46,7 @@ object ForHappyDimens {
     val topBarHeight = 48.dp
     val bottomBarHeight = 56.dp
     val inlineBannerHeight = 34.dp
+    val minTouchTarget = 48.dp
     val avatarConversation = 48.dp
     val avatarProfile = 64.dp
 }

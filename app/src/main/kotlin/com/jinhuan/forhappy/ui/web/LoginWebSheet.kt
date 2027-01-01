@@ -4,13 +4,16 @@ import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -135,9 +138,21 @@ fun LoginWebSheet(
 
     var progress by remember { mutableIntStateOf(0) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    var receivedWebTitle by remember { mutableStateOf<String?>(null) }
+    var webLoadError by remember { mutableStateOf<String?>(null) }
+
+    val resolvedTopTitle = remember(loginTab, receivedWebTitle) {
+        if (loginTab == 1) {
+            WebAccessibilityHelpers.sanitizeWebPageTitle(receivedWebTitle, "登录 52dmeme.com")
+        } else {
+            "登录 52dmeme.com"
+        }
+    }
 
     fun openWebTarget(url: String) {
         targetWebUrl = url
+        receivedWebTitle = null
+        webLoadError = null
         val parsed = url.toHttpUrlOrNull()
         if (parsed != null && (!parsed.host.equals("52dmeme.com", ignoreCase = true) || parsed.encodedPath.startsWith("/auth/"))) {
             sawAuthFlow = true
@@ -218,7 +233,7 @@ fun LoginWebSheet(
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "登录 52dmeme.com",
+                                    text = resolvedTopTitle,
                                     color = palette.text,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -268,6 +283,8 @@ fun LoginWebSheet(
                                     webViewRef?.stopLoading()
                                     webViewRef?.destroy()
                                     webViewRef = null
+                                    receivedWebTitle = null
+                                    webLoadError = null
                                     loginTab = 0
                                 }
                             },
@@ -496,74 +513,128 @@ fun LoginWebSheet(
                     )
                 }
 
-                AndroidView(
+                Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(palette.surface),
-                    factory = { ctx ->
-                        CookieManager.getInstance().setAcceptCookie(true)
-                        WebView(ctx).apply {
-                            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                            settings.javaScriptEnabled = true
-                            settings.domStorageEnabled = true
-                            settings.useWideViewPort = true
-                            settings.loadWithOverviewMode = true
-                            settings.javaScriptCanOpenWindowsAutomatically = true
-                            settings.setSupportMultipleWindows(false)
-                            webChromeClient = object : WebChromeClient() {
-                                override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                                    progress = newProgress
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) {
+                    AndroidView(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(palette.surface),
+                        factory = { ctx ->
+                            CookieManager.getInstance().setAcceptCookie(true)
+                            WebView(ctx).apply {
+                                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                                settings.javaScriptEnabled = true
+                                settings.domStorageEnabled = true
+                                settings.useWideViewPort = true
+                                settings.loadWithOverviewMode = true
+                                settings.setSupportZoom(true)
+                                settings.builtInZoomControls = true
+                                settings.displayZoomControls = false
+                                settings.javaScriptCanOpenWindowsAutomatically = true
+                                settings.setSupportMultipleWindows(false)
+                                webChromeClient = object : WebChromeClient() {
+                                    override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                                        progress = newProgress
+                                    }
+
+                                    override fun onReceivedTitle(view: WebView?, title: String?) {
+                                        receivedWebTitle = title
+                                    }
                                 }
-                            }
-                            webViewClient = object : WebViewClient() {
-                                private fun markAuthIfExternalOrAuthRoute(urlStr: String?) {
-                                    val u = urlStr?.toHttpUrlOrNull() ?: return
-                                    if (!u.host.equals("52dmeme.com", ignoreCase = true) ||
-                                        u.encodedPath.startsWith("/auth/")
+                                webViewClient = object : WebViewClient() {
+                                    private fun markAuthIfExternalOrAuthRoute(urlStr: String?) {
+                                        val u = urlStr?.toHttpUrlOrNull() ?: return
+                                        if (!u.host.equals("52dmeme.com", ignoreCase = true) ||
+                                            u.encodedPath.startsWith("/auth/")
+                                        ) {
+                                            sawAuthFlow = true
+                                        }
+                                    }
+
+                                    override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                                        markAuthIfExternalOrAuthRoute(request?.url?.toString())
+                                        return false
+                                    }
+
+                                    override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                                        webLoadError = null
+                                        markAuthIfExternalOrAuthRoute(url)
+                                        super.onPageStarted(view, url, favicon)
+                                    }
+
+                                    override fun onReceivedError(
+                                        view: WebView?,
+                                        request: WebResourceRequest?,
+                                        error: WebResourceError?,
                                     ) {
-                                        sawAuthFlow = true
+                                        val isMain = request?.isForMainFrame == true
+                                        val code = error?.errorCode ?: WebViewClient.ERROR_UNKNOWN
+                                        val desc = error?.description?.toString()
+                                        if (WebAccessibilityHelpers.shouldShowMainFrameWebError(isMain, code, desc)) {
+                                            webLoadError = WebAccessibilityHelpers.formatWebLoadErrorMessage(
+                                                errorCode = code,
+                                                description = desc,
+                                            )
+                                        }
                                     }
-                                }
 
-                                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                                    markAuthIfExternalOrAuthRoute(request?.url?.toString())
-                                    return false
-                                }
-
-                                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                                    markAuthIfExternalOrAuthRoute(url)
-                                    super.onPageStarted(view, url, favicon)
-                                }
-
-                                override fun onPageFinished(view: WebView?, url: String?) {
-                                    currentWebPath = url?.toHttpUrlOrNull()
-                                        ?.takeIf { it.host.equals("52dmeme.com", ignoreCase = true) }
-                                        ?.encodedPath
-                                        .orEmpty()
-                                    if (url?.contains("52dmeme.com/login") == true) {
-                                        view?.evaluateJavascript(hideTopbarScript, null)
-                                    }
-                                    CookieSyncBridge.pullFromWebViewToJar(cookieJar)
-                                    val nowCookies = "https://52dmeme.com/".toHttpUrlOrNull()
-                                        ?.let { u -> cookieJar.loadForUrl(u).associate { it.name to it.value } }
-                                        .orEmpty()
-                                    val cookiesChangedOrSawAuth =
-                                        sawAuthFlow || initialCookieSnapshot.isEmpty() || nowCookies != initialCookieSnapshot
-                                    if (shouldAutoCompleteWebLogin(
-                                            url = url,
-                                            hasSessionCookie = cookieJar.hasSessionCookieFor(),
-                                            cookiesChangedOrSawAuthFlow = cookiesChangedOrSawAuth,
-                                        )
+                                    override fun onReceivedHttpError(
+                                        view: WebView?,
+                                        request: WebResourceRequest?,
+                                        errorResponse: WebResourceResponse?,
                                     ) {
-                                        onAuthenticated()
+                                        val isMain = request?.isForMainFrame == true
+                                        val status = errorResponse?.statusCode ?: 0
+                                        if (WebAccessibilityHelpers.shouldShowMainFrameHttpError(isMain, status)) {
+                                            webLoadError = WebAccessibilityHelpers.formatWebLoadErrorMessage(
+                                                httpStatus = status,
+                                            )
+                                        }
+                                    }
+
+                                    override fun onPageFinished(view: WebView?, url: String?) {
+                                        currentWebPath = url?.toHttpUrlOrNull()
+                                            ?.takeIf { it.host.equals("52dmeme.com", ignoreCase = true) }
+                                            ?.encodedPath
+                                            .orEmpty()
+                                        if (url?.contains("52dmeme.com/login") == true) {
+                                            view?.evaluateJavascript(hideTopbarScript, null)
+                                        }
+                                        CookieSyncBridge.pullFromWebViewToJar(cookieJar)
+                                        val nowCookies = "https://52dmeme.com/".toHttpUrlOrNull()
+                                            ?.let { u -> cookieJar.loadForUrl(u).associate { it.name to it.value } }
+                                            .orEmpty()
+                                        val cookiesChangedOrSawAuth =
+                                            sawAuthFlow || initialCookieSnapshot.isEmpty() || nowCookies != initialCookieSnapshot
+                                        if (shouldAutoCompleteWebLogin(
+                                                url = url,
+                                                hasSessionCookie = cookieJar.hasSessionCookieFor(),
+                                                cookiesChangedOrSawAuthFlow = cookiesChangedOrSawAuth,
+                                            )
+                                        ) {
+                                            onAuthenticated()
+                                        }
                                     }
                                 }
+                                loadUrl(targetWebUrl)
+                                webViewRef = this
                             }
-                            loadUrl(targetWebUrl)
-                            webViewRef = this
-                        }
-                    },
-                )
+                        },
+                    )
+                    webLoadError?.let { errMsg ->
+                        WebLoadErrorPanel(
+                            title = "登录页加载失败",
+                            message = errMsg,
+                            onRetry = {
+                                webLoadError = null
+                                webViewRef?.reload()
+                            },
+                        )
+                    }
+                }
             }
         }
     }
