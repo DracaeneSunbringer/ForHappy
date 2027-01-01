@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.disguise
 
+import androidx.compose.ui.semantics.Role
+
 import android.graphics.RectF
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -42,6 +44,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Reply
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
@@ -55,7 +58,6 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.PushPin
@@ -117,7 +119,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinhuan.forhappy.BuildConfig
 import com.jinhuan.forhappy.core.chat.ChatSessionController
 import com.jinhuan.forhappy.core.clock.ServerClock
@@ -143,11 +144,13 @@ import com.jinhuan.forhappy.core.seen.computeVisibleAreaRatio
 import com.jinhuan.forhappy.ui.chat.ChatScreen
 import com.jinhuan.forhappy.ui.components.ForHappyCaretAlignedBox
 import com.jinhuan.forhappy.ui.components.ForHappyCountBadge
+import com.jinhuan.forhappy.ui.components.ForHappyIconAction
+import com.jinhuan.forhappy.ui.components.forHappyLiveRegion
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
 import com.jinhuan.forhappy.ui.components.forHappyInputTextStyle
 import com.jinhuan.forhappy.ui.components.formatUnreadBadgeCount
 import com.jinhuan.forhappy.ui.compose.ComposeMediaStager
-import com.jinhuan.forhappy.ui.compose.ImageMaskEditorScreen
+import com.jinhuan.forhappy.ui.compose.ImageMaskEditorDialog
 import com.jinhuan.forhappy.ui.theme.LocalBossKeyActive
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
 import com.jinhuan.forhappy.ui.theme.TABULAR_FONT_FEATURE
@@ -424,9 +427,6 @@ fun LinuxDoDisguiseScreen(
     privacyShieldEnabled: Boolean = false,
     activeIconAlias: AppIconAlias = AppIconAlias.JINHUAN,
     onRequireLogin: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") onToggleBlurAll: (Boolean) -> Unit,
-    @Suppress("UNUSED_PARAMETER") onTriggerBossKey: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") onOpenPrivacySettings: () -> Unit = {},
     onExitDisguise: () -> Unit,
     onChangeDisguise: (AppDisguiseMode) -> Unit = {},
     onChangeTheme: (AppThemeMode) -> Unit = {},
@@ -744,7 +744,7 @@ fun LinuxDoDisguiseScreen(
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clickable { scope.launch { listState.animateScrollToItem(0) } }
+                                    .clickable(role = Role.Button) { scope.launch { listState.animateScrollToItem(0) } }
                                     .padding(end = 4.dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
@@ -773,7 +773,7 @@ fun LinuxDoDisguiseScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(6.dp))
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         if (activeTopic != null) {
                                             activeTopic = null
                                             selectedTag = null
@@ -835,7 +835,7 @@ fun LinuxDoDisguiseScreen(
                                     .size(30.dp)
                                     .clip(CircleShape)
                                     .background(FeishuDisguiseHelpers.imColor(avatarChar))
-                                    .clickable { showUserMenu = true },
+                                    .clickable(role = Role.Button) { showUserMenu = true },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(avatarChar, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -910,11 +910,14 @@ fun LinuxDoDisguiseScreen(
                                 },
                             )
                             if (searchQuery.isNotEmpty()) {
-                                Icon(
-                                    Icons.Rounded.Close,
+                                ForHappyIconAction(
+                                    imageVector = Icons.Rounded.Close,
                                     contentDescription = "清除",
                                     tint = lc.muted,
-                                    modifier = Modifier.size(16.dp).clickable { searchQuery = "" },
+                                    iconSize = 16.dp,
+                                    compact = true,
+                                    minTargetSize = 28.dp,
+                                    onClick = { searchQuery = "" },
                                 )
                             }
                         }
@@ -955,7 +958,7 @@ fun LinuxDoDisguiseScreen(
                                         border = BorderStroke(1.dp, lc.line),
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(6.dp))
-                                            .clickable { showCatMenu = true },
+                                            .clickable(role = Role.Button) { showCatMenu = true },
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
@@ -1011,7 +1014,7 @@ fun LinuxDoDisguiseScreen(
                                         border = BorderStroke(1.dp, lc.line),
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(6.dp))
-                                            .clickable { showTagMenu = true },
+                                            .clickable(role = Role.Button) { showTagMenu = true },
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
@@ -1059,7 +1062,7 @@ fun LinuxDoDisguiseScreen(
                                     shape = RoundedCornerShape(6.dp),
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(6.dp))
-                                        .clickable {
+                                        .clickable(role = Role.Button) {
                                             replyFloorTarget = null
                                             showComposerSheet = true
                                         },
@@ -1096,7 +1099,7 @@ fun LinuxDoDisguiseScreen(
                                         shape = RoundedCornerShape(6.dp),
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(6.dp))
-                                            .clickable { homeNavTab = id },
+                                            .clickable(role = Role.Button) { homeNavTab = id },
                                     ) {
                                         Text(
                                             text = label,
@@ -1142,7 +1145,7 @@ fun LinuxDoDisguiseScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(if (topic.pinned) lc.accent.copy(alpha = 0.03f) else lc.surface)
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         selectedTag = null
                                         unseenOnly = homeNavTab == "unread" && topic.unreadCount > 0
                                         activeTopic = topic
@@ -1329,7 +1332,7 @@ fun LinuxDoDisguiseScreen(
                                     Surface(
                                         color = lc.accent,
                                         shape = RoundedCornerShape(3.dp),
-                                        modifier = Modifier.clickable { selectedTag = null },
+                                        modifier = Modifier.clickable(role = Role.Button) { selectedTag = null },
                                     ) {
                                         Text(
                                             text = "${DisguiseSanitizer.sanitizeSummaryForDisguise(selectedTag!!, AppDisguiseMode.LINUX_DO)} ✕",
@@ -1373,7 +1376,7 @@ fun LinuxDoDisguiseScreen(
                                         shape = RoundedCornerShape(4.dp),
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(4.dp))
-                                            .clickable { unseenOnly = !unseenOnly },
+                                            .clickable(role = Role.Button) { unseenOnly = !unseenOnly },
                                     ) {
                                         Text(
                                             text = if (unseenOnly) "未读楼层 ✓" else "只看未读",
@@ -1571,7 +1574,7 @@ fun LinuxDoDisguiseScreen(
                                         Surface(
                                             color = lc.surfaceAlt,
                                             shape = RoundedCornerShape(3.dp),
-                                            modifier = Modifier.clickable { selectedTag = tag },
+                                            modifier = Modifier.clickable(role = Role.Button) { selectedTag = tag },
                                         ) {
                                             Text(
                                                 text = DisguiseSanitizer.sanitizeSummaryForDisguise(tag, AppDisguiseMode.LINUX_DO),
@@ -1598,7 +1601,7 @@ fun LinuxDoDisguiseScreen(
                                             shape = RoundedCornerShape(999.dp),
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(999.dp))
-                                                .clickable {
+                                                .clickable(role = Role.Button) {
                                                     scope.launch {
                                                         api.putMemeQuickReply(meme.id, reply.text).onSuccess { updated ->
                                                             if (updated != null) {
@@ -1635,7 +1638,7 @@ fun LinuxDoDisguiseScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(4.dp))
-                                            .clickable {
+                                            .clickable(role = Role.Button) {
                                                 val next = !commentsExpanded
                                                 expandedFloorIds[meme.id] = next
                                                 if (next && floorCommentsMap[meme.id] == null) {
@@ -1655,7 +1658,7 @@ fun LinuxDoDisguiseScreen(
                                             fontWeight = FontWeight.Medium,
                                         )
                                         Icon(
-                                            imageVector = if (commentsExpanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowRight,
+                                            imageVector = if (commentsExpanded) Icons.Rounded.KeyboardArrowDown else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                             contentDescription = null,
                                             tint = lc.muted,
                                             modifier = Modifier.size(16.dp),
@@ -1677,7 +1680,7 @@ fun LinuxDoDisguiseScreen(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(999.dp))
                                                 .background(lc.surfaceAlt)
-                                                .clickable {
+                                                .clickable(role = Role.Button) {
                                                     scope.launch {
                                                         val updated = api.reactToMeme(meme.id, topRx.emoji)
                                                         if (updated != null) {
@@ -1697,7 +1700,7 @@ fun LinuxDoDisguiseScreen(
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                        modifier = Modifier.clickable {
+                                        modifier = Modifier.clickable(role = Role.Button) {
                                             scope.launch {
                                                 val obj = api.toggleLike(meme.id)
                                                 if (obj != null) {
@@ -1729,33 +1732,35 @@ fun LinuxDoDisguiseScreen(
                                         )
                                     }
 
-                                    Icon(
+                                    ForHappyIconAction(
                                         imageVector = Icons.Rounded.Link,
                                         contentDescription = "复制楼层链接",
                                         tint = lc.muted,
-                                        modifier = Modifier
-                                            .size(18.dp)
-                                            .clickable {
-                                                clipboard.setText(AnnotatedString("#$floorNum ${linuxDoFloorBody(meme)}"))
-                                                toastMsg = "已复制 #$floorNum 楼链接"
-                                            },
+                                        iconSize = 18.dp,
+                                        compact = true,
+                                        minTargetSize = 28.dp,
+                                        onClick = {
+                                            clipboard.setText(AnnotatedString("#$floorNum ${linuxDoFloorBody(meme)}"))
+                                            toastMsg = "已复制 #$floorNum 楼链接"
+                                        },
                                     )
 
-                                    Icon(
+                                    ForHappyIconAction(
                                         imageVector = if (meme.faved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                                         contentDescription = "书签",
                                         tint = if (meme.faved) lc.accent else lc.muted,
-                                        modifier = Modifier
-                                            .size(18.dp)
-                                            .clickable {
-                                                scope.launch {
-                                                    if (api.toggleFav(meme.id, meme.faved)) {
-                                                        floors = floors.map {
-                                                            if (it.id == meme.id) it.copy(faved = !meme.faved) else it
-                                                        }
+                                        iconSize = 18.dp,
+                                        compact = true,
+                                        minTargetSize = 28.dp,
+                                        onClick = {
+                                            scope.launch {
+                                                if (api.toggleFav(meme.id, meme.faved)) {
+                                                    floors = floors.map {
+                                                        if (it.id == meme.id) it.copy(faved = !meme.faved) else it
                                                     }
                                                 }
-                                            },
+                                            }
+                                        },
                                     )
 
                                     Row(
@@ -1763,7 +1768,7 @@ fun LinuxDoDisguiseScreen(
                                         horizontalArrangement = Arrangement.spacedBy(3.dp),
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(4.dp))
-                                            .clickable {
+                                            .clickable(role = Role.Button) {
                                                 replyFloorTarget = floorNum to meme
                                                 showComposerSheet = true
                                             }
@@ -1847,7 +1852,7 @@ fun LinuxDoDisguiseScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable(enabled = !loadingMore) { reloadFloors(reset = false) }
+                                    .clickable(enabled = !loadingMore, role = Role.Button) { reloadFloors(reset = false) }
                                     .padding(16.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -1886,7 +1891,7 @@ fun LinuxDoDisguiseScreen(
                         .height(36.dp)
                         .width(92.dp)
                         .clip(RoundedCornerShape(6.dp))
-                        .clickable { showTimeline = true },
+                        .clickable(role = Role.Button) { showTimeline = true },
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         Box(
@@ -1914,7 +1919,7 @@ fun LinuxDoDisguiseScreen(
                     modifier = Modifier
                         .height(36.dp)
                         .clip(RoundedCornerShape(6.dp))
-                        .clickable {
+                        .clickable(role = Role.Button) {
                             replyFloorTarget = null
                             showComposerSheet = true
                         },
@@ -1936,7 +1941,7 @@ fun LinuxDoDisguiseScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clickable { showTimeline = false },
+                    .clickable(role = Role.Button) { showTimeline = false },
             ) {
                 var trackHeightPx by remember { mutableIntStateOf(1) }
                 val progress = if (totalFloors <= 1) 0f else ((currentFloor - 1).toFloat() / (totalFloors - 1).toFloat()).coerceIn(0f, 1f)
@@ -1957,7 +1962,7 @@ fun LinuxDoDisguiseScreen(
                         .padding(end = 24.dp)
                         .width(68.dp)
                         .height(310.dp)
-                        .clickable(enabled = false) {},
+                        .clickable(enabled = false, role = Role.Button) {},
                 ) {
                     Column(
                         modifier = Modifier
@@ -1970,7 +1975,7 @@ fun LinuxDoDisguiseScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .clickable { jumpToRatio(0f) }
+                                .clickable(role = Role.Button) { jumpToRatio(0f) }
                                 .padding(horizontal = 4.dp, vertical = 2.dp),
                         ) {
                             Text("原帖", color = lc.accent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
@@ -2022,7 +2027,7 @@ fun LinuxDoDisguiseScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .clickable { jumpToRatio(1f) }
+                                .clickable(role = Role.Button) { jumpToRatio(1f) }
                                 .padding(horizontal = 4.dp, vertical = 2.dp),
                         ) {
                             Text("最新", color = lc.accent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
@@ -2039,14 +2044,14 @@ fun LinuxDoDisguiseScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.38f))
-                    .clickable { showLeftDrawer = false },
+                    .clickable(role = Role.Button) { showLeftDrawer = false },
             ) {
                 Surface(
                     color = lc.surface,
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(284.dp)
-                        .clickable(enabled = false) {},
+                        .clickable(enabled = false, role = Role.Button) {},
                 ) {
                     Column(
                         modifier = Modifier
@@ -2080,7 +2085,7 @@ fun LinuxDoDisguiseScreen(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(if (activeTopic == null) lc.accent.copy(alpha = 0.10f) else Color.Transparent)
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     activeTopic = null
                                     homeCategoryFilter = null
                                     showLeftDrawer = false
@@ -2101,7 +2106,7 @@ fun LinuxDoDisguiseScreen(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(if (selected) lc.accent.copy(alpha = 0.10f) else Color.Transparent)
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         activeTopic = null
                                         homeCategoryFilter = catName
                                         showLeftDrawer = false
@@ -2220,7 +2225,8 @@ fun LinuxDoDisguiseScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(bottom = 68.dp),
+                    .padding(bottom = 68.dp)
+                    .forHappyLiveRegion(),
             ) {
                 Text(
                     text = toastMsg.orEmpty(),
@@ -2330,7 +2336,7 @@ private fun LinuxDoChatDrawerOverlay(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     groups.forEach { g ->
-                        val label = "# ${DisguiseSanitizer.resolveLinuxDoChannelAlias(g.id, g.name)}"
+                        val label = "# ${DisguiseSanitizer.resolveLinuxDoChannelAlias(g.id)}"
                         val selected = activeIsGroup && activeGroupId == g.id
                         FilterChip(
                             selected = selected,
@@ -2486,7 +2492,7 @@ private fun LinuxDoComposerSheet(
                         shape = RoundedCornerShape(6.dp),
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .clickable { text = if (text.isBlank()) snippet else "$text $snippet" },
+                            .clickable(role = Role.Button) { text = if (text.isBlank()) snippet else "$text $snippet" },
                     ) {
                         Text(label, color = lc.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
                     }
@@ -2496,7 +2502,7 @@ private fun LinuxDoComposerSheet(
                     shape = RoundedCornerShape(6.dp),
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .clickable { showEmojiBar = !showEmojiBar },
+                        .clickable(role = Role.Button) { showEmojiBar = !showEmojiBar },
                 ) {
                     Text("☺", color = lc.text, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp))
                 }
@@ -2505,7 +2511,7 @@ private fun LinuxDoComposerSheet(
                     shape = RoundedCornerShape(6.dp),
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .clickable {
+                        .clickable(role = Role.Button) {
                             StealthExemptionGate.markInternalJump()
                             pickLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
                         },
@@ -2532,7 +2538,7 @@ private fun LinuxDoComposerSheet(
                             fontSize = 18.sp,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .clickable { text += emoji }
+                                .clickable(role = Role.Button) { text += emoji }
                                 .padding(horizontal = 4.dp, vertical = 2.dp),
                         )
                     }
@@ -2584,7 +2590,7 @@ private fun LinuxDoComposerSheet(
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable(enabled = canPublish) {
+                        .clickable(enabled = canPublish, role = Role.Button) {
                             sending = true
                             val draft = text.trim()
                             val snapshot = stagedItems.toList()
@@ -2649,28 +2655,13 @@ private fun LinuxDoComposerSheet(
         }
     }
 
-    if (!bossKeyActive) {
-        maskEditorIndex?.let { startIdx ->
-            if (stagedItems.isNotEmpty()) {
-                Dialog(
-                    onDismissRequest = { maskEditorIndex = null },
-                    properties = FullscreenDialogProperties,
-                ) {
-                    ConfigureFullscreenDialogWindow(darkStatusIcons = false)
-                    ImageMaskEditorScreen(
-                        context = context,
-                        imageItems = stagedItems.toList(),
-                        initialIndex = startIdx,
-                        onItemUpdated = { updated ->
-                            val idx = stagedItems.indexOfFirst { it.id == updated.id }
-                            if (idx >= 0) stagedItems[idx] = updated
-                        },
-                        onDismiss = { maskEditorIndex = null },
-                    )
-                }
-            }
-        }
-    }
+    ImageMaskEditorDialog(
+        bossKeyActive = bossKeyActive,
+        initialIndex = maskEditorIndex,
+        context = context,
+        stagedItems = stagedItems,
+        onDismiss = { maskEditorIndex = null },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -2745,7 +2736,7 @@ private fun LinuxDoPreferencesOverlay(
                         val selected = activeTab == id
                         Column(
                             modifier = Modifier
-                                .clickable { activeTab = id }
+                                .clickable(role = Role.Tab) { activeTab = id }
                                 .padding(vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
@@ -2856,7 +2847,7 @@ private fun LinuxDoPreferencesOverlay(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { showBossPreview = true }
+                                    .clickable(role = Role.Button) { showBossPreview = true }
                                     .padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -2865,7 +2856,7 @@ private fun LinuxDoPreferencesOverlay(
                                     Text("锁屏文档样式预览", color = lc.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                     Text("预览只读文档界面并测试长按标题退出手势", color = lc.muted, fontSize = 11.sp)
                                 }
-                                Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null, tint = lc.muted)
+                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = lc.muted)
                             }
                         }
                     }
@@ -2918,7 +2909,7 @@ private fun LinuxDoChoiceRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
             .background(if (selected) lc.accent.copy(alpha = 0.08f) else Color.Transparent)
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick, role = Role.Button)
             .padding(horizontal = 10.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -2949,7 +2940,7 @@ private fun LinuxDoSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
+            .clickable(role = Role.Button) { onCheckedChange(!checked) }
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,

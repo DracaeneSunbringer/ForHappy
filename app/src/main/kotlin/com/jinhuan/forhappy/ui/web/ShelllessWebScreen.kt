@@ -641,8 +641,6 @@ fun ShelllessWebScreen(
                             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
-                            @Suppress("DEPRECATION")
-                            settings.databaseEnabled = true
                             settings.useWideViewPort = !isPetsCanvas
                             settings.loadWithOverviewMode = false
                             settings.setSupportZoom(true)
@@ -1222,7 +1220,7 @@ fun ShelllessWebScreen(
                             Surface(
                                 color = if (sel) palette.primary else palette.surface2,
                                 shape = RoundedCornerShape(999.dp),
-                                modifier = Modifier.clickable { selectedGroupId = grp.id },
+                                modifier = Modifier.clickable(role = Role.Button) { selectedGroupId = grp.id },
                             ) {
                                 Text(
                                     text = grp.name,
@@ -1278,7 +1276,7 @@ private fun NovelCollabBarButton(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
-            .clickable { onClick() }
+            .clickable(role = Role.Button) { onClick() }
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
         Icon(icon, contentDescription = label, tint = palette.primary, modifier = Modifier.size(16.dp))

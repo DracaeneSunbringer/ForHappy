@@ -1,5 +1,9 @@
 package com.jinhuan.forhappy.ui.chat
 
+import androidx.compose.ui.semantics.Role
+
+import com.jinhuan.forhappy.ui.components.ForHappyIconAction
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -114,7 +118,7 @@ fun GuessStatusStrip(
                     },
                 )
             }
-            .clickable { onExpand() },
+            .clickable(role = Role.Button) { onExpand() },
     ) {
         Column {
             Row(
@@ -153,7 +157,7 @@ fun GuessStatusStrip(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .background(palette.primaryContainer)
-                        .clickable { onExpand() }
+                        .clickable(role = Role.Button) { onExpand() }
                         .padding(horizontal = 7.dp, vertical = 2.dp),
                 ) {
                     Text(
@@ -164,13 +168,14 @@ fun GuessStatusStrip(
                     )
                     Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = palette.primary, modifier = Modifier.size(13.dp))
                 }
-                Icon(
+                ForHappyIconAction(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = "完整面板",
                     tint = palette.muted,
-                    modifier = Modifier
-                        .size(18.dp)
-                        .clickable { onOpenFullPanel() },
+                    iconSize = 18.dp,
+                    compact = true,
+                    minTargetSize = 28.dp,
+                    onClick = onOpenFullPanel,
                 )
             }
             HorizontalDivider(color = palette.line.copy(alpha = 0.7f))
@@ -270,16 +275,17 @@ fun GuessIntelBoard(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .clickable { onOpenFullPanel() }
+                        .clickable(role = Role.Button) { onOpenFullPanel() }
                         .padding(horizontal = 5.dp, vertical = 2.dp),
                 )
-                Icon(
+                ForHappyIconAction(
                     imageVector = Icons.Rounded.ExpandLess,
                     contentDescription = "收起面板",
                     tint = palette.muted,
-                    modifier = Modifier
-                        .size(20.dp)
-                        .clickable { onCollapse() },
+                    iconSize = 20.dp,
+                    compact = true,
+                    minTargetSize = 28.dp,
+                    onClick = onCollapse,
                 )
             }
 
@@ -343,7 +349,7 @@ fun GuessIntelBoard(
                         shape = RoundedCornerShape(999.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .clickable { activeTab = key },
+                            .clickable(role = Role.Tab) { activeTab = key },
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 4.dp)) {
                             Text(
@@ -392,7 +398,7 @@ fun GuessIntelBoard(
                                     shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier
                                         .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
-                                        .clickable(enabled = !item.hiddenAnswer && item.question.isNotBlank()) {
+                                        .clickable(enabled = !item.hiddenAnswer && item.question.isNotBlank(), role = Role.Button) {
                                             onPrefillGuessWord(item.question)
                                         },
                                 ) {
@@ -423,7 +429,7 @@ fun GuessIntelBoard(
                 Surface(
                     color = palette.gold.copy(alpha = 0.16f),
                     shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier.clickable(enabled = !hintBusy && round.canPlay) {
+                    modifier = Modifier.clickable(enabled = !hintBusy && round.canPlay, role = Role.Button) {
                         onRequestAiHint()
                     },
                 ) {
@@ -453,7 +459,7 @@ fun GuessIntelBoard(
                     shape = RoundedCornerShape(999.dp),
                     modifier = Modifier
                         .border(1.dp, palette.line, RoundedCornerShape(999.dp))
-                        .clickable(enabled = !closeVoteBusy) { showCloseConfirm = true },
+                        .clickable(enabled = !closeVoteBusy, role = Role.Button) { showCloseConfirm = true },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
@@ -577,7 +583,7 @@ fun GuessInputModeBar(
                             if (selected) palette.primary else palette.line,
                             RoundedCornerShape(999.dp),
                         )
-                        .clickable(enabled = enabled) { onSelectMode(mode) },
+                        .clickable(enabled = enabled, role = Role.Button) { onSelectMode(mode) },
                 ) {
                     Text(
                         text = if (disguiseMode != AppDisguiseMode.NONE) {
