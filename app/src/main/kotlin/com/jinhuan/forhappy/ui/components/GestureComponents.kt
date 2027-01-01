@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -59,6 +61,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.PlatformTextStyle
@@ -298,19 +301,24 @@ fun ForHappyBellIconButton(
     val resolvedTint = iconTint ?: if (unreadCount > 0) palette.text else palette.muted
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.size(resolvedButtonSize),
+        modifier = modifier
+            .size(resolvedButtonSize)
+            .forHappyMergedButtonSemantics(
+                contentDescription = contentDescription,
+                stateDescription = formatBellUnreadStateDescription(unreadCount),
+            )
+            .clickable(role = Role.Button, onClick = onClick),
     ) {
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .clip(CircleShape)
-                .let { if (isModern) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
-                .clickable(onClick = onClick),
+                .let { if (isModern) it.background(palette.surface2.copy(alpha = 0.78f)) else it },
         )
         Box(contentAlignment = Alignment.TopEnd) {
             Icon(
                 imageVector = icon,
-                contentDescription = contentDescription,
+                contentDescription = null,
                 tint = resolvedTint,
                 modifier = Modifier.size(resolvedIconSize),
             )
@@ -453,6 +461,14 @@ fun ReactionChip(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalForHappyPalette.current
+    val (chipDesc, chipState) = formatReactionChipAccessibility(emojiKey, count, mine)
+    val touchTargetModifier = if (compact) {
+        Modifier.defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)
+    } else {
+        Modifier
+            .minimumInteractiveComponentSize()
+            .defaultMinSize(minWidth = 28.dp, minHeight = 28.dp)
+    }
     Surface(
         color = when {
             palette.isModernUi && mine -> palette.primaryContainer
@@ -461,6 +477,7 @@ fun ReactionChip(
         },
         shape = RoundedCornerShape(999.dp),
         modifier = modifier
+            .then(touchTargetModifier)
             .then(
                 when {
                     palette.isModernUi && mine -> Modifier.border(
@@ -476,7 +493,15 @@ fun ReactionChip(
                     )
                 },
             )
-            .clickable { onClick() },
+            .forHappyToggleChipSemantics(
+                contentDescription = chipDesc,
+                stateDescription = chipState,
+            )
+            .toggleable(
+                value = mine,
+                role = Role.Checkbox,
+                onValueChange = { onClick() },
+            ),
     ) {
         Row(
             modifier = Modifier.padding(
@@ -667,52 +692,6 @@ fun BoostPillText(
     )
 }
 
-/**
- * Pull-down-to-dismiss wrapper for modal image viewer & sheets (matches modern thumb ergonomics).
- */
-@Composable
-fun PullToDismissBox(
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    val haptic = LocalHapticFeedback.current
-    var dragOffset by remember { mutableFloatStateOf(0f) }
-    var triggeredHaptic by remember { mutableFloatStateOf(0f) }
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .offset { IntOffset(0, dragOffset.roundToInt().coerceAtLeast(0)) }
-            .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onDragEnd = {
-                        if (dragOffset > 190f) {
-                            onDismiss()
-                        } else {
-                            dragOffset = 0f
-                            triggeredHaptic = 0f
-                        }
-                    },
-                    onDragCancel = {
-                        dragOffset = 0f
-                        triggeredHaptic = 0f
-                    },
-                    onVerticalDrag = { _, dragAmount ->
-                        val next = (dragOffset + dragAmount).coerceAtLeast(0f)
-                        dragOffset = next
-                        if (next > 190f && triggeredHaptic == 0f) {
-                            triggeredHaptic = 1f
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                    },
-                )
-            },
-    ) {
-        content()
-    }
-}
-
 private fun estimateInlineTokensLines(tokens: List<ChatRichTextParser.Token>): Int {
     val sb = StringBuilder()
     tokens.forEach { t ->
@@ -839,7 +818,7 @@ fun RichChatBodyView(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
-                                .clickable(enabled = canJump) {
+                                .clickable(enabled = canJump, role = Role.Button) {
                                     when {
                                         jumpMemeId != null -> onPostRefClick(jumpMemeId)
                                         jumpMsgId != null -> onQuoteClick?.invoke(jumpMsgId)
@@ -919,7 +898,7 @@ fun RichChatBodyView(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { expanded = !expanded },
+                                        .clickable(role = Role.Button) { expanded = !expanded },
                                 ) {
                                     Icon(
                                         imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
@@ -1102,7 +1081,7 @@ fun RichChatBodyView(
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable { isExpanded = !isExpanded }
+                    .clickable(role = Role.Button) { isExpanded = !isExpanded }
                     .padding(horizontal = 2.dp, vertical = 2.dp),
             ) {
                 Text(
@@ -1145,7 +1124,7 @@ fun RichChatBodyView(
                                 Modifier
                             },
                         )
-                        .clickable {
+                        .clickable(role = Role.Button) {
                             if (isBlurred) unblurred = true
                             else onInlineImageClick?.invoke(imgUrl)
                         },
@@ -1537,7 +1516,7 @@ private fun stickerInlineContent(
                     if (failed) {
                         Modifier
                             .background(palette.surface2)
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 failed = false
                                 isLoading = true
                                 retryAttempt++

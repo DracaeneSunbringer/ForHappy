@@ -80,6 +80,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -87,7 +88,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -118,8 +118,10 @@ import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.update.UpdateStatus
 import com.jinhuan.forhappy.ui.chat.ChatNotificationJump
 import com.jinhuan.forhappy.ui.chat.ChatScreen
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.ui.components.BadgePill
 import com.jinhuan.forhappy.ui.components.ForHappyCountBadge
+import com.jinhuan.forhappy.ui.components.forHappyTabSemantics
 import com.jinhuan.forhappy.ui.components.LocalCosmeticHttpClient
 import com.jinhuan.forhappy.ui.components.formatMentionOrCountBadge
 import com.jinhuan.forhappy.ui.compose.ComposeWorkbench
@@ -163,8 +165,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
-import java.time.Instant
-import java.time.ZoneId
 
 /**
  * 4-Tab main navigation shell for ForHappy v0.2.0 (`docs/redesign/01-information-architecture.md`):
@@ -559,8 +559,7 @@ fun ForHappyShell(
                 ForHappyJson.decodeFromString(ListSerializer(Long.serializer()), rawDismissed).toSet()
             }.getOrDefault(emptySet())
         }
-        val todayIso = Instant.ofEpochSecond(ServerClock.serverNowMs() / 1000L)
-            .atZone(ZoneId.of("Asia/Shanghai")).toLocalDate().toString()
+        val todayIso = ForHappyTimeFormatters.shanghaiIsoDate(ServerClock.serverNowMs() / 1000L)
         val savedDay = api.getPref(KV_MOYU_FG_DAY)
         moyuForegroundSecFlow.value = if (savedDay == todayIso) {
             api.getPref(KV_MOYU_FG_SEC)?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
@@ -590,13 +589,11 @@ fun ForHappyShell(
     }
 
     LaunchedEffect(isShellResumed, currentBossActive) {
-        var trackedDay = Instant.ofEpochSecond(ServerClock.serverNowMs() / 1000L)
-            .atZone(ZoneId.of("Asia/Shanghai")).toLocalDate().toString()
+        var trackedDay = ForHappyTimeFormatters.shanghaiIsoDate(ServerClock.serverNowMs() / 1000L)
         while (isShellResumed && !currentBossActive) {
             delay(1000L)
             val nowSec = ServerClock.serverNowMs() / 1000L
-            val curDay = Instant.ofEpochSecond(nowSec)
-                .atZone(ZoneId.of("Asia/Shanghai")).toLocalDate().toString()
+            val curDay = ForHappyTimeFormatters.shanghaiIsoDate(nowSec)
             if (curDay != trackedDay) {
                 trackedDay = curDay
                 moyuForegroundSecFlow.value = 0L
@@ -801,8 +798,6 @@ fun ForHappyShell(
                     onToggleBlurAll = { enabled ->
                         onUpdatePrivacyConfig(privacyConfig.copy(blurAllEnabled = enabled))
                     },
-                    onTriggerBossKey = { onSetBossKeyActive(true) },
-                    onOpenPrivacySettings = { showPrivacySettingsSheet = true },
                     onExitDisguise = { onChangeDisguise(AppDisguiseMode.NONE) },
                     onChangeDisguise = onChangeDisguise,
                     onChangeTheme = onChangeTheme,
@@ -824,11 +819,6 @@ fun ForHappyShell(
                     privacyShieldEnabled = privacyShieldEnabled,
                     activeIconAlias = activeIconAlias,
                     onRequireLogin = { showLoginModal = true },
-                    onToggleBlurAll = { enabled ->
-                        onUpdatePrivacyConfig(privacyConfig.copy(blurAllEnabled = enabled))
-                    },
-                    onTriggerBossKey = { onSetBossKeyActive(true) },
-                    onOpenPrivacySettings = { showPrivacySettingsSheet = true },
                     onExitDisguise = { onChangeDisguise(AppDisguiseMode.NONE) },
                     onChangeDisguise = onChangeDisguise,
                     onChangeTheme = onChangeTheme,
@@ -986,7 +976,6 @@ fun ForHappyShell(
 
                     "discover" -> HubScreen(
                         api = api,
-                        db = app.db,
                         me = me,
                         modules = modules,
                         initialModuleRoute = discoverInitialRoute,
@@ -1050,7 +1039,6 @@ fun ForHappyShell(
                         privacyShieldEnabled = privacyShieldEnabled,
                         activeIconAlias = activeIconAlias,
                         notifUnreadCount = notifUnreadCount,
-                        notifTotalCount = notifs.size,
                         onOpenNotifications = { showNotifsSheet = true },
                         onChangeTheme = onChangeTheme,
                         onChangeUiStyle = onChangeUiStyle,
@@ -1073,12 +1061,6 @@ fun ForHappyShell(
                             wallSeriesArg = null
                             wallAuthorArg = uname
                             activeTab = "wall"
-                        },
-                        onOpenComposeEdit = { meme ->
-                            activeComposeRequest = ComposeLaunchRequest(
-                                triggerSeq = System.currentTimeMillis(),
-                                editingMeme = meme,
-                            )
                         },
                         onOpenWebRoute = { route, title ->
                             openSmartRoute(route, title)
@@ -1315,6 +1297,7 @@ fun ForHappyShell(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {},
+                        role = Role.Button,
                     ),
             ) {
                 BossDocScreen(
@@ -1549,6 +1532,7 @@ fun ForHappyShell(
             onEdited = {
                 wallRefreshSignal++
             },
+            onRequireLogin = { showLoginModal = true },
             onDismiss = { activeComposeRequest = null },
         )
     }
@@ -1601,7 +1585,7 @@ fun ForHappyShell(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     showDiscoverQuickRing = false
                                     discoverInitialRoute = entry.route
                                     activeTab = "discover"
@@ -1736,20 +1720,29 @@ private fun ModernCapsuleDockItem(
     }
     val interaction = remember { MutableInteractionSource() }
     Box(
-        modifier = modifier.fillMaxHeight(),
+        modifier = modifier
+            .fillMaxHeight()
+            .forHappyTabSemantics(
+                label = label,
+                selected = selected,
+                badgeCount = badgeCount,
+                badgeIsMention = badgeIsMention,
+                showDot = showDot,
+            )
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .clip(CircleShape)
-                .background(pillBg)
-                .combinedClickable(
-                    interactionSource = interaction,
-                    indication = null,
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                ),
+                .background(pillBg),
         )
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1757,7 +1750,6 @@ private fun ModernCapsuleDockItem(
         ) {
             DockIconBadge(
                 icon = icon,
-                label = label,
                 tint = fg,
                 iconSize = 21.dp,
                 badgeCount = badgeCount,
@@ -1783,7 +1775,6 @@ private fun ModernCapsuleDockItem(
 @Composable
 private fun DockIconBadge(
     icon: ImageVector,
-    label: String,
     tint: Color,
     iconSize: androidx.compose.ui.unit.Dp,
     badgeCount: Int,
@@ -1795,7 +1786,7 @@ private fun DockIconBadge(
     Box(contentAlignment = Alignment.TopEnd) {
         Icon(
             imageVector = icon,
-            contentDescription = label,
+            contentDescription = null,
             tint = tint,
             modifier = Modifier.size(iconSize),
         )
@@ -1842,9 +1833,17 @@ private fun CompactBottomBarItem(
     Column(
         modifier = modifier
             .fillMaxHeight()
+            .forHappyTabSemantics(
+                label = label,
+                selected = selected,
+                badgeCount = badgeCount,
+                badgeIsMention = badgeIsMention,
+                showDot = showDot,
+            )
             .combinedClickable(
                 interactionSource = interaction,
                 indication = null,
+                role = Role.Tab,
                 onClick = onClick,
                 onLongClick = onLongClick,
             ),
@@ -1853,7 +1852,6 @@ private fun CompactBottomBarItem(
     ) {
         DockIconBadge(
             icon = icon,
-            label = label,
             tint = fg,
             iconSize = 22.dp,
             badgeCount = badgeCount,
@@ -1902,7 +1900,7 @@ private fun ModernShellNetworkStrip(
                 bottom = if (showDock) 80.dp else 14.dp,
             )
             .border(1.dp, palette.glassBorder, CircleShape)
-            .clickable { onOpenNetworkSettings() },
+            .clickable(role = Role.Tab) { onOpenNetworkSettings() },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
@@ -1927,7 +1925,7 @@ private fun ModernShellNetworkStrip(
                 shape = CircleShape,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .clickable {
+                    .clickable(role = Role.Button) {
                         if (api.rustNetManager.status.value.running) {
                             api.rustNetManager.triggerReselect()
                         } else {
@@ -1965,7 +1963,7 @@ private fun ClassicShellNetworkStrip(
             .fillMaxWidth()
             .height(ForHappyDimens.inlineBannerHeight)
             .background(palette.surface2)
-            .clickable { onOpenNetworkSettings() }
+            .clickable(role = Role.Tab) { onOpenNetworkSettings() }
             .padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -1986,7 +1984,7 @@ private fun ClassicShellNetworkStrip(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .clip(RoundedCornerShape(6.dp))
-                .clickable {
+                .clickable(role = Role.Button) {
                     if (api.rustNetManager.status.value.running) {
                         api.rustNetManager.triggerReselect()
                     } else {

@@ -58,19 +58,23 @@ class RequestSchedulerInterceptor(
 
             val isCoveredHttps = origUrl.scheme.equals("https", ignoreCase = true) &&
                 RustNetManager.isCoveredHost(origUrl.host)
-            if (isCoveredHttps && rustNetManager.gatewayPort == 0 && RustNetBridge.libraryLoaded) {
+            if (isCoveredHttps &&
+                (rustNetManager.gatewayPort == 0 || rustNetManager.gatewayToken.isNullOrBlank()) &&
+                RustNetBridge.libraryLoaded
+            ) {
                 var waited = 0
-                while (rustNetManager.gatewayPort == 0 && waited < 2800) {
+                while ((rustNetManager.gatewayPort == 0 || rustNetManager.gatewayToken.isNullOrBlank()) && waited < 2800) {
                     Thread.sleep(40)
                     waited += 40
                 }
             }
 
             val gatewayPort = rustNetManager.gatewayPort
-            val shouldRouteViaRust = gatewayPort > 0 && isCoveredHttps
+            val gatewayToken = rustNetManager.gatewayToken
+            val shouldRouteViaRust = gatewayPort > 0 && !gatewayToken.isNullOrBlank() && isCoveredHttps
 
             val wireRequest = if (shouldRouteViaRust) {
-                rewriteToLoopbackGateway(preparedOrig, origUrl, gatewayPort)
+                rewriteToLoopbackGateway(preparedOrig, origUrl, gatewayPort, gatewayToken!!)
             } else {
                 preparedOrig
             }
@@ -116,6 +120,7 @@ class RequestSchedulerInterceptor(
                 .removeHeader("Cookie")
                 .removeHeader("X-ForHappy-Target-Host")
                 .removeHeader("X-ForHappy-Target-Port")
+                .removeHeader("X-ForHappy-Gateway-Token")
             if (nextBody == null) {
                 nextBuilder.removeHeader("Content-Type")
                 nextBuilder.removeHeader("Content-Length")
@@ -127,7 +132,12 @@ class RequestSchedulerInterceptor(
         }
     }
 
-    private fun rewriteToLoopbackGateway(request: Request, origUrl: HttpUrl, port: Int): Request {
+    private fun rewriteToLoopbackGateway(
+        request: Request,
+        origUrl: HttpUrl,
+        port: Int,
+        gatewayToken: String,
+    ): Request {
         val gatewayUrl = origUrl.newBuilder()
             .scheme("http")
             .host("127.0.0.1")
@@ -140,6 +150,7 @@ class RequestSchedulerInterceptor(
             .header("Host", hostHeader)
             .header("X-ForHappy-Target-Host", origUrl.host)
             .header("X-ForHappy-Target-Port", origPort.toString())
+            .header("X-ForHappy-Gateway-Token", gatewayToken)
             .build()
     }
 

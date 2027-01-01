@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.hub
 
+import androidx.compose.ui.semantics.Role
+
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -89,7 +91,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinhuan.forhappy.core.chat.ChatSessionController
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.model.ChatGroup
@@ -97,6 +98,7 @@ import com.jinhuan.forhappy.core.model.CommunityUpdateItem
 import com.jinhuan.forhappy.core.model.CommunityUpdatesPage
 import com.jinhuan.forhappy.core.model.ForHappyJson
 import com.jinhuan.forhappy.core.model.MeUser
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.model.MoyuConfig
 import com.jinhuan.forhappy.core.model.MoyuCustomHoliday
 import com.jinhuan.forhappy.core.model.RoadCommentItem
@@ -123,9 +125,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 const val KV_MOYU_CONFIG = "moyu.config.v2"
 const val KV_MOYU_FG_DAY = "moyu.foreground.day"
@@ -285,7 +284,7 @@ fun MoyuCalendarDialog(
                                 "关闭",
                                 color = palette.muted,
                                 fontSize = 11.sp,
-                                modifier = Modifier.clickable { bannerText = null },
+                                modifier = Modifier.clickable(role = Role.Button) { bannerText = null },
                             )
                         }
                     }
@@ -686,7 +685,7 @@ fun MoyuCalendarDialog(
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     showGroupPicker = false
                                     busyAction = true
                                     scope.launch {
@@ -873,7 +872,7 @@ fun NativeRoadDialog(
                 Surface(
                     color = palette.primary,
                     shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier.clickable {
+                    modifier = Modifier.clickable(role = Role.Button) {
                         if (me == null) onRequireLogin() else showCreateDialog = true
                     },
                 ) {
@@ -1051,7 +1050,7 @@ fun NativeRoadDialog(
                                     Surface(
                                         color = if (upActive) palette.primary.copy(alpha = 0.16f) else palette.surface2,
                                         shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.clickable {
+                                        modifier = Modifier.clickable(role = Role.Button) {
                                             if (me == null) {
                                                 onRequireLogin()
                                             } else {
@@ -1091,7 +1090,7 @@ fun NativeRoadDialog(
                                     Surface(
                                         color = if (downActive) palette.danger.copy(alpha = 0.16f) else palette.surface2,
                                         shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.clickable {
+                                        modifier = Modifier.clickable(role = Role.Button) {
                                             if (me == null) {
                                                 onRequireLogin()
                                             } else {
@@ -1119,7 +1118,7 @@ fun NativeRoadDialog(
                                     Surface(
                                         color = palette.surface2,
                                         shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.clickable { activeCommentItem = item },
+                                        modifier = Modifier.clickable(role = Role.Button) { activeCommentItem = item },
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -1573,7 +1572,7 @@ private fun HubLauncherModalSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .clickable(enabled = checkingId == null) {
+                        .clickable(enabled = checkingId == null, role = Role.Button) {
                             if (!opt.requiresStandbyCheck) {
                                 onDismiss()
                                 onSelectOption(opt)
@@ -1916,7 +1915,7 @@ fun CommunityUpdatesDialog(
                                                     shape = RoundedCornerShape(999.dp),
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(999.dp))
-                                                        .clickable { openExternalUrl("https://github.com/$author") },
+                                                        .clickable(role = Role.Button) { openExternalUrl("https://github.com/$author") },
                                                 ) {
                                                     Text(
                                                         "@$author ↗",
@@ -1932,7 +1931,7 @@ fun CommunityUpdatesDialog(
                                                     shape = RoundedCornerShape(999.dp),
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(999.dp))
-                                                        .clickable {
+                                                        .clickable(role = Role.Button) {
                                                             openExternalUrl("https://github.com/kourou25/jinhuan/issues/${item.issue}")
                                                         },
                                                 ) {
@@ -1983,7 +1982,9 @@ private fun roadStatusLabel(status: String?): String = when (status.orEmpty().lo
     else -> "待处理"
 }
 
-private fun formatRoadTime(epochSec: Long): String {
-    val sdf = SimpleDateFormat("MM-dd HH:mm", Locale.CHINA)
-    return sdf.format(Date(epochSec * 1000L))
-}
+private fun formatRoadTime(epochSec: Long): String =
+    ForHappyTimeFormatters.formatEpochSec(
+        epochSec = epochSec,
+        formatter = ForHappyTimeFormatters.MM_DD_HH_MM_CN,
+        zone = ForHappyTimeFormatters.systemZone(),
+    )

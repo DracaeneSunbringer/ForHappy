@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.components
 
+import androidx.compose.ui.semantics.Role
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -1249,7 +1251,7 @@ fun ChatCosmeticBoostPill(
         modifier = modifier
             .applyCssVisualAnim(style?.visualAnim.orEmpty(), visualClock, paused)
             .padding(start = startRes, top = topRes, end = endRes, bottom = bottomRes)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick, role = Role.Button),
     ) {
         Box(
             modifier = Modifier

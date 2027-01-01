@@ -16,6 +16,9 @@ use tokio_rustls::TlsConnector;
 
 static ROOT_STORE: OnceLock<RootCertStore> = OnceLock::new();
 static CRYPTO_PROVIDER: OnceLock<Arc<CryptoProvider>> = OnceLock::new();
+static DOH_TLS_CONFIG: OnceLock<Arc<ClientConfig>> = OnceLock::new();
+static H1_TLS_CONFIG: OnceLock<Arc<ClientConfig>> = OnceLock::new();
+static H2_H1_TLS_CONFIG: OnceLock<Arc<ClientConfig>> = OnceLock::new();
 
 pub fn root_store() -> &'static RootCertStore {
     ROOT_STORE.get_or_init(|| {
@@ -28,6 +31,29 @@ pub fn root_store() -> &'static RootCertStore {
 pub fn crypto_provider() -> Arc<CryptoProvider> {
     CRYPTO_PROVIDER
         .get_or_init(|| Arc::new(rustls::crypto::aws_lc_rs::default_provider()))
+        .clone()
+}
+
+fn build_plain_tls_config(alpn_protocols: Vec<Vec<u8>>) -> Result<Arc<ClientConfig>, String> {
+    let provider = crypto_provider();
+    let roots = root_store().clone();
+    let mut config = ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|e| format!("TLS version error: {e}"))?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    config.alpn_protocols = alpn_protocols;
+    Ok(Arc::new(config))
+}
+
+/// Returns a lazily-initialized, cached non-ECH `Arc<ClientConfig>` for DoH clients.
+/// Reusing this shared config avoids cloning `RootCertStore` and shares TLS session tickets.
+pub fn doh_tls_config() -> Arc<ClientConfig> {
+    DOH_TLS_CONFIG
+        .get_or_init(|| {
+            build_plain_tls_config(vec![b"h2".to_vec(), b"http/1.1".to_vec()])
+                .expect("failed to build cached DoH TLS config")
+        })
         .clone()
 }
 
@@ -88,28 +114,46 @@ pub fn build_tls_config(
     ech_bytes: Option<&[u8]>,
     alpn_protocols: Vec<Vec<u8>>,
 ) -> Result<Arc<ClientConfig>, String> {
+    let usable_ech = ech_bytes.filter(|raw| ech_key_usable(raw));
+    if usable_ech.is_none() {
+        if alpn_protocols.len() == 1 && alpn_protocols[0].as_slice() == b"http/1.1" {
+            let cfg = H1_TLS_CONFIG
+                .get_or_init(|| {
+                    build_plain_tls_config(vec![b"http/1.1".to_vec()])
+                        .expect("failed to build cached HTTP/1.1 TLS config")
+                })
+                .clone();
+            return Ok(cfg);
+        }
+        if alpn_protocols.len() == 2
+            && alpn_protocols[0].as_slice() == b"h2"
+            && alpn_protocols[1].as_slice() == b"http/1.1"
+        {
+            let cfg = H2_H1_TLS_CONFIG
+                .get_or_init(|| {
+                    build_plain_tls_config(vec![b"h2".to_vec(), b"http/1.1".to_vec()])
+                        .expect("failed to build cached H2/H1 TLS config")
+                })
+                .clone();
+            return Ok(cfg);
+        }
+        return build_plain_tls_config(alpn_protocols);
+    }
+
+    let raw = usable_ech.unwrap();
     let provider = crypto_provider();
     let roots = root_store().clone();
-    let mut config = match ech_bytes {
-        Some(raw) if ech_key_usable(raw) => {
-            let ech_list = EchConfigListBytes::from(raw.to_vec());
-            let ech_config = EchConfig::new(
-                ech_list,
-                rustls::crypto::aws_lc_rs::hpke::ALL_SUPPORTED_SUITES,
-            )
-            .map_err(|e| format!("Invalid ECH config: {e}"))?;
-            ClientConfig::builder_with_provider(provider)
-                .with_ech(EchMode::Enable(ech_config))
-                .map_err(|e| format!("Failed to enable ECH: {e}"))?
-                .with_root_certificates(roots)
-                .with_no_client_auth()
-        }
-        _ => ClientConfig::builder_with_provider(provider)
-            .with_safe_default_protocol_versions()
-            .map_err(|e| format!("TLS version error: {e}"))?
-            .with_root_certificates(roots)
-            .with_no_client_auth(),
-    };
+    let ech_list = EchConfigListBytes::from(raw.to_vec());
+    let ech_config = EchConfig::new(
+        ech_list,
+        rustls::crypto::aws_lc_rs::hpke::ALL_SUPPORTED_SUITES,
+    )
+    .map_err(|e| format!("Invalid ECH config: {e}"))?;
+    let mut config = ClientConfig::builder_with_provider(provider)
+        .with_ech(EchMode::Enable(ech_config))
+        .map_err(|e| format!("Failed to enable ECH: {e}"))?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
     config.alpn_protocols = alpn_protocols;
     Ok(Arc::new(config))
 }
@@ -171,5 +215,29 @@ pub async fn connect_tls(
             }
         }
         Err(_) => Err(TlsConnectError::TlsTimeout),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn doh_tls_config_is_cached_and_reused() {
+        let a = doh_tls_config();
+        let b = doh_tls_config();
+        assert!(Arc::ptr_eq(&a, &b));
+        assert_eq!(a.alpn_protocols, vec![b"h2".to_vec(), b"http/1.1".to_vec()]);
+    }
+
+    #[test]
+    fn build_tls_config_caches_non_ech_standard_alpn() {
+        let h1_a = build_tls_config(None, vec![b"http/1.1".to_vec()]).unwrap();
+        let h1_b = build_tls_config(None, vec![b"http/1.1".to_vec()]).unwrap();
+        assert!(Arc::ptr_eq(&h1_a, &h1_b));
+
+        let h2_a = build_tls_config(None, vec![b"h2".to_vec(), b"http/1.1".to_vec()]).unwrap();
+        let h2_b = build_tls_config(None, vec![b"h2".to_vec(), b"http/1.1".to_vec()]).unwrap();
+        assert!(Arc::ptr_eq(&h2_a, &h2_b));
     }
 }
