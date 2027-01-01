@@ -30,6 +30,7 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
         private const val TBL_STICKER_EXT = "sticker_ext_index"
         private const val TBL_CHAT_MESSAGES = "chat_messages"
         private const val TBL_ASSET_META = "web_asset_meta"
+        private const val CHAT_CACHE_LIMIT = 400
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -141,6 +142,26 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
         writableDatabase.insertWithOnConflict(TBL_KV, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    fun putKvBatchBlocking(entries: Map<String, String>) {
+        if (entries.isEmpty()) return
+        val db = writableDatabase
+        val now = System.currentTimeMillis()
+        db.beginTransaction()
+        try {
+            for ((key, value) in entries) {
+                val cv = ContentValues().apply {
+                    put("k", key)
+                    put("v", value)
+                    put("updated_at", now)
+                }
+                db.insertWithOnConflict(TBL_KV, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     suspend fun getStickerExt(pack: String, name: String): String? = withContext(Dispatchers.IO) {
         val key = "$pack:$name"
         readableDatabase.rawQuery("SELECT ext FROM $TBL_STICKER_EXT WHERE sticker_key = ?", arrayOf(key)).use { c ->
@@ -190,6 +211,8 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
     }
 
     private fun upsertChatMessagesLocked(db: SQLiteDatabase, groupId: Long, messages: List<ChatMessage>) {
+        val groupIdArg = groupId.toString()
+        var insertedCount = 0
         for (m in messages) {
             val msgKey = if (m.id > 0L) "srv:${m.id}" else "loc:${m.localId ?: System.nanoTime()}"
             val cv = ContentValues().apply {
@@ -201,22 +224,41 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
                 put("created_at", m.createdAt)
                 put("json", ForHappyJson.encodeToString(m))
             }
-            db.insertWithOnConflict(TBL_CHAT_MESSAGES, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
-        }
-        // Trim cached rows per group to latest 400
-        db.execSQL(
-            """
-            DELETE FROM $TBL_CHAT_MESSAGES
-            WHERE group_id = ? AND msg_key NOT IN (
-                SELECT msg_key FROM $TBL_CHAT_MESSAGES
-                WHERE group_id = ?
-                ORDER BY CASE WHEN server_id > 0 THEN server_id ELSE 9223372036854775807 END DESC,
-                         created_at DESC
-                LIMIT 400
+            val updated = db.update(
+                TBL_CHAT_MESSAGES,
+                cv,
+                "group_id = ? AND msg_key = ?",
+                arrayOf(groupIdArg, msgKey),
             )
-            """.trimIndent(),
-            arrayOf(groupId.toString(), groupId.toString()),
-        )
+            if (updated == 0) {
+                db.insertWithOnConflict(TBL_CHAT_MESSAGES, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+                insertedCount++
+            }
+        }
+        if (insertedCount > 0) {
+            val totalRows = db.rawQuery(
+                "SELECT COUNT(*) FROM $TBL_CHAT_MESSAGES WHERE group_id = ?",
+                arrayOf(groupIdArg),
+            ).use { c ->
+                if (c.moveToFirst()) c.getLong(0) else 0L
+            }
+            if (totalRows > CHAT_CACHE_LIMIT) {
+                // Trim cached rows per group to latest 400
+                db.execSQL(
+                    """
+                    DELETE FROM $TBL_CHAT_MESSAGES
+                    WHERE group_id = ? AND msg_key NOT IN (
+                        SELECT msg_key FROM $TBL_CHAT_MESSAGES
+                        WHERE group_id = ?
+                        ORDER BY CASE WHEN server_id > 0 THEN server_id ELSE 9223372036854775807 END DESC,
+                                 created_at DESC
+                        LIMIT $CHAT_CACHE_LIMIT
+                    )
+                    """.trimIndent(),
+                    arrayOf(groupIdArg, groupIdArg),
+                )
+            }
+        }
     }
 
     suspend fun deleteLocalChatMessage(groupId: Long, localId: String) = withContext(Dispatchers.IO) {
