@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.disguise
 
+import androidx.compose.ui.semantics.Role
+
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
@@ -118,6 +120,7 @@ import com.jinhuan.forhappy.core.model.ShortcutGestureMode
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
 import com.jinhuan.forhappy.ui.components.ForHappyCaretAlignedBox
+import com.jinhuan.forhappy.ui.components.ForHappyIconAction
 import com.jinhuan.forhappy.ui.components.ReactionChip
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
 import com.jinhuan.forhappy.ui.components.forHappyInputTextStyle
@@ -567,7 +570,7 @@ internal fun DisguiseMediaStrip(
                     Surface(
                         color = Color.Black.copy(alpha = 0.58f),
                         shape = RoundedCornerShape(999.dp),
-                        modifier = Modifier.clickable { onRevealItem() },
+                        modifier = Modifier.clickable(role = Role.Button) { onRevealItem() },
                     ) {
                         Text(
                             text = if (compactImMode) "附件已隐藏 · 轻触查看" else "已保护 · 点击查看",
@@ -588,7 +591,7 @@ internal fun DisguiseMediaStrip(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(if (isBlurred) Modifier.blur(22.dp) else Modifier)
-                        .clickable {
+                        .clickable(role = Role.Button) {
                             if (isBlurred) onRevealItem() else onOpenViewer(items, 0)
                         },
                 )
@@ -596,7 +599,7 @@ internal fun DisguiseMediaStrip(
                     Surface(
                         color = Color.Black.copy(alpha = 0.58f),
                         shape = RoundedCornerShape(999.dp),
-                        modifier = Modifier.clickable { onRevealItem() },
+                        modifier = Modifier.clickable(role = Role.Button) { onRevealItem() },
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -707,7 +710,7 @@ internal fun DisguiseMediaStrip(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .then(if (isBlurred) Modifier.blur(18.dp) else Modifier)
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         if (isBlurred) onRevealItem() else onOpenViewer(items, flatIdx)
                                     },
                             )
@@ -777,7 +780,7 @@ internal fun DisguiseMediaStrip(
                         modifier = Modifier
                             .fillMaxSize()
                             .then(if (isBlurred) Modifier.blur(20.dp) else Modifier)
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 if (isBlurred) onRevealItem() else onOpenViewer(items, idx)
                             },
                     )
@@ -862,7 +865,7 @@ internal fun DisguiseStagedMediaStrip(
                         .size(64.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .border(1.dp, accentColor.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                        .clickable { onEditMask(idx) },
+                        .clickable(role = Role.Button) { onEditMask(idx) },
                 ) {
                     AsyncImage(
                         model = thumbModel,
@@ -871,23 +874,19 @@ internal fun DisguiseStagedMediaStrip(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
-                    Box(
+                    ForHappyIconAction(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "移除",
+                        tint = Color.White,
+                        iconSize = 12.dp,
+                        compact = true,
+                        minTargetSize = 24.dp,
+                        containerColor = Color.Black.copy(alpha = 0.65f),
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(2.dp)
-                            .size(18.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.65f))
-                            .clickable { onRemoveItem(item.id) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "移除",
-                            tint = Color.White,
-                            modifier = Modifier.size(12.dp),
-                        )
-                    }
+                            .padding(2.dp),
+                        onClick = { onRemoveItem(item.id) },
+                    )
                     Surface(
                         color = if (item.isMasked) accentColor else Color.Black.copy(alpha = 0.6f),
                         shape = RoundedCornerShape(4.dp),
@@ -1005,13 +1004,14 @@ internal fun FeishuWorkGroupInputBar(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    Icon(
+                    ForHappyIconAction(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "取消回复",
                         tint = fc.muted,
-                        modifier = Modifier
-                            .size(16.dp)
-                            .clickable { onClearQuote() },
+                        iconSize = 16.dp,
+                        compact = true,
+                        minTargetSize = 28.dp,
+                        onClick = onClearQuote,
                     )
                 }
             }
@@ -1052,7 +1052,7 @@ internal fun FeishuWorkGroupInputBar(
                                 shape = RoundedCornerShape(8.dp),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .clickable { onInsertPhrase(emoji) },
+                                    .clickable(role = Role.Button) { onInsertPhrase(emoji) },
                             ) {
                                 Text(
                                     text = emoji,
@@ -1075,7 +1075,7 @@ internal fun FeishuWorkGroupInputBar(
                                 border = BorderStroke(1.dp, fc.line),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(999.dp))
-                                    .clickable { onInsertPhrase(phrase) },
+                                    .clickable(role = Role.Button) { onInsertPhrase(phrase) },
                             ) {
                                 Text(
                                     text = phrase,
@@ -1101,7 +1101,7 @@ internal fun FeishuWorkGroupInputBar(
                         .size(28.dp)
                         .clip(CircleShape)
                         .border(1.4.dp, fc.subText.copy(alpha = 0.78f), CircleShape)
-                        .clickable { onToggleEmojiDrawer() },
+                        .clickable(role = Role.Button) { onToggleEmojiDrawer() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -1165,7 +1165,7 @@ internal fun FeishuWorkGroupInputBar(
                         modifier = Modifier
                             .height(32.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { onSend() },
+                            .clickable(role = Role.Button) { onSend() },
                     ) {
                         Box(
                             modifier = Modifier.padding(horizontal = 12.dp),
@@ -1242,7 +1242,7 @@ internal fun FeishuMemeMessageActionSheet(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(CircleShape)
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 onReactEmoji(emoji)
                                 onDismiss()
                             },
@@ -1267,7 +1267,7 @@ internal fun FeishuMemeMessageActionSheet(
                         shape = RoundedCornerShape(999.dp),
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 onQuickBoost(phrase)
                                 onDismiss()
                             },
@@ -1382,7 +1382,7 @@ private fun FeishuActionSheetRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick, role = Role.Button)
             .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1582,7 +1582,7 @@ internal fun FeishuThreadScreen(
                                         shape = RoundedCornerShape(999.dp),
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(999.dp))
-                                            .clickable { onReactMeme(rootMeme, emoji) },
+                                            .clickable(role = Role.Button) { onReactMeme(rootMeme, emoji) },
                                     ) {
                                         Text(
                                             text = emoji,
@@ -1627,7 +1627,7 @@ internal fun FeishuThreadScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .clickable { replyToComment = comment },
+                        .clickable(role = Role.Button) { replyToComment = comment },
                 ) {
                     Row(
                         modifier = Modifier.padding(12.dp),
@@ -1709,13 +1709,14 @@ internal fun FeishuThreadScreen(
                             fontSize = 12.sp,
                             modifier = Modifier.weight(1f),
                         )
-                        Icon(
+                        ForHappyIconAction(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "取消回复",
                             tint = fc.muted,
-                            modifier = Modifier
-                                .size(16.dp)
-                                .clickable { replyToComment = null },
+                            iconSize = 16.dp,
+                            compact = true,
+                            minTargetSize = 28.dp,
+                            onClick = { replyToComment = null },
                         )
                     }
                 }
@@ -1733,7 +1734,7 @@ internal fun FeishuThreadScreen(
                                 fontSize = 18.sp,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
-                                    .clickable { draftReply += emoji }
+                                    .clickable(role = Role.Button) { draftReply += emoji }
                                     .padding(horizontal = 4.dp, vertical = 2.dp),
                             )
                         }
@@ -1792,7 +1793,7 @@ internal fun FeishuThreadScreen(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
-                            .clickable(enabled = canSend) {
+                            .clickable(enabled = canSend, role = Role.Button) {
                                 sending = true
                                 feedbackMsg = null
                                 val payloadText = draftReply.trim()
@@ -1989,7 +1990,7 @@ internal fun FeishuSettingsOverlay(
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(if (selected) fc.blue.copy(alpha = 0.08f) else Color.Transparent)
-                                        .clickable { onChangeTheme(mode) }
+                                        .clickable(role = Role.Button) { onChangeTheme(mode) }
                                         .padding(horizontal = 10.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -2256,7 +2257,7 @@ private fun FeishuSettingsNavRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick, role = Role.Button)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -2283,7 +2284,7 @@ private fun FeishuStyleChoiceRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick, role = Role.Button)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -2313,7 +2314,7 @@ private fun FeishuSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
+            .clickable(role = Role.Button) { onCheckedChange(!checked) }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.wall
 
+import androidx.compose.ui.semantics.Role
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -154,7 +156,7 @@ internal fun WallSheetPill(
                 color = if (selected) palette.primary else palette.line,
                 shape = RoundedCornerShape(999.dp),
             )
-            .clickable { onClick() },
+            .clickable(role = Role.Button) { onClick() },
     ) {
         Text(
             text = label,
@@ -384,7 +386,7 @@ fun WallBrowseSettingsSheet(
                             if (anchors.isNotEmpty()) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.clickable { showManageAnchors = true },
+                                    modifier = Modifier.clickable(role = Role.Button) { showManageAnchors = true },
                                 ) {
                                     Text("管理", color = palette.primary, fontSize = 12.sp)
                                     Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = palette.primary, modifier = Modifier.size(16.dp))
@@ -419,7 +421,7 @@ fun WallBrowseSettingsSheet(
                                                     )
                                                 },
                                             )
-                                            .clickable {
+                                            .clickable(role = Role.Button) {
                                                 onJumpAnchor(anchor)
                                                 onDismiss()
                                             },
@@ -479,7 +481,7 @@ fun WallBrowseSettingsSheet(
                                     )
                                 },
                             )
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 onDismiss()
                                 onOpenAuthorTagFilter()
                             },
@@ -541,7 +543,7 @@ fun WallBrowseSettingsSheet(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(palette.surface2)
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     showManageAnchors = false
                                     onJumpAnchor(anchor)
                                     onDismiss()
@@ -713,7 +715,7 @@ fun WallDayJumpSheet(
                                             color = if (isSel) palette.primary else palette.bg,
                                             shape = RoundedCornerShape(10.dp),
                                         )
-                                        .clickable(enabled = enabled) { selectedDay = iso }
+                                        .clickable(enabled = enabled, role = Role.Button) { selectedDay = iso }
                                         .padding(vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
@@ -1008,7 +1010,7 @@ fun WallSearchScreen(
                                                 text = "清空",
                                                 color = palette.primary,
                                                 fontSize = 12.sp,
-                                                modifier = Modifier.clickable {
+                                                modifier = Modifier.clickable(role = Role.Button) {
                                                     recentSearches = emptyList()
                                                     scope.launch { api.putPref("ui.wall_recent_searches", "[]") }
                                                 },
@@ -1072,7 +1074,7 @@ fun WallSearchScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .border(1.dp, palette.line, RoundedCornerShape(12.dp))
-                                            .clickable {
+                                            .clickable(role = Role.Button) {
                                                 saveRecentSearch(query)
                                                 onOpenMeme(m.id)
                                             },
@@ -1125,7 +1127,7 @@ fun WallSearchScreen(
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { showSeriesDialog = true },
+                                        .clickable(role = Role.Button) { showSeriesDialog = true },
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -1147,7 +1149,7 @@ fun WallSearchScreen(
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(10.dp))
                                         .background(palette.surface)
-                                        .clickable {
+                                        .clickable(role = Role.Button) {
                                             selectedTags = if (checked) selectedTags - tag.tag else selectedTags + tag.tag
                                         }
                                         .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -1191,7 +1193,7 @@ fun WallSearchScreen(
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(10.dp))
                                             .background(palette.surface)
-                                            .clickable {
+                                            .clickable(role = Role.Button) {
                                                 selectedAuthors = if (checked) {
                                                     selectedAuthors.filterNot { it.equals(author.username, ignoreCase = true) }.toSet()
                                                 } else {
@@ -1382,7 +1384,7 @@ fun SeriesIndexDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .border(1.dp, palette.line, RoundedCornerShape(12.dp))
-                                .clickable { onSelectSeries(s.name) },
+                                .clickable(role = Role.Button) { onSelectSeries(s.name) },
                         ) {
                             Column {
                                 val cover = s.covers.firstOrNull()
@@ -1537,7 +1539,7 @@ fun MemeQuickActionsSheet(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         scope.launch {
                                             api.toggleMemeFolderFav(meme.id, folder.id)?.let(onMemeUpdated)
                                         }
@@ -1597,7 +1599,7 @@ fun MemeQuickActionsSheet(
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         scope.launch {
                                             val body = buildString {
                                                 if (forwardNote.isNotBlank()) append(forwardNote.trim()).append('\n')
@@ -1801,7 +1803,7 @@ fun MemeQuickActionsSheet(
                                             color = palette.surface2,
                                             shape = RoundedCornerShape(999.dp),
                                             modifier = Modifier
-                                                .clickable {
+                                                .clickable(role = Role.Button) {
                                                     if (me == null) {
                                                         onRequireLogin()
                                                     } else {
@@ -1995,7 +1997,7 @@ private fun QuickActionButton(
     Surface(
         color = palette.surface2,
         shape = RoundedCornerShape(10.dp),
-        modifier = modifier.clickable { onClick() },
+        modifier = modifier.clickable(role = Role.Button) { onClick() },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),

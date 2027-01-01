@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.me
 
+import androidx.compose.ui.semantics.Role
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -125,6 +127,7 @@ import com.jinhuan.forhappy.core.update.AppUpdateController
 import com.jinhuan.forhappy.core.update.AppUpdateManager
 import com.jinhuan.forhappy.core.update.UpdateStatus
 import com.jinhuan.forhappy.ui.components.BadgePill
+import com.jinhuan.forhappy.ui.components.ForHappyIconAction
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
 import com.jinhuan.forhappy.ui.disguise.applyLauncherIconAlias
 import com.jinhuan.forhappy.ui.disguise.previewDrawableRes
@@ -554,7 +557,7 @@ private fun StealthAndPracticeSubpage(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { practiceBossCover = false }
+                                .clickable(role = Role.Button) { practiceBossCover = false }
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
@@ -577,7 +580,7 @@ private fun StealthAndPracticeSubpage(
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(palette.primary.copy(alpha = 0.25f))
                                     .then(if (practiceBlur) Modifier.blur(12.dp) else Modifier)
-                                    .clickable { practiceBlur = !practiceBlur },
+                                    .clickable(role = Role.Button) { practiceBlur = !practiceBlur },
                             ) {
                                 Text("🖼️", fontSize = 26.sp)
                             }
@@ -976,7 +979,7 @@ private fun AppearanceSubpage(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         onChangeAccentConfig(
                                             AccentColorConfig(
                                                 mode = AccentColorMode.PRESET,
@@ -1230,7 +1233,7 @@ private fun AppearanceSubpage(
                                         shape = cardShape,
                                     )
                                     .clip(cardShape)
-                                    .clickable {
+                                    .clickable(role = Role.Button) {
                                         applyLauncherIconAlias(context, alias)
                                         onChangeIconAlias(alias)
                                     },
@@ -1314,7 +1317,7 @@ private fun AppearanceSubpage(
                             },
                         )
                         .clip(optionShape)
-                        .clickable { onChangeUiStyle(style) },
+                        .clickable(role = Role.Button) { onChangeUiStyle(style) },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
@@ -1565,13 +1568,14 @@ private fun AiPrefsSubpage(
                     singleLine = true,
                     visualTransformation = if (showApiKey) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
-                        Icon(
+                        ForHappyIconAction(
                             imageVector = if (showApiKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                             contentDescription = if (showApiKey) "隐藏 Key" else "显示 Key",
                             tint = palette.muted,
-                            modifier = Modifier
-                                .size(18.dp)
-                                .clickable { showApiKey = !showApiKey },
+                            iconSize = 18.dp,
+                            compact = true,
+                            minTargetSize = 28.dp,
+                            onClick = { showApiKey = !showApiKey },
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -1978,7 +1982,7 @@ private fun SettingsNavRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick, role = Role.Button)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

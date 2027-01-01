@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.compose
 
+import androidx.compose.ui.semantics.Role
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -320,7 +322,7 @@ fun ImageMaskEditorScreen(
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
-                            .clickable(enabled = imageItems.size > 1 && !saving) {
+                            .clickable(enabled = imageItems.size > 1 && !saving, role = Role.Button) {
                                 scope.launch {
                                     saving = true
                                     val updated = exportAndPersistCurrent()
@@ -336,7 +338,7 @@ fun ImageMaskEditorScreen(
                 Surface(
                     color = palette.primary,
                     shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier.clickable(enabled = !saving) {
+                    modifier = Modifier.clickable(enabled = !saving, role = Role.Button) {
                         scope.launch {
                             saving = true
                             val updated = exportAndPersistCurrent()
@@ -724,7 +726,7 @@ fun ImageMaskEditorScreen(
                                         y = (topCenter.y - with(density) { 40.dp.toPx() }).roundToInt().coerceAtLeast(8),
                                     )
                                 }
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     commitOps(ops.filterNot { it.id == selBox.id })
                                     selectedBoxId = null
                                 },
@@ -842,7 +844,7 @@ fun ImageMaskEditorScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { keepOriginal = !keepOriginal }
+                            .clickable(role = Role.Button) { keepOriginal = !keepOriginal }
                             .padding(vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -953,7 +955,7 @@ private fun MaskPill(
     Surface(
         color = if (selected) palette.primary else Color.White.copy(alpha = 0.12f),
         shape = RoundedCornerShape(999.dp),
-        modifier = Modifier.clickable { onClick() },
+        modifier = Modifier.clickable(role = Role.Button) { onClick() },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -992,7 +994,7 @@ private fun MaskStylePill(
                 color = if (selected) palette.primary else Color.White.copy(alpha = 0.18f),
                 shape = RoundedCornerShape(999.dp),
             )
-            .clickable { onClick() },
+            .clickable(role = Role.Button) { onClick() },
     ) {
         Text(
             text = label,

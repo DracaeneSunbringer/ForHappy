@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.wall
 
+import androidx.compose.ui.semantics.Role
+
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -139,6 +141,7 @@ import com.jinhuan.forhappy.core.seen.LocalSeenTracker
 import com.jinhuan.forhappy.ui.components.BadgePill
 import com.jinhuan.forhappy.ui.components.BoostPillText
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
+import com.jinhuan.forhappy.ui.components.ForHappyIconAction
 import com.jinhuan.forhappy.ui.components.ForHappyTextField
 import com.jinhuan.forhappy.ui.components.ReactionChip
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
@@ -471,7 +474,7 @@ fun MemeDetailModal(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clip(RoundedCornerShape(10.dp))
-                                                .clickable {
+                                                .clickable(role = Role.Button) {
                                                     val uname = m.authorUsername?.takeIf { it.isNotBlank() }
                                                     if (uname != null) {
                                                         onAuthorClick(uname)
@@ -514,7 +517,7 @@ fun MemeDetailModal(
                                                         text = "#$tag",
                                                         containerColor = palette.surface2,
                                                         contentColor = palette.primary,
-                                                        modifier = Modifier.clickable {
+                                                        modifier = Modifier.clickable(role = Role.Button) {
                                                             onTagClick(tag)
                                                             onDismiss()
                                                         },
@@ -578,7 +581,7 @@ fun MemeDetailModal(
                                                         text = "查看全部 ›",
                                                         color = palette.primary,
                                                         fontSize = 12.sp,
-                                                        modifier = Modifier.clickable {
+                                                        modifier = Modifier.clickable(role = Role.Button) {
                                                             scope.launch {
                                                                 whoReactedData = api.fetchMemeWhoReacted(m.id)
                                                             }
@@ -630,6 +633,7 @@ fun MemeDetailModal(
                                                                         }
                                                                     }
                                                                 },
+                                                                role = Role.Button,
                                                             ),
                                                     ) {
                                                         Row(
@@ -649,7 +653,7 @@ fun MemeDetailModal(
                                                                     style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
                                                                     modifier = Modifier
                                                                         .padding(start = 2.dp)
-                                                                        .clickable {
+                                                                        .clickable(role = Role.Button) {
                                                                             scope.launch {
                                                                                 whoReactedData = api.fetchMemeWhoReacted(m.id)
                                                                             }
@@ -675,7 +679,7 @@ fun MemeDetailModal(
                                                                 )
                                                             },
                                                         )
-                                                        .clickable {
+                                                        .clickable(role = Role.Button) {
                                                             if (me == null) onRequireLogin() else showBoostSheet = true
                                                         },
                                                 ) {
@@ -734,7 +738,7 @@ fun MemeDetailModal(
                                                                 )
                                                             },
                                                         )
-                                                        .clickable {
+                                                        .clickable(role = Role.Button) {
                                                             if (me == null) onRequireLogin() else showStickerSheet = true
                                                         },
                                                 ) {
@@ -879,7 +883,7 @@ fun MemeDetailModal(
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .height(38.dp)
-                                                    .clickable {
+                                                    .clickable(role = Role.Button) {
                                                         if (me == null) {
                                                             onRequireLogin()
                                                         } else {
@@ -907,6 +911,7 @@ fun MemeDetailModal(
                                                         val localLikes = if (m.likeCount > 0) m.likeCount else maxOf(0, m.likes - m.ldLikes)
                                                         statusBanner = "赞组成：站内 $localLikes · L 站 ${m.ldLikes}"
                                                     },
+                                                    role = Role.Button,
                                                 ),
                                             ) {
                                                 Row(
@@ -941,7 +946,7 @@ fun MemeDetailModal(
                                                 shape = RoundedCornerShape(999.dp),
                                                 modifier = Modifier
                                                     .height(34.dp)
-                                                    .clickable { if (me == null) onRequireLogin() else showBoostSheet = true },
+                                                    .clickable(role = Role.Button) { if (me == null) onRequireLogin() else showBoostSheet = true },
                                             ) {
                                                 Box(
                                                     modifier = Modifier.padding(horizontal = 9.dp),
@@ -984,13 +989,14 @@ fun MemeDetailModal(
                                                         overflow = TextOverflow.Ellipsis,
                                                         modifier = Modifier.weight(1f),
                                                     )
-                                                    Icon(
+                                                    ForHappyIconAction(
                                                         imageVector = Icons.Rounded.Close,
                                                         contentDescription = "取消回复",
                                                         tint = palette.muted,
-                                                        modifier = Modifier
-                                                            .size(16.dp)
-                                                            .clickable { commentReplyTarget = null },
+                                                        iconSize = 16.dp,
+                                                        compact = true,
+                                                        minTargetSize = 28.dp,
+                                                        onClick = { commentReplyTarget = null },
                                                     )
                                                 }
                                             }
@@ -1118,7 +1124,7 @@ fun MemeDetailModal(
                                                     color = palette.muted,
                                                     fontSize = 11.sp,
                                                     modifier = Modifier
-                                                        .clickable {
+                                                        .clickable(role = Role.Button) {
                                                             commentEditing = false
                                                             showCommentStickers = false
                                                             showMentionSuggestions = false
@@ -1459,7 +1465,7 @@ private fun DetailMediaStage(
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(6.dp))
                             .let { if (isBlurred) it.blur(26.dp) else it }
-                            .clickable { onOpenImmersive(idx) },
+                            .clickable(role = Role.Button) { onOpenImmersive(idx) },
                     )
                 }
             }
@@ -1525,7 +1531,7 @@ private fun DetailMediaStage(
                                         }
                                     }
                                     .let { if (isBlurred) it.blur(28.dp) else it }
-                                    .clickable { onOpenImmersive(page) },
+                                    .clickable(role = Role.Button) { onOpenImmersive(page) },
                             )
                             if (isLong && !isBlurred) {
                                 Box(
@@ -1539,7 +1545,7 @@ private fun DetailMediaStage(
                                     Surface(
                                         color = Color.Black.copy(alpha = 0.68f),
                                         shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.clickable { onOpenImmersive(page) },
+                                        modifier = Modifier.clickable(role = Role.Button) { onOpenImmersive(page) },
                                     ) {
                                         Text(
                                             text = "展开长图 ▤",
@@ -1562,7 +1568,7 @@ private fun DetailMediaStage(
                 modifier = Modifier
                     .matchParentSize()
                     .background(palette.blurOverlay)
-                    .clickable { onRevealBlur() },
+                    .clickable(role = Role.Button) { onRevealBlur() },
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(
@@ -1608,7 +1614,7 @@ private fun DetailMediaStage(
                         color = if (showOriginal) palette.danger else Color.White.copy(alpha = 0.35f),
                         shape = RoundedCornerShape(999.dp),
                     )
-                    .clickable { onToggleOriginal() },
+                    .clickable(role = Role.Button) { onToggleOriginal() },
             ) {
                 Text(
                     text = if (showOriginal) "原图 ⇄ 打码版" else "打码版 ⇄ 原图",
@@ -1685,7 +1691,7 @@ private fun EmbeddedPuzzleCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onToggleExpand() },
+                .clickable(role = Role.Button) { onToggleExpand() },
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1767,7 +1773,7 @@ private fun EmbeddedPuzzleCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable { onOpenImage(imgUrl) },
+                            .clickable(role = Role.Button) { onOpenImage(imgUrl) },
                     )
                 }
                 if (layer.kind == "quiz" && ld?.options?.isNotEmpty() == true && puzzle.status == "open" && !puzzle.solved) {
@@ -1807,7 +1813,7 @@ private fun EmbeddedPuzzleCard(
                     text = if (showHint) "💡 提示：$h" else "💡 点按揭开提示",
                     color = palette.gold,
                     fontSize = 12.sp,
-                    modifier = Modifier.clickable { showHint = true },
+                    modifier = Modifier.clickable(role = Role.Button) { showHint = true },
                 )
             }
 
@@ -1990,7 +1996,7 @@ private fun QuickBoostComposerSheet(
                         shape = RoundedCornerShape(999.dp),
                         modifier = Modifier
                             .border(1.dp, palette.line, RoundedCornerShape(999.dp))
-                            .clickable(enabled = !busy) {
+                            .clickable(enabled = !busy, role = Role.Button) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 if (draftFocused || draft.isNotBlank()) {
                                     draft += preset
@@ -2065,7 +2071,7 @@ private fun StickerGridPicker(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable { onSelectSticker(fullCode, selPack.key, stk) }
+                                .clickable(role = Role.Button) { onSelectSticker(fullCode, selPack.key, stk) }
                                 .padding(2.dp),
                         )
                     }
@@ -2181,7 +2187,7 @@ private fun DetailCommentThreadBlock(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier
-                            .clickable { onExpand() }
+                            .clickable(role = Role.Button) { onExpand() }
                             .padding(top = 2.dp),
                     )
                 }
@@ -2210,6 +2216,7 @@ private fun DetailSingleCommentRow(
             .combinedClickable(
                 onClick = { onReply(cm) },
                 onLongClick = { onLongPress(cm) },
+                role = Role.Button,
             )
             .padding(vertical = 2.dp),
         verticalAlignment = Alignment.Top,

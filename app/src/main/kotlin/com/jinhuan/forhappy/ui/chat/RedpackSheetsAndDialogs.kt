@@ -1,5 +1,7 @@
 package com.jinhuan.forhappy.ui.chat
 
+import androidx.compose.ui.semantics.Role
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -311,7 +313,7 @@ fun CreateRedpackDialog(
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     assetTab = key
                                     errText = null
                                 },
@@ -417,7 +419,7 @@ fun CreateRedpackDialog(
                                         Surface(
                                             color = if (sel) palette.primary else palette.surface2,
                                             shape = RoundedCornerShape(999.dp),
-                                            modifier = Modifier.weight(1f).clickable { ldcFundingChannel = ch },
+                                            modifier = Modifier.weight(1f).clickable(role = Role.Button) { ldcFundingChannel = ch },
                                         ) {
                                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 6.dp)) {
                                                 Text(lbl, color = if (sel) palette.onPrimary else palette.text, fontSize = 11.sp, fontWeight = FontWeight.Medium)
@@ -516,7 +518,7 @@ fun CreateRedpackDialog(
                                     Surface(
                                         color = if (sel) palette.primaryContainer else palette.surface2,
                                         shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.weight(1f).clickable { ldcMode = m },
+                                        modifier = Modifier.weight(1f).clickable(role = Role.Button) { ldcMode = m },
                                     ) {
                                         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 6.dp)) {
                                             Text(lbl, color = if (sel) palette.primary else palette.text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
@@ -541,7 +543,7 @@ fun CreateRedpackDialog(
                                         Surface(
                                             color = if (sel) palette.primary else palette.surface2,
                                             shape = RoundedCornerShape(999.dp),
-                                            modifier = Modifier.clickable { exclusiveMember = m },
+                                            modifier = Modifier.clickable(role = Role.Button) { exclusiveMember = m },
                                         ) {
                                             Text(m.displayName, color = if (sel) palette.onPrimary else palette.text, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp))
                                         }
@@ -606,7 +608,7 @@ fun CreateRedpackDialog(
                                     Surface(
                                         color = if (sel) palette.primary else palette.surface2,
                                         shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.weight(1f).clickable { gateMode = g },
+                                        modifier = Modifier.weight(1f).clickable(role = Role.Button) { gateMode = g },
                                     ) {
                                         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 6.dp)) {
                                             Text(lbl, color = if (sel) palette.onPrimary else palette.text, fontSize = 11.sp, fontWeight = FontWeight.Medium)
@@ -645,7 +647,7 @@ fun CreateRedpackDialog(
                                                 shape = RoundedCornerShape(10.dp),
                                                 modifier = Modifier
                                                     .border(1.dp, if (sel) palette.primary else palette.line, RoundedCornerShape(10.dp))
-                                                    .clickable { cipherGame = spec.key },
+                                                    .clickable(role = Role.Button) { cipherGame = spec.key },
                                             ) {
                                                 Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
                                                     Text(spec.label, color = if (sel) palette.primary else palette.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -715,7 +717,7 @@ fun CreateRedpackDialog(
                                                                     .fillMaxHeight()
                                                                     .border(1.dp, Color.White.copy(alpha = 0.7f))
                                                                     .background(if (isClear) Color.Transparent else Color.Black.copy(alpha = 0.25f))
-                                                                    .clickable {
+                                                                    .clickable(role = Role.Button) {
                                                                         val next = maskBits xor (1 shl cellIdx)
                                                                         if ((next and RedpackMosaicEngine.ALL_NINE_BITS) != 0) {
                                                                             maskBits = next
@@ -1199,7 +1201,7 @@ fun OpenRedpackCenteredDialog(
                             Surface(
                                 color = Color.Black.copy(alpha = 0.22f),
                                 shape = CircleShape,
-                                modifier = Modifier.clip(CircleShape).clickable(enabled = !busy) { onSwitchPacket(prevQueuePacket) },
+                                modifier = Modifier.clip(CircleShape).clickable(enabled = !busy, role = Role.Button) { onSwitchPacket(prevQueuePacket) },
                             ) {
                                 Text("‹", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
                             }
@@ -1212,7 +1214,7 @@ fun OpenRedpackCenteredDialog(
                             Surface(
                                 color = Color.Black.copy(alpha = 0.22f),
                                 shape = CircleShape,
-                                modifier = Modifier.clip(CircleShape).clickable(enabled = !busy) { onSwitchPacket(nextQueuePacket) },
+                                modifier = Modifier.clip(CircleShape).clickable(enabled = !busy, role = Role.Button) { onSwitchPacket(nextQueuePacket) },
                             ) {
                                 Text("›", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
                             }
@@ -1364,7 +1366,7 @@ fun OpenRedpackCenteredDialog(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(12.dp))
-                                            .clickable { onOpenFullscreenImage(fullImgUrl) },
+                                            .clickable(role = Role.Button) { onOpenFullscreenImage(fullImgUrl) },
                                     )
                                 }
                                 if (!clueText.isNullOrBlank()) {
@@ -1393,7 +1395,7 @@ fun OpenRedpackCenteredDialog(
                                                 shape = RoundedCornerShape(8.dp),
                                                 modifier = Modifier
                                                     .border(1.dp, palette.line, RoundedCornerShape(8.dp))
-                                                    .clickable { answerInput += tile },
+                                                    .clickable(role = Role.Button) { answerInput += tile },
                                             ) {
                                                 Text(tile, color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
                                             }
@@ -1551,7 +1553,7 @@ fun OpenRedpackCenteredDialog(
                                                             rotationY = coinRotation
                                                             cameraDistance = 12f * density
                                                         }
-                                                        .clickable(enabled = !busy) { executeClaim() },
+                                                        .clickable(enabled = !busy, role = Role.Button) { executeClaim() },
                                                 ) {
                                                     Box(contentAlignment = Alignment.Center) {
                                                         Text(
@@ -1763,7 +1765,7 @@ fun GroupRedpackArchiveSheet(
                     Surface(
                         color = if (sel) REDPACK_CRIMSON else palette.surface2,
                         shape = RoundedCornerShape(999.dp),
-                        modifier = Modifier.weight(1f).clickable { tab = k },
+                        modifier = Modifier.weight(1f).clickable(role = Role.Button) { tab = k },
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 7.dp)) {
                             Text(lbl, color = if (sel) Color.White else palette.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -1785,7 +1787,7 @@ fun GroupRedpackArchiveSheet(
                         Surface(
                             color = if (sel) palette.primary else palette.surface2,
                             shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier.clickable { archiveView = viewKey },
+                            modifier = Modifier.clickable(role = Role.Button) { archiveView = viewKey },
                         ) {
                             Text(
                                 text = viewLabel,
@@ -1811,7 +1813,7 @@ fun GroupRedpackArchiveSheet(
                         Surface(
                             color = if (sel) palette.primary else palette.surface2,
                             shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier.clickable { statsPeriod = pk },
+                            modifier = Modifier.clickable(role = Role.Button) { statsPeriod = pk },
                         ) {
                             Text(pl, color = if (sel) palette.onPrimary else palette.text, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                         }
@@ -1824,7 +1826,7 @@ fun GroupRedpackArchiveSheet(
                             shape = RoundedCornerShape(999.dp),
                             modifier = Modifier
                                 .border(1.dp, if (sel) REDPACK_CRIMSON else Color.Transparent, RoundedCornerShape(999.dp))
-                                .clickable { statsMetric = mk },
+                                .clickable(role = Role.Button) { statsMetric = mk },
                         ) {
                             Text(ml, color = if (sel) REDPACK_CRIMSON else palette.text, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                         }
@@ -1872,7 +1874,7 @@ fun GroupRedpackArchiveSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .border(1.dp, palette.line.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-                                    .clickable(enabled = clickableItem) {
+                                    .clickable(enabled = clickableItem, role = Role.Button) {
                                         if (item.isGuessGame && onSelectGuessMsgId != null) {
                                             onSelectGuessMsgId(item.messageId)
                                         } else {
