@@ -72,7 +72,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -107,7 +109,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil3.compose.AsyncImage
 import com.jinhuan.forhappy.core.model.AnchorTag
-import com.jinhuan.forhappy.core.model.AuthorOption
 import com.jinhuan.forhappy.core.model.BOOST_MAX_LEN
 import com.jinhuan.forhappy.core.model.ChatGroup
 import com.jinhuan.forhappy.core.model.DayEntry
@@ -820,7 +821,9 @@ fun WallSearchScreen(
     val scope = rememberCoroutineScope()
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
-    val listState = rememberLazyListState()
+    val postsListState = rememberLazyListState()
+    val tagsListState = rememberLazyListState()
+    val authorsListState = rememberLazyListState()
 
     var activeSegment by remember(initialTab) { mutableStateOf(initialTab) }
     var query by remember { mutableStateOf(currentFilter.searchQuery) }
@@ -835,11 +838,19 @@ fun WallSearchScreen(
         )
     }
 
-    var postResults by remember { mutableStateOf<List<MemeItem>>(emptyList()) }
-    var loadingPosts by remember { mutableStateOf(false) }
-    var authorResults by remember { mutableStateOf<List<AuthorOption>>(emptyList()) }
-    var loadingAuthors by remember { mutableStateOf(false) }
+    val searchStore =
+        remember(api) {
+            WallSearchStore(
+                scope = scope,
+                dataSource = ApiWallSearchDataSource(api),
+            )
+        }
+    val searchState by searchStore.state.collectAsState()
     var showSeriesDialog by remember { mutableStateOf(false) }
+
+    DisposableEffect(searchStore) {
+        onDispose { searchStore.cancelAll() }
+    }
 
     LaunchedEffect(Unit) {
         val rawRecent = api.getPref("ui.wall_recent_searches")
@@ -853,7 +864,13 @@ fun WallSearchScreen(
         runCatching { focusRequester.requestFocus() }
     }
 
-    val isScrolling by remember { derivedStateOf { listState.isScrollInProgress } }
+    val activeListState =
+        when (activeSegment) {
+            "posts" -> postsListState
+            "tags" -> tagsListState
+            else -> authorsListState
+        }
+    val isScrolling by remember(activeListState) { derivedStateOf { activeListState.isScrollInProgress } }
     LaunchedEffect(isScrolling) {
         if (isScrolling) keyboardController?.hide()
     }
@@ -868,35 +885,12 @@ fun WallSearchScreen(
         }
     }
 
-    LaunchedEffect(query, activeSegment) {
-        val clean = query.trim()
-        when (activeSegment) {
-            "posts" -> {
-                if (clean.isBlank()) {
-                    postResults = emptyList()
-                } else {
-                    delay(260L)
-                    loadingPosts = true
-                    postResults =
-                        api.fetchMemes(
-                            limit = 30,
-                            query = clean,
-                            nsfwModeParam = currentFilter.nsfwQueryValue(),
-                        )
-                    loadingPosts = false
-                }
-            }
-            "authors" -> {
-                delay(200L)
-                loadingAuthors = true
-                authorResults =
-                    api.fetchAuthors(
-                        query = clean,
-                        nsfwModeParam = currentFilter.nsfwQueryValue(),
-                    )
-                loadingAuthors = false
-            }
-        }
+    LaunchedEffect(query, activeSegment, currentFilter.nsfwMode) {
+        searchStore.onQueryOrSegmentChanged(
+            segment = activeSegment,
+            query = query,
+            nsfwModeParam = currentFilter.nsfwQueryValue(),
+        )
     }
 
     Dialog(
@@ -1029,7 +1023,7 @@ fun WallSearchScreen(
                     when (activeSegment) {
                         "posts" -> {
                             LazyColumn(
-                                state = listState,
+                                state = postsListState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1080,7 +1074,7 @@ fun WallSearchScreen(
                                             }
                                         }
                                     }
-                                } else if (loadingPosts) {
+                                } else if (searchState.loadingPosts) {
                                     item(key = "search_posts_loading", contentType = "loading") {
                                         ListRowsSkeleton(
                                             count = 5,
@@ -1090,9 +1084,22 @@ fun WallSearchScreen(
                                             modifier = Modifier.fillMaxWidth(),
                                         )
                                     }
-                                } else if (postResults.isEmpty()) {
+                                } else if (searchState.postsError != null) {
                                     item {
-                                        Text("没有找到与“$query”相关的帖子", color = palette.muted, fontSize = 13.sp)
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                                        ) {
+                                            Text(searchState.postsError ?: "搜索失败，请重试", color = palette.danger, fontSize = 13.sp)
+                                            OutlinedButton(onClick = { searchStore.retryPosts() }) {
+                                                Text("重试")
+                                            }
+                                        }
+                                    }
+                                } else if (searchState.posts.isEmpty()) {
+                                    item {
+                                        Text("没有找到与“${query.trim()}”相关的帖子", color = palette.muted, fontSize = 13.sp)
                                     }
                                 } else {
                                     item {
@@ -1107,7 +1114,7 @@ fun WallSearchScreen(
                                             Text("在图廊查看全部“${query.trim()}”结果")
                                         }
                                     }
-                                    items(postResults, key = { it.id }) { m ->
+                                    items(searchState.posts, key = { it.id }) { m ->
                                         val thumbUrl = remember(m.id) { MediaUrlRewriter.rewriteMediaUrl(m.primaryImageUrl) }
                                         val masked = currentFilter.shouldBlurMeme(m, blurAllEnabled)
                                         Surface(
@@ -1162,7 +1169,7 @@ fun WallSearchScreen(
                                     if (needle.isBlank()) base else base.filter { it.tag.lowercase().contains(needle) }
                                 }
                             LazyColumn(
-                                state = listState,
+                                state = tagsListState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1221,12 +1228,12 @@ fun WallSearchScreen(
 
                         "authors" -> {
                             LazyColumn(
-                                state = listState,
+                                state = authorsListState,
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                if (loadingAuthors) {
+                                if (searchState.loadingAuthors) {
                                     item(key = "search_authors_loading", contentType = "loading") {
                                         ListRowsSkeleton(
                                             count = 6,
@@ -1236,8 +1243,36 @@ fun WallSearchScreen(
                                             modifier = Modifier.fillMaxWidth(),
                                         )
                                     }
+                                } else if (searchState.authorsError != null) {
+                                    item {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                                        ) {
+                                            Text(searchState.authorsError ?: "加载发图人失败，请重试", color = palette.danger, fontSize = 13.sp)
+                                            OutlinedButton(onClick = { searchStore.retryAuthors() }) {
+                                                Text("重试")
+                                            }
+                                        }
+                                    }
+                                } else if (searchState.authors.isEmpty()) {
+                                    item {
+                                        Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text =
+                                                    if (query.isBlank()) {
+                                                        "暂无可筛选的发图人"
+                                                    } else {
+                                                        "没有找到与“${query.trim()}”相关的发图人"
+                                                    },
+                                                color = palette.muted,
+                                                fontSize = 13.sp,
+                                            )
+                                        }
+                                    }
                                 } else {
-                                    items(authorResults, key = { it.username }) { author ->
+                                    items(searchState.authors, key = { it.username }) { author ->
                                         val checked = selectedAuthors.any { it.equals(author.username, ignoreCase = true) }
                                         Row(
                                             modifier =
@@ -1528,6 +1563,8 @@ fun MemeQuickActionsSheet(
     var editTagsRaw by remember(meme.id) { mutableStateOf(meme.tags.joinToString(" ")) }
     var editSpoiler by remember(meme.id) { mutableStateOf(meme.isRisky) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var submittingAction by remember(meme.id) { mutableStateOf<String?>(null) }
+    val isSubmitting = submittingAction != null
 
     val canManage = meme.canManage || me?.isAdmin == true || (me != null && meme.authorId == me.id)
 
@@ -1579,22 +1616,41 @@ fun MemeQuickActionsSheet(
                             modifier = Modifier.weight(1f),
                         )
                         Button(
-                            enabled = newFolderName.isNotBlank(),
+                            enabled = newFolderName.isNotBlank() && !isSubmitting,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.heightIn(min = 40.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             onClick = {
+                                if (isSubmitting) return@Button
+                                val targetName = newFolderName.trim()
+                                if (targetName.isBlank()) return@Button
+                                submittingAction = "create_folder"
                                 scope.launch {
-                                    val (createdId, updatedFolders) = api.createFolder(newFolderName)
-                                    if (updatedFolders.isNotEmpty()) folders = updatedFolders
-                                    if (createdId != null) {
-                                        api.toggleMemeFolderFav(meme.id, createdId)?.let(onMemeUpdated)
-                                        newFolderName = ""
+                                    try {
+                                        api.createFolderResult(targetName).fold(
+                                            onSuccess = { (createdId, updatedFolders) ->
+                                                if (updatedFolders.isNotEmpty()) folders = updatedFolders
+                                                newFolderName = ""
+                                                if (createdId != null) {
+                                                    api.toggleMemeFolderFavResult(meme.id, createdId).fold(
+                                                        onSuccess = { updated -> onMemeUpdated(updated) },
+                                                        onFailure = { err ->
+                                                            onStatusToast(err.message?.takeIf { it.isNotBlank() } ?: "自动收藏到新收藏夹失败")
+                                                        },
+                                                    )
+                                                }
+                                            },
+                                            onFailure = { err ->
+                                                onStatusToast(err.message?.takeIf { it.isNotBlank() } ?: "创建收藏夹失败")
+                                            },
+                                        )
+                                    } finally {
+                                        submittingAction = null
                                     }
                                 }
                             },
                         ) {
-                            Text("新建")
+                            Text(if (submittingAction == "create_folder") "创建中…" else "新建")
                         }
                     }
                     LazyColumn(modifier = Modifier.height(220.dp)) {
@@ -1604,9 +1660,20 @@ fun MemeQuickActionsSheet(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .clickable(role = Role.Button) {
+                                        .clickable(enabled = !isSubmitting, role = Role.Button) {
+                                            if (isSubmitting) return@clickable
+                                            submittingAction = "toggle_fav_${folder.id}"
                                             scope.launch {
-                                                api.toggleMemeFolderFav(meme.id, folder.id)?.let(onMemeUpdated)
+                                                try {
+                                                    api.toggleMemeFolderFavResult(meme.id, folder.id).fold(
+                                                        onSuccess = { updated -> onMemeUpdated(updated) },
+                                                        onFailure = { err ->
+                                                            onStatusToast(err.message?.takeIf { it.isNotBlank() } ?: "收藏操作失败")
+                                                        },
+                                                    )
+                                                } finally {
+                                                    submittingAction = null
+                                                }
                                             }
                                         }.padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1623,15 +1690,32 @@ fun MemeQuickActionsSheet(
                     }
                     if (meme.favFolders.isNotEmpty()) {
                         TextButton(
+                            enabled = !isSubmitting,
                             onClick = {
+                                if (isSubmitting) return@TextButton
+                                submittingAction = "clear_fav"
                                 scope.launch {
-                                    api.clearMemeFav(meme.id)?.let(onMemeUpdated)
-                                    onStatusToast("已取消收藏")
-                                    onDismiss()
+                                    try {
+                                        api.clearMemeFavResult(meme.id).fold(
+                                            onSuccess = { updated ->
+                                                onMemeUpdated(updated)
+                                                onStatusToast("已取消收藏")
+                                                onDismiss()
+                                            },
+                                            onFailure = { err ->
+                                                onStatusToast(err.message?.takeIf { it.isNotBlank() } ?: "取消收藏失败")
+                                            },
+                                        )
+                                    } finally {
+                                        submittingAction = null
+                                    }
                                 }
                             },
                         ) {
-                            Text("取消所有收藏", color = palette.danger)
+                            Text(
+                                text = if (submittingAction == "clear_fav") "取消中…" else "取消所有收藏",
+                                color = palette.danger,
+                            )
                         }
                     }
                 }
@@ -1664,20 +1748,26 @@ fun MemeQuickActionsSheet(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .clickable(role = Role.Button) {
+                                        .clickable(enabled = !isSubmitting, role = Role.Button) {
+                                            if (isSubmitting) return@clickable
+                                            submittingAction = "forward_${grp.id}"
                                             scope.launch {
-                                                val body =
-                                                    buildString {
-                                                        if (forwardNote.isNotBlank()) append(forwardNote.trim()).append('\n')
-                                                        append("No.${meme.id}")
-                                                    }
-                                                api.sendChatMessage(grp.id, body, replyToId = null, retry = false).fold(
-                                                    onSuccess = {
-                                                        onStatusToast("已转发到「${grp.name}」")
-                                                        onDismiss()
-                                                    },
-                                                    onFailure = { onStatusToast(it.message ?: "转发失败") },
-                                                )
+                                                try {
+                                                    val body =
+                                                        buildString {
+                                                            if (forwardNote.isNotBlank()) append(forwardNote.trim()).append('\n')
+                                                            append("No.${meme.id}")
+                                                        }
+                                                    api.sendChatMessage(grp.id, body, replyToId = null, retry = false).fold(
+                                                        onSuccess = {
+                                                            onStatusToast("已转发到「${grp.name}」")
+                                                            onDismiss()
+                                                        },
+                                                        onFailure = { onStatusToast(it.message ?: "转发失败") },
+                                                    )
+                                                } finally {
+                                                    submittingAction = null
+                                                }
                                             }
                                         },
                             ) {
@@ -1744,22 +1834,29 @@ fun MemeQuickActionsSheet(
                         Checkbox(checked = editSpoiler, onCheckedChange = null)
                     }
                     Button(
+                        enabled = !isSubmitting,
                         onClick = {
+                            if (isSubmitting) return@Button
+                            submittingAction = "edit"
                             scope.launch {
-                                val tags = editTagsRaw.split(',', ' ', '，', '#').map { it.trim() }.filter { it.isNotEmpty() }
-                                api.patchMemeBasic(meme.id, editTitle.trim(), editContent.trim(), tags, editSpoiler).fold(
-                                    onSuccess = { updated ->
-                                        if (updated != null) onMemeUpdated(updated)
-                                        onStatusToast("已保存修改")
-                                        onDismiss()
-                                    },
-                                    onFailure = { onStatusToast(it.message ?: "保存失败") },
-                                )
+                                try {
+                                    val tags = editTagsRaw.split(',', ' ', '，', '#').map { it.trim() }.filter { it.isNotEmpty() }
+                                    api.patchMemeBasic(meme.id, editTitle.trim(), editContent.trim(), tags, editSpoiler).fold(
+                                        onSuccess = { updated ->
+                                            if (updated != null) onMemeUpdated(updated)
+                                            onStatusToast("已保存修改")
+                                            onDismiss()
+                                        },
+                                        onFailure = { onStatusToast(it.message ?: "保存失败") },
+                                    )
+                                } finally {
+                                    submittingAction = null
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("保存修改")
+                        Text(if (submittingAction == "edit") "保存中…" else "保存修改")
                     }
                 }
 

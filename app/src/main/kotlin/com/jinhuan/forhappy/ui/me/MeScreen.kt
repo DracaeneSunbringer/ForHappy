@@ -57,10 +57,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -183,7 +183,6 @@ fun MeScreen(
     var wallet by remember { mutableStateOf<WalletSummary?>(null) }
     var cardPacks52b by remember { mutableStateOf<List<Owner52bPack>>(emptyList()) }
     var cards52bLoaded by remember { mutableStateOf(false) }
-    var folders by remember { mutableStateOf<List<FolderItem>>(emptyList()) }
     val sharedCleanRaw by BadgeAndCosmeticRegistry.localCleanRawFlow.collectAsState()
 
     var activeStreamTab by remember { mutableStateOf("fav") }
@@ -191,11 +190,27 @@ fun MeScreen(
     var sortMode by remember { mutableStateOf("new") }
     var searchExpanded by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
-    var streamPage by remember { mutableIntStateOf(1) }
-    var streamItems by remember { mutableStateOf<List<MemeItem>>(emptyList()) }
-    var streamMore by remember { mutableStateOf(false) }
-    var streamLoading by remember { mutableStateOf(false) }
-    var streamLoadingMore by remember { mutableStateOf(false) }
+    var lastSearchQuery by remember { mutableStateOf("") }
+
+    val streamStore =
+        remember(api) {
+            MeStreamStore(
+                scope = scope,
+                dataSource = ApiMeStreamDataSource(api),
+            )
+        }
+    val streamState by streamStore.state.collectAsState()
+    val streamItems = streamState.items
+    val streamMore = streamState.hasMore
+    val streamLoading = streamState.loading
+    val streamLoadingMore = streamState.loadingMore
+    val streamError = streamState.error
+    val streamLoadMoreError = streamState.loadMoreError
+    val folders = streamState.folders
+
+    DisposableEffect(streamStore) {
+        onDispose { streamStore.cancelAll() }
+    }
 
     var showAvatarFullscreen by remember { mutableStateOf(false) }
     var showProfileEdit by remember { mutableStateOf(false) }
@@ -228,14 +243,13 @@ fun MeScreen(
             wallet = api.fetchWallet()
             cardPacks52b = api.fetchOwner52bPacks()
             cards52bLoaded = true
-            folders = api.fetchFolders()
+            streamStore.setFolders(api.fetchFolders())
         } else {
             stats = null
             wallet = null
             cardPacks52b = emptyList()
             cards52bLoaded = false
-            folders = emptyList()
-            streamItems = emptyList()
+            streamStore.setFolders(emptyList())
         }
     }
 
@@ -245,20 +259,19 @@ fun MeScreen(
     }
 
     LaunchedEffect(me?.id, activeStreamTab, selectedFolderId, sortMode, searchQuery) {
-        if (me == null) return@LaunchedEffect
-        streamLoading = true
-        streamPage = 1
-        val resp =
-            api.fetchMeItems(
-                tab = activeStreamTab,
-                page = 1,
-                query = searchQuery,
-                sort = sortMode,
-                folderId = if (activeStreamTab == "fav") selectedFolderId else null,
-            )
-        streamItems = resp.items
-        streamMore = resp.more
-        streamLoading = false
+        val searchChanged = searchQuery != lastSearchQuery
+        lastSearchQuery = searchQuery
+        streamStore.updateQuery(
+            query =
+                MeStreamQuery(
+                    userId = me?.id,
+                    tab = activeStreamTab,
+                    folderId = if (activeStreamTab == "fav") selectedFolderId else null,
+                    sort = sortMode,
+                    searchQuery = searchQuery,
+                ),
+            debounceSearch = searchChanged && searchQuery.isNotBlank(),
+        )
     }
 
     val showUpdateDot =
@@ -888,6 +901,19 @@ fun MeScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+            } else if (streamError != null && streamItems.isEmpty()) {
+                item(key = "stream_error") {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(streamError, color = palette.danger, fontSize = 13.sp)
+                        OutlinedButton(onClick = { streamStore.retry() }) {
+                            Text("重试")
+                        }
+                    }
+                }
             } else if (streamItems.isEmpty()) {
                 item(key = "stream_empty", contentType = "stream_empty") {
                     Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
@@ -923,30 +949,26 @@ fun MeScreen(
 
                 if (streamMore) {
                     item(key = "stream_more") {
-                        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            streamLoadMoreError?.let { errMsg ->
+                                Text(errMsg, color = palette.danger, fontSize = 12.sp)
+                            }
                             OutlinedButton(
                                 enabled = !streamLoadingMore,
-                                onClick = {
-                                    streamLoadingMore = true
-                                    val nextPage = streamPage + 1
-                                    scope.launch {
-                                        val resp =
-                                            api.fetchMeItems(
-                                                tab = activeStreamTab,
-                                                page = nextPage,
-                                                query = searchQuery,
-                                                sort = sortMode,
-                                                folderId = if (activeStreamTab == "fav") selectedFolderId else null,
-                                            )
-                                        streamItems = (streamItems + resp.items).distinctBy { it.id }
-                                        streamMore = resp.more
-                                        streamPage = nextPage
-                                        streamLoadingMore = false
-                                    }
-                                },
+                                onClick = { streamStore.loadMore() },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text(if (streamLoadingMore) "加载中…" else "加载更多")
+                                Text(
+                                    when {
+                                        streamLoadingMore -> "加载中…"
+                                        streamLoadMoreError != null -> "重试加载更多"
+                                        else -> "加载更多"
+                                    },
+                                )
                             }
                         }
                     }
@@ -1050,82 +1072,126 @@ fun MeScreen(
 
     if (showNewFolderDialog) {
         var newName by remember { mutableStateOf("") }
+        val submitting = streamState.folderActionInProgress
+        val actionError = streamState.folderActionError
         AlertDialog(
-            onDismissRequest = { showNewFolderDialog = false },
+            onDismissRequest = {
+                if (!submitting) {
+                    streamStore.clearFolderActionError()
+                    showNewFolderDialog = false
+                }
+            },
             containerColor = palette.surface,
             titleContentColor = palette.text,
             textContentColor = palette.text,
             title = { Text("新建收藏夹") },
             text = {
-                ForHappyTextField(
-                    value = newName,
-                    onValueChange = { newName = it },
-                    label = "收藏夹名称",
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ForHappyTextField(
+                        value = newName,
+                        onValueChange = {
+                            newName = it
+                            if (actionError != null) streamStore.clearFolderActionError()
+                        },
+                        label = "收藏夹名称",
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    actionError?.let { errMsg ->
+                        Text(text = errMsg, color = palette.danger, fontSize = 12.sp)
+                    }
+                }
             },
             confirmButton = {
                 Button(
-                    enabled = newName.trim().isNotEmpty(),
+                    enabled = newName.trim().isNotEmpty() && !submitting,
                     onClick = {
                         val name = newName.trim()
-                        showNewFolderDialog = false
                         scope.launch {
-                            val (_, list) = api.createFolder(name)
-                            if (list.isNotEmpty()) folders = list else folders = api.fetchFolders()
+                            if (streamStore.createFolder(name).isSuccess) {
+                                showNewFolderDialog = false
+                            }
                         }
                     },
-                ) { Text("创建") }
+                ) { Text(if (submitting) "创建中…" else "创建") }
             },
-            dismissButton = { TextButton(onClick = { showNewFolderDialog = false }) { Text("取消") } },
+            dismissButton = {
+                TextButton(
+                    enabled = !submitting,
+                    onClick = {
+                        streamStore.clearFolderActionError()
+                        showNewFolderDialog = false
+                    },
+                ) { Text("取消") }
+            },
         )
     }
 
     managingFolder?.let { folder ->
         var editName by remember(folder.id) { mutableStateOf(folder.name) }
+        val submitting = streamState.folderActionInProgress
+        val actionError = streamState.folderActionError
         AlertDialog(
-            onDismissRequest = { managingFolder = null },
+            onDismissRequest = {
+                if (!submitting) {
+                    streamStore.clearFolderActionError()
+                    managingFolder = null
+                }
+            },
             containerColor = palette.surface,
             titleContentColor = palette.text,
             textContentColor = palette.text,
             title = { Text("管理收藏夹 · ${folder.name}") },
             text = {
-                ForHappyTextField(
-                    value = editName,
-                    onValueChange = { editName = it },
-                    label = "重命名",
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ForHappyTextField(
+                        value = editName,
+                        onValueChange = {
+                            editName = it
+                            if (actionError != null) streamStore.clearFolderActionError()
+                        },
+                        label = "重命名",
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    actionError?.let { errMsg ->
+                        Text(text = errMsg, color = palette.danger, fontSize = 12.sp)
+                    }
+                }
             },
             confirmButton = {
                 Button(
-                    enabled = editName.trim().isNotEmpty(),
+                    enabled = editName.trim().isNotEmpty() && !submitting,
                     onClick = {
                         val nextName = editName.trim()
-                        managingFolder = null
                         scope.launch {
-                            val updated = api.renameFolder(folder.id, nextName)
-                            if (updated != null) folders = updated else folders = api.fetchFolders()
+                            if (streamStore.renameFolder(folder.id, nextName).isSuccess) {
+                                managingFolder = null
+                            }
                         }
                     },
-                ) { Text("重命名") }
+                ) { Text(if (submitting) "处理中…" else "重命名") }
             },
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(
+                        enabled = !submitting,
                         onClick = {
-                            managingFolder = null
                             scope.launch {
-                                if (api.deleteFolder(folder.id)) {
+                                if (streamStore.deleteFolder(folder.id).isSuccess) {
                                     if (selectedFolderId == folder.id) selectedFolderId = null
-                                    folders = api.fetchFolders()
+                                    managingFolder = null
                                 }
                             }
                         },
                     ) { Text("删除", color = palette.danger) }
-                    TextButton(onClick = { managingFolder = null }) { Text("取消") }
+                    TextButton(
+                        enabled = !submitting,
+                        onClick = {
+                            streamStore.clearFolderActionError()
+                            managingFolder = null
+                        },
+                    ) { Text("取消") }
                 }
             },
         )
