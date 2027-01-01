@@ -24,11 +24,6 @@ object ServerClock {
         calibrated.set(true)
     }
 
-    fun calibrateFromServerSecLong(serverSec: Long?) {
-        if (serverSec == null || serverSec <= 1_500_000_000L) return
-        calibrateFromServerSec(serverSec.toDouble())
-    }
-
     fun calibrateFromHttpDate(dateHeader: String?) {
         if (dateHeader.isNullOrBlank()) return
         runCatching {
@@ -50,12 +45,7 @@ object ServerClock {
 
     fun serverNowSec(): Long = serverNowMs() / 1000L
 
-    fun isCalibrated(): Boolean = calibrated.get()
-
-    fun formatCountdown(
-        targetEpochSec: Long,
-        nowSec: Long = serverNowSec(),
-    ): String {
+    fun formatCountdown(targetEpochSec: Long, nowSec: Long = serverNowSec()): String {
         val left = max(0L, targetEpochSec - nowSec)
         if (left == 0L) return "已就绪"
         val days = left / 86400L

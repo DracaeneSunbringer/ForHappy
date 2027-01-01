@@ -139,8 +139,6 @@ object MediaUrlRewriter {
         return "$BASE_ORIGIN/img/d/avatar/${URLEncoder.encode(clean, Charsets.UTF_8.name())}.svg"
     }
 
-    fun isStaticCdnHost(host: String?): Boolean = host?.equals(IMG_HOST, ignoreCase = true) == true
-
     /**
      * Parses `52dmeme.com/avatar-view.js` `#av=width,height,rotation,zoom,x,y` fragments so cropped
      * or rotated avatars render identically to the web frontend without re-encoding animated images.

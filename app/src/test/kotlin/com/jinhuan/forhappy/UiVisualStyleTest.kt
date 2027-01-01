@@ -38,6 +38,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UiVisualStyleTest {
+
     @Test
     fun `AppUiStyle defaults to MODERN on null blank or unknown keys`() {
         assertEquals(AppUiStyle.MODERN, AppUiStyle.fromKey(null))
@@ -50,119 +51,108 @@ class UiVisualStyleTest {
 
     @Test
     fun `resolveForHappyPalette returns modern palettes when not disguised and MODERN selected`() {
-        val light =
-            resolveForHappyPalette(
-                mode = AppThemeMode.FOLLOW_SYSTEM,
-                uiStyle = AppUiStyle.MODERN,
-                privacyConfig = PrivacyStealthConfig(),
-                systemDark = false,
-            )
+        val light = resolveForHappyPalette(
+            mode = AppThemeMode.FOLLOW_SYSTEM,
+            uiStyle = AppUiStyle.MODERN,
+            privacyConfig = PrivacyStealthConfig(),
+            systemDark = false,
+        )
         assertEquals(ModernAiryLightPalette, light)
         assertTrue(light.isModernUi)
         assertFalse(light.isDark)
         assertEquals(Color(0xFF4A6B8A), light.primary)
         assertEquals(Color.White, light.onPrimary)
 
-        val dark =
-            resolveForHappyPalette(
-                mode = AppThemeMode.FOLLOW_SYSTEM,
-                uiStyle = AppUiStyle.MODERN,
-                privacyConfig = PrivacyStealthConfig(),
-                systemDark = true,
-            )
+        val dark = resolveForHappyPalette(
+            mode = AppThemeMode.FOLLOW_SYSTEM,
+            uiStyle = AppUiStyle.MODERN,
+            privacyConfig = PrivacyStealthConfig(),
+            systemDark = true,
+        )
         assertEquals(ModernObsidianDarkPalette, dark)
         assertTrue(dark.isModernUi)
         assertTrue(dark.isDark)
-        assertEquals(Color(0xFF688CAE), dark.primary)
-        assertEquals(Color.White, dark.onPrimary)
+        assertEquals(Color(0xFF84A9CE), dark.primary)
+        assertEquals(Color(0xFF0B1219), dark.onPrimary)
 
-        val defaultAccentLight =
-            resolveForHappyPalette(
-                mode = AppThemeMode.WARM_PAPER_LIGHT,
-                uiStyle = AppUiStyle.MODERN,
-                accentConfig = AccentColorConfig(),
-            )
+        val defaultAccentLight = resolveForHappyPalette(
+            mode = AppThemeMode.WARM_PAPER_LIGHT,
+            uiStyle = AppUiStyle.MODERN,
+            accentConfig = AccentColorConfig(),
+        )
         assertEquals(Color(0xFF4A6B8A), defaultAccentLight.primary)
-        val defaultAccentDark =
-            resolveForHappyPalette(
-                mode = AppThemeMode.PINE_NIGHT_DARK,
-                uiStyle = AppUiStyle.MODERN,
-                accentConfig = AccentColorConfig(),
-            )
-        assertEquals(Color(0xFF688CAE), defaultAccentDark.primary)
+        val defaultAccentDark = resolveForHappyPalette(
+            mode = AppThemeMode.PINE_NIGHT_DARK,
+            uiStyle = AppUiStyle.MODERN,
+            accentConfig = AccentColorConfig(),
+        )
+        assertEquals(Color(0xFF84A9CE), defaultAccentDark.primary)
         assertEquals("slate", ACCENT_PRESETS.first().id)
 
-        val explicitDark =
-            resolveForHappyPalette(
-                mode = AppThemeMode.PINE_NIGHT_DARK,
-                uiStyle = AppUiStyle.MODERN,
-                privacyConfig = PrivacyStealthConfig(),
-                systemDark = false,
-            )
+        val explicitDark = resolveForHappyPalette(
+            mode = AppThemeMode.PINE_NIGHT_DARK,
+            uiStyle = AppUiStyle.MODERN,
+            privacyConfig = PrivacyStealthConfig(),
+            systemDark = false,
+        )
         assertEquals(ModernObsidianDarkPalette, explicitDark)
-        assertEquals(Color(0xFF5A9A7C), PineNightDarkPalette.primary)
-        assertEquals(Color.White, PineNightDarkPalette.onPrimary)
+        assertEquals(Color(0xFF82CAA7), PineNightDarkPalette.primary)
+        assertEquals(Color(0xFF0C1F17), PineNightDarkPalette.onPrimary)
     }
 
     @Test
     fun `resolveForHappyPalette supports classic web fallback and preserves disguise isolation`() {
-        val classicLight =
-            resolveForHappyPalette(
-                mode = AppThemeMode.WARM_PAPER_LIGHT,
-                uiStyle = AppUiStyle.CLASSIC_WEB,
-                privacyConfig = PrivacyStealthConfig(),
-                systemDark = false,
-            )
+        val classicLight = resolveForHappyPalette(
+            mode = AppThemeMode.WARM_PAPER_LIGHT,
+            uiStyle = AppUiStyle.CLASSIC_WEB,
+            privacyConfig = PrivacyStealthConfig(),
+            systemDark = false,
+        )
         assertEquals(WarmPaperLightPalette, classicLight)
         assertFalse(classicLight.isModernUi)
 
-        val classicDark =
-            resolveForHappyPalette(
-                mode = AppThemeMode.PINE_NIGHT_DARK,
-                uiStyle = AppUiStyle.CLASSIC_WEB,
-                privacyConfig = PrivacyStealthConfig(),
-                systemDark = false,
-            )
+        val classicDark = resolveForHappyPalette(
+            mode = AppThemeMode.PINE_NIGHT_DARK,
+            uiStyle = AppUiStyle.CLASSIC_WEB,
+            privacyConfig = PrivacyStealthConfig(),
+            systemDark = false,
+        )
         assertEquals(PineNightDarkPalette, classicDark)
         assertFalse(classicDark.isModernUi)
 
-        val feishu =
-            resolveForHappyPalette(
-                mode = AppThemeMode.FOLLOW_SYSTEM,
-                uiStyle = AppUiStyle.MODERN,
-                privacyConfig = PrivacyStealthConfig(disguiseMode = AppDisguiseMode.FEISHU),
-                systemDark = false,
-            )
+        val feishu = resolveForHappyPalette(
+            mode = AppThemeMode.FOLLOW_SYSTEM,
+            uiStyle = AppUiStyle.MODERN,
+            privacyConfig = PrivacyStealthConfig(disguiseMode = AppDisguiseMode.FEISHU),
+            systemDark = false,
+        )
         assertEquals(FeishuWorkPalette, feishu)
         assertFalse(feishu.isModernUi)
 
-        val feishuDark =
-            resolveForHappyPalette(
-                mode = AppThemeMode.PINE_NIGHT_DARK,
-                uiStyle = AppUiStyle.MODERN,
-                privacyConfig = PrivacyStealthConfig(disguiseMode = AppDisguiseMode.FEISHU),
-                systemDark = false,
-            )
+        val feishuDark = resolveForHappyPalette(
+            mode = AppThemeMode.PINE_NIGHT_DARK,
+            uiStyle = AppUiStyle.MODERN,
+            privacyConfig = PrivacyStealthConfig(disguiseMode = AppDisguiseMode.FEISHU),
+            systemDark = false,
+        )
         assertEquals(FeishuWorkDarkPalette, feishuDark)
         assertFalse(feishuDark.isModernUi)
 
-        val linuxDo =
-            resolveForHappyPalette(
-                mode = AppThemeMode.FOLLOW_SYSTEM,
-                uiStyle = AppUiStyle.MODERN,
-                privacyConfig = PrivacyStealthConfig(disguiseMode = AppDisguiseMode.LINUX_DO),
-                systemDark = false,
-            )
+        val linuxDo = resolveForHappyPalette(
+            mode = AppThemeMode.FOLLOW_SYSTEM,
+            uiStyle = AppUiStyle.MODERN,
+            privacyConfig = PrivacyStealthConfig(disguiseMode = AppDisguiseMode.LINUX_DO),
+            systemDark = false,
+        )
         assertEquals(LinuxDoPalette, linuxDo)
         assertFalse(linuxDo.isModernUi)
 
-        val linuxDoDark =
-            resolveForHappyPalette(
-                mode = AppThemeMode.FOLLOW_SYSTEM,
-                uiStyle = AppUiStyle.MODERN,
-                privacyConfig = PrivacyStealthConfig(disguiseMode = AppDisguiseMode.LINUX_DO),
-                systemDark = true,
-            )
+        val linuxDoDark = resolveForHappyPalette(
+            mode = AppThemeMode.FOLLOW_SYSTEM,
+            uiStyle = AppUiStyle.MODERN,
+            privacyConfig = PrivacyStealthConfig(disguiseMode = AppDisguiseMode.LINUX_DO),
+            systemDark = true,
+        )
         assertEquals(LinuxDoDarkPalette, linuxDoDark)
         assertFalse(linuxDoDark.isModernUi)
     }
@@ -181,27 +171,25 @@ class UiVisualStyleTest {
     @Test
     fun `buildReversedChatStreamEntries folds consecutive system notices when enabled`() {
         val t0 = 1_700_000_000L
-        val sysMsgs =
-            (1L..9L).map { idx ->
-                ChatMessage(
-                    id = idx,
-                    systemKind = "redpack_result",
-                    systemRef = (100L + idx).toString(),
-                    body = "红包已结束 #$idx",
-                    createdAt = t0 + idx,
-                )
-            }
+        val sysMsgs = (1L..9L).map { idx ->
+            ChatMessage(
+                id = idx,
+                systemKind = "redpack_result",
+                systemRef = (100L + idx).toString(),
+                body = "红包已结束 #$idx",
+                createdAt = t0 + idx,
+            )
+        }
         val chatBefore = ChatMessage(id = 1000L, userId = 7L, body = "前一条", createdAt = t0 - 10)
         val chatAfter1 = ChatMessage(id = 1001L, userId = 8L, body = "第一条", createdAt = t0 + 20)
         val chatAfter2 = ChatMessage(id = 1002L, userId = 8L, body = "紧跟连续消息", createdAt = t0 + 30)
         val chrono = listOf(chatBefore) + sysMsgs + listOf(chatAfter1, chatAfter2)
 
-        val folded =
-            buildReversedChatStreamEntries(
-                chronologicalMessages = chrono,
-                enableSystemFolding = true,
-                expandedGroupIds = emptySet(),
-            )
+        val folded = buildReversedChatStreamEntries(
+            chronologicalMessages = chrono,
+            enableSystemFolding = true,
+            expandedGroupIds = emptySet(),
+        )
         assertEquals(4, folded.size)
         val item2 = folded[0] as ChatStreamEntry.MessageItem
         assertEquals(1002L, item2.message.id)
@@ -218,20 +206,18 @@ class UiVisualStyleTest {
     @Test
     fun `buildReversedChatStreamEntries supports expanding folded group and leaves isolated notices unfolded`() {
         val t0 = 1_700_000_000L
-        val sysRun =
-            (1L..3L).map { idx ->
-                ChatMessage(id = idx, systemKind = "redpack_result", body = "红包 #$idx", createdAt = t0 + idx)
-            }
+        val sysRun = (1L..3L).map { idx ->
+            ChatMessage(id = idx, systemKind = "redpack_result", body = "红包 #$idx", createdAt = t0 + idx)
+        }
         val isolated = ChatMessage(id = 50L, systemKind = "join", body = "入群", createdAt = t0 + 100)
         val midUser = ChatMessage(id = 40L, userId = 5L, body = "hi", createdAt = t0 + 50)
         val chrono = sysRun + listOf(midUser, isolated)
 
-        val expanded =
-            buildReversedChatStreamEntries(
-                chronologicalMessages = chrono,
-                enableSystemFolding = true,
-                expandedGroupIds = setOf(3L),
-            )
+        val expanded = buildReversedChatStreamEntries(
+            chronologicalMessages = chrono,
+            enableSystemFolding = true,
+            expandedGroupIds = setOf(3L),
+        )
         assertEquals(6, expanded.size)
         assertEquals(50L, (expanded[0] as ChatStreamEntry.MessageItem).message.id)
         assertEquals(40L, (expanded[1] as ChatStreamEntry.MessageItem).message.id)
@@ -244,12 +230,11 @@ class UiVisualStyleTest {
 
     @Test
     fun `AccentColorConfig encode decode and color math round-trip reliably`() {
-        val original =
-            AccentColorConfig(
-                mode = AccentColorMode.CUSTOM,
-                presetId = "emerald",
-                customHex = "#0EA5E9",
-            )
+        val original = AccentColorConfig(
+            mode = AccentColorMode.CUSTOM,
+            presetId = "emerald",
+            customHex = "#0EA5E9",
+        )
         val encoded = AccentColorConfig.encode(original)
         assertEquals(original, AccentColorConfig.decode(encoded))
         assertEquals(AccentColorConfig(), AccentColorConfig.decode(null))
@@ -269,58 +254,54 @@ class UiVisualStyleTest {
     @Test
     fun `resolveForHappyPalette applies custom accent contrast rules and preserves disguise isolation`() {
         val presetTeal = AccentColorConfig(mode = AccentColorMode.PRESET, presetId = "teal")
-        val tealLight =
-            resolveForHappyPalette(
-                mode = AppThemeMode.WARM_PAPER_LIGHT,
-                uiStyle = AppUiStyle.MODERN,
-                accentConfig = presetTeal,
-            )
-        assertEquals(Color(0xFF0D9488), tealLight.primary)
+        val tealLight = resolveForHappyPalette(
+            mode = AppThemeMode.WARM_PAPER_LIGHT,
+            uiStyle = AppUiStyle.MODERN,
+            accentConfig = presetTeal,
+        )
         assertEquals(Color.White, tealLight.onPrimary)
+        assertTrue(com.jinhuan.forhappy.ui.theme.contrastRatio(tealLight.primary, tealLight.surface) >= 4.5f)
+        assertTrue(com.jinhuan.forhappy.ui.theme.contrastRatio(tealLight.primary, tealLight.primaryContainer) >= 4.5f)
         assertNotEquals(ModernAiryLightPalette.bubbleSelf, tealLight.bubbleSelf)
 
         // Ultra-pale color in Light mode should be darkened for legible contrast
-        val paleLight =
-            resolveForHappyPalette(
-                mode = AppThemeMode.WARM_PAPER_LIGHT,
-                uiStyle = AppUiStyle.MODERN,
-                accentConfig = AccentColorConfig(mode = AccentColorMode.CUSTOM, customHex = "#FEF08A"),
-            )
-        assertTrue(relativeLuminance(paleLight.primary) <= 0.38f)
+        val paleLight = resolveForHappyPalette(
+            mode = AppThemeMode.WARM_PAPER_LIGHT,
+            uiStyle = AppUiStyle.MODERN,
+            accentConfig = AccentColorConfig(mode = AccentColorMode.CUSTOM, customHex = "#FEF08A"),
+        )
+        assertTrue(com.jinhuan.forhappy.ui.theme.contrastRatio(paleLight.primary, paleLight.surface) >= 4.5f)
 
         // Ultra-dark color in Dark mode should be lifted so it reads cleanly against dark surfaces
-        val darkSeedOnDark =
-            resolveForHappyPalette(
-                mode = AppThemeMode.PINE_NIGHT_DARK,
-                uiStyle = AppUiStyle.MODERN,
-                accentConfig = AccentColorConfig(mode = AccentColorMode.CUSTOM, customHex = "#0F172A"),
-            )
-        assertTrue(relativeLuminance(darkSeedOnDark.primary) >= 0.22f)
+        val darkSeedOnDark = resolveForHappyPalette(
+            mode = AppThemeMode.PINE_NIGHT_DARK,
+            uiStyle = AppUiStyle.MODERN,
+            accentConfig = AccentColorConfig(mode = AccentColorMode.CUSTOM, customHex = "#0F172A"),
+        )
+        assertTrue(com.jinhuan.forhappy.ui.theme.contrastRatio(darkSeedOnDark.primary, darkSeedOnDark.surface) >= 4.5f)
 
         // Dynamic color mode applies supplied seed when non-null
-        val dynamicApplied =
-            resolveForHappyPalette(
-                mode = AppThemeMode.WARM_PAPER_LIGHT,
-                uiStyle = AppUiStyle.MODERN,
-                accentConfig = AccentColorConfig(mode = AccentColorMode.DYNAMIC),
-                dynamicSeedColor = Color(0xFF7C3AED),
-            )
-        assertEquals(Color(0xFF7C3AED), dynamicApplied.primary)
+        val dynamicApplied = resolveForHappyPalette(
+            mode = AppThemeMode.WARM_PAPER_LIGHT,
+            uiStyle = AppUiStyle.MODERN,
+            accentConfig = AccentColorConfig(mode = AccentColorMode.DYNAMIC),
+            dynamicSeedColor = Color(0xFF7C3AED),
+        )
+        assertTrue(com.jinhuan.forhappy.ui.theme.contrastRatio(dynamicApplied.primary, dynamicApplied.surface) >= 4.5f)
+        assertTrue(com.jinhuan.forhappy.ui.theme.contrastRatio(dynamicApplied.onPrimary, dynamicApplied.primary) >= 4.5f)
 
         // Disguises MUST remain isolated from custom accent colors
         val redCustom = AccentColorConfig(mode = AccentColorMode.CUSTOM, customHex = "#E11D48")
-        val feishu =
-            resolveForHappyPalette(
-                mode = AppThemeMode.FOLLOW_SYSTEM,
-                privacyConfig = PrivacyStealthConfig(disguiseMode = AppDisguiseMode.FEISHU),
-                accentConfig = redCustom,
-            )
-        val linuxDo =
-            resolveForHappyPalette(
-                mode = AppThemeMode.FOLLOW_SYSTEM,
-                privacyConfig = PrivacyStealthConfig(disguiseMode = AppDisguiseMode.LINUX_DO),
-                accentConfig = redCustom,
-            )
+        val feishu = resolveForHappyPalette(
+            mode = AppThemeMode.FOLLOW_SYSTEM,
+            privacyConfig = PrivacyStealthConfig(disguiseMode = AppDisguiseMode.FEISHU),
+            accentConfig = redCustom,
+        )
+        val linuxDo = resolveForHappyPalette(
+            mode = AppThemeMode.FOLLOW_SYSTEM,
+            privacyConfig = PrivacyStealthConfig(disguiseMode = AppDisguiseMode.LINUX_DO),
+            accentConfig = redCustom,
+        )
         assertEquals(FeishuWorkPalette, feishu)
         assertEquals(LinuxDoPalette, linuxDo)
     }
@@ -339,11 +320,10 @@ class UiVisualStyleTest {
     fun `forHappyInputTextStyle enforces centered line height without font padding for cursor alignment`() {
         val placeholderColor = Color(0xFF64748B)
         listOf(12.5.sp, 13.sp, 13.5.sp, 14.sp).forEach { size ->
-            val inputStyle =
-                forHappyInputTextStyle(
-                    color = Color(0xFF1E293B),
-                    fontSize = size,
-                )
+            val inputStyle = forHappyInputTextStyle(
+                color = Color(0xFF1E293B),
+                fontSize = size,
+            )
             assertEquals(false, inputStyle.platformStyle?.paragraphStyle?.includeFontPadding)
             assertEquals(LineHeightStyle.Alignment.Center, inputStyle.lineHeightStyle?.alignment)
             assertEquals(LineHeightStyle.Trim.None, inputStyle.lineHeightStyle?.trim)

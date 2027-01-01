@@ -23,6 +23,8 @@ use tokio::task::JoinSet;
 
 const PROBE_INNER_SNI: &str = "52dmeme.com";
 const PROBE_CONCURRENCY: usize = 8;
+const DOH_KEY_CONCURRENCY: usize = 2;
+const DOH_CAND_CONCURRENCY: usize = 2;
 const RACE_TOTAL_MS: u64 = 4500;
 const GRACE_AFTER_FIRST_MS: u64 = 400;
 const FAMILY_GRACE_MS: u64 = 1200;
@@ -329,17 +331,27 @@ impl EdgeSelector {
         };
         let want_v4 = true;
 
-        // Step 1: Collect fresh ECH key + CF candidates via public DoH concurrently.
+        // Step 1: Collect fresh ECH key + CF candidates via public DoH with bounded concurrency.
+        let key_sem = Arc::new(Semaphore::new(DOH_KEY_CONCURRENCY));
         let mut key_tasks = JoinSet::new();
         if ech_enabled {
             for &d in HTTPS_KEY_DOMAINS {
-                key_tasks.spawn(async move { doh::fetch_ech_key(d).await });
+                let sem = key_sem.clone();
+                key_tasks.spawn(async move {
+                    let _permit = sem.acquire().await.ok()?;
+                    doh::fetch_ech_key(d).await
+                });
             }
         }
 
+        let cand_sem = Arc::new(Semaphore::new(DOH_CAND_CONCURRENCY));
         let mut cand_tasks = JoinSet::new();
         for &d in VENDOR_DOMAINS {
+            let sem = cand_sem.clone();
             cand_tasks.spawn(async move {
+                let Ok(_permit) = sem.acquire().await else {
+                    return (d.to_string(), Vec::new());
+                };
                 let ips = doh::resolve_cf_domain(d, want_v4, has_v6).await;
                 (d.to_string(), ips)
             });
@@ -355,7 +367,11 @@ impl EdgeSelector {
                 }
             } else {
                 let domain = n.clone();
+                let sem = cand_sem.clone();
                 cand_tasks.spawn(async move {
+                    let Ok(_permit) = sem.acquire().await else {
+                        return ("custom".to_string(), Vec::new());
+                    };
                     let ips = doh::resolve_cf_domain(&domain, want_v4, has_v6).await;
                     ("custom".to_string(), ips)
                 });
@@ -661,5 +677,55 @@ impl PinEventListener for SelectorPinListener {
             ));
             sel.spawn_race(false);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[tokio::test]
+    async fn doh_gather_semaphores_bound_peak_concurrency() {
+        let key_sem = Arc::new(Semaphore::new(DOH_KEY_CONCURRENCY));
+        let cand_sem = Arc::new(Semaphore::new(DOH_CAND_CONCURRENCY));
+        let active = Arc::new(AtomicUsize::new(0));
+        let peak = Arc::new(AtomicUsize::new(0));
+
+        let mut set = JoinSet::new();
+        for _ in HTTPS_KEY_DOMAINS {
+            let sem = key_sem.clone();
+            let active = active.clone();
+            let peak = peak.clone();
+            set.spawn(async move {
+                let _permit = sem.acquire().await.unwrap();
+                let cur = active.fetch_add(1, Ordering::SeqCst) + 1;
+                peak.fetch_max(cur, Ordering::SeqCst);
+                tokio::time::sleep(Duration::from_millis(15)).await;
+                active.fetch_sub(1, Ordering::SeqCst);
+            });
+        }
+        for _ in VENDOR_DOMAINS {
+            let sem = cand_sem.clone();
+            let active = active.clone();
+            let peak = peak.clone();
+            set.spawn(async move {
+                let _permit = sem.acquire().await.unwrap();
+                let cur = active.fetch_add(1, Ordering::SeqCst) + 1;
+                peak.fetch_max(cur, Ordering::SeqCst);
+                tokio::time::sleep(Duration::from_millis(15)).await;
+                active.fetch_sub(1, Ordering::SeqCst);
+            });
+        }
+        while set.join_next().await.is_some() {}
+
+        let max_concurrent = peak.load(Ordering::SeqCst);
+        assert!(
+            max_concurrent <= DOH_KEY_CONCURRENCY + DOH_CAND_CONCURRENCY,
+            "peak concurrent DoH tasks ({max_concurrent}) exceeded bound"
+        );
+        // Combined with pooled DoH (at most 2 initial hedged endpoints per lookup, shared across lookups),
+        // peak handshakes stay well within 12 instead of 126.
+        assert!(max_concurrent <= 6);
     }
 }

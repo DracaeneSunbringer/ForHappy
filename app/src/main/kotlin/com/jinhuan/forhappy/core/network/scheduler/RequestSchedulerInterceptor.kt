@@ -24,6 +24,7 @@ class RequestSchedulerInterceptor(
     private val rustNetManager: RustNetManager,
     private val cookieJar: PersistentCookieJar,
 ) : Interceptor {
+
     companion object {
         private const val MAX_REDIRECTS = 5
     }
@@ -41,10 +42,8 @@ class RequestSchedulerInterceptor(
             }
             if (logicalRequest.header("Origin") == null &&
                 logicalRequest.method.uppercase() in setOf("POST", "PUT", "PATCH", "DELETE") &&
-                (
-                    origUrl.host.equals("52dmeme.com", ignoreCase = true) ||
-                        origUrl.host.lowercase().endsWith(".52dmeme.com")
-                )
+                (origUrl.host.equals("52dmeme.com", ignoreCase = true) ||
+                    origUrl.host.lowercase().endsWith(".52dmeme.com"))
             ) {
                 // Server enforces same-origin CSRF checks on mutating endpoints ("非法来源").
                 withCookieBuilder.header("Origin", "https://52dmeme.com")
@@ -57,38 +56,39 @@ class RequestSchedulerInterceptor(
             }
             val preparedOrig = withCookieBuilder.build()
 
-            val isCoveredHttps =
-                origUrl.scheme.equals("https", ignoreCase = true) &&
-                    RustNetManager.isCoveredHost(origUrl.host)
-            if (isCoveredHttps && rustNetManager.gatewayPort == 0 && RustNetBridge.libraryLoaded) {
+            val isCoveredHttps = origUrl.scheme.equals("https", ignoreCase = true) &&
+                RustNetManager.isCoveredHost(origUrl.host)
+            if (isCoveredHttps &&
+                (rustNetManager.gatewayPort == 0 || rustNetManager.gatewayToken.isNullOrBlank()) &&
+                RustNetBridge.libraryLoaded
+            ) {
                 var waited = 0
-                while (rustNetManager.gatewayPort == 0 && waited < 2800) {
+                while ((rustNetManager.gatewayPort == 0 || rustNetManager.gatewayToken.isNullOrBlank()) && waited < 2800) {
                     Thread.sleep(40)
                     waited += 40
                 }
             }
 
             val gatewayPort = rustNetManager.gatewayPort
-            val shouldRouteViaRust = gatewayPort > 0 && isCoveredHttps
+            val gatewayToken = rustNetManager.gatewayToken
+            val shouldRouteViaRust = gatewayPort > 0 && !gatewayToken.isNullOrBlank() && isCoveredHttps
 
-            val wireRequest =
+            val wireRequest = if (shouldRouteViaRust) {
+                rewriteToLoopbackGateway(preparedOrig, origUrl, gatewayPort, gatewayToken!!)
+            } else {
+                preparedOrig
+            }
+
+            val response = try {
+                chain.proceed(wireRequest)
+            } catch (ioe: IOException) {
+                // If loopback gateway failed unexpectedly on initial contact, retry direct once
                 if (shouldRouteViaRust) {
-                    rewriteToLoopbackGateway(preparedOrig, origUrl, gatewayPort)
+                    chain.proceed(preparedOrig)
                 } else {
-                    preparedOrig
+                    throw ioe
                 }
-
-            val response =
-                try {
-                    chain.proceed(wireRequest)
-                } catch (ioe: IOException) {
-                    // If loopback gateway failed unexpectedly on initial contact, retry direct once
-                    if (shouldRouteViaRust) {
-                        chain.proceed(preparedOrig)
-                    } else {
-                        throw ioe
-                    }
-                }
+            }
 
             ServerClock.calibrateFromHttpDate(response.header("Date"))
 
@@ -106,23 +106,21 @@ class RequestSchedulerInterceptor(
             val nextUrl = origUrl.resolve(location) ?: return response
             hops++
             val prevMethod = preparedOrig.method
-            val nextMethod =
-                when (response.code) {
-                    307, 308 -> prevMethod
-                    303 -> if (prevMethod == "HEAD") "HEAD" else "GET"
-                    else -> if (prevMethod == "POST" || prevMethod == "PUT" || prevMethod == "DELETE") "GET" else prevMethod
-                }
+            val nextMethod = when (response.code) {
+                307, 308 -> prevMethod
+                303 -> if (prevMethod == "HEAD") "HEAD" else "GET"
+                else -> if (prevMethod == "POST" || prevMethod == "PUT" || prevMethod == "DELETE") "GET" else prevMethod
+            }
             val nextBody = if (nextMethod == prevMethod) preparedOrig.body else null
 
             response.close()
-            val nextBuilder =
-                preparedOrig
-                    .newBuilder()
-                    .url(nextUrl)
-                    .method(nextMethod, nextBody)
-                    .removeHeader("Cookie")
-                    .removeHeader("X-ForHappy-Target-Host")
-                    .removeHeader("X-ForHappy-Target-Port")
+            val nextBuilder = preparedOrig.newBuilder()
+                .url(nextUrl)
+                .method(nextMethod, nextBody)
+                .removeHeader("Cookie")
+                .removeHeader("X-ForHappy-Target-Host")
+                .removeHeader("X-ForHappy-Target-Port")
+                .removeHeader("X-ForHappy-Gateway-Token")
             if (nextBody == null) {
                 nextBuilder.removeHeader("Content-Type")
                 nextBuilder.removeHeader("Content-Length")
@@ -138,22 +136,21 @@ class RequestSchedulerInterceptor(
         request: Request,
         origUrl: HttpUrl,
         port: Int,
+        gatewayToken: String,
     ): Request {
-        val gatewayUrl =
-            origUrl
-                .newBuilder()
-                .scheme("http")
-                .host("127.0.0.1")
-                .port(port)
-                .build()
+        val gatewayUrl = origUrl.newBuilder()
+            .scheme("http")
+            .host("127.0.0.1")
+            .port(port)
+            .build()
         val origPort = if (origUrl.port > 0) origUrl.port else 443
         val hostHeader = if (origPort == 443) origUrl.host else "${origUrl.host}:$origPort"
-        return request
-            .newBuilder()
+        return request.newBuilder()
             .url(gatewayUrl)
             .header("Host", hostHeader)
             .header("X-ForHappy-Target-Host", origUrl.host)
             .header("X-ForHappy-Target-Port", origPort.toString())
+            .header("X-ForHappy-Gateway-Token", gatewayToken)
             .build()
     }
 
