@@ -50,16 +50,13 @@ import com.jinhuan.forhappy.core.model.MemeItem
 import com.jinhuan.forhappy.core.model.MemesPageResponse
 import com.jinhuan.forhappy.core.model.NotifItem
 import com.jinhuan.forhappy.core.model.NotifsPayload
-import com.jinhuan.forhappy.core.model.Owner52bCard
 import com.jinhuan.forhappy.core.model.Owner52bPack
 import com.jinhuan.forhappy.core.model.PetGuardBattle
 import com.jinhuan.forhappy.core.model.PetNeighborSummary
-import com.jinhuan.forhappy.core.model.RedpackArchiveItem
 import com.jinhuan.forhappy.core.model.RedpackArchivePage
 import com.jinhuan.forhappy.core.model.RoadCommentItem
 import com.jinhuan.forhappy.core.model.RoadItem
 import com.jinhuan.forhappy.core.model.SeenVisitEntry
-import com.jinhuan.forhappy.core.model.SenderStatItem
 import com.jinhuan.forhappy.core.model.SenderStatsPage
 import com.jinhuan.forhappy.core.model.SeriesItem
 import com.jinhuan.forhappy.core.model.parseOwner52bPacksJson

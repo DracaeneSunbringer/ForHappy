@@ -48,7 +48,6 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Public
@@ -63,7 +62,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -101,12 +99,9 @@ import com.jinhuan.forhappy.core.model.CreditFundingStatus
 import com.jinhuan.forhappy.core.model.FishFundingStatus
 import com.jinhuan.forhappy.core.model.GroupMemberItem
 import com.jinhuan.forhappy.core.model.MeUser
-import com.jinhuan.forhappy.core.model.RedpackArchiveItem
 import com.jinhuan.forhappy.core.model.RedpackArchivePage
 import com.jinhuan.forhappy.core.model.RedpackMeta
-import com.jinhuan.forhappy.core.model.SenderStatItem
 import com.jinhuan.forhappy.core.model.SenderStatsPage
-import com.jinhuan.forhappy.core.model.parseRedpackMeta
 import com.jinhuan.forhappy.core.navigation.StealthExemptionGate
 import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
@@ -125,7 +120,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive

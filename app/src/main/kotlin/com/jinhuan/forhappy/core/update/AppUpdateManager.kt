@@ -11,7 +11,6 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.jinhuan.forhappy.BuildConfig
 import com.jinhuan.forhappy.core.db.ForHappyDatabase
-import com.jinhuan.forhappy.core.model.ForHappyJson
 import com.jinhuan.forhappy.core.navigation.StealthExemptionGate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -27,7 +26,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray

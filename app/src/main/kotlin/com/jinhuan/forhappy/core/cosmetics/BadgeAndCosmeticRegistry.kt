@@ -3,7 +3,6 @@ package com.jinhuan.forhappy.core.cosmetics
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.model.ChatMessage
 import com.jinhuan.forhappy.core.model.DecoConfig
-import com.jinhuan.forhappy.core.model.FarmBadgeMeta
 import com.jinhuan.forhappy.core.model.ForHappyJson
 import com.jinhuan.forhappy.core.model.GrowthRewardMeta
 import com.jinhuan.forhappy.core.model.MeResponse
@@ -20,7 +19,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
