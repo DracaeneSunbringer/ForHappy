@@ -17,75 +17,79 @@ import org.junit.Test
 import java.util.concurrent.ConcurrentHashMap
 
 class SeenTrackerAndDisguiseTest {
-
     @Test
-    fun seenTrackerQueuesAndFlushesUserVisitsInUtc8Day() = runBlocking {
-        val kv = ConcurrentHashMap<String, String>()
-        val sentBatches = mutableListOf<Pair<List<SeenVisitEntry>, Long>>()
-        // 2026-11-17 16:30:00 UTC -> 2026-11-18 00:30:00 CST (UTC+8)
-        var clockSec = 1794933000L
-        val tracker = SeenTracker(
-            kvGet = { kv[it] },
-            kvPut = { k, v -> kv[k] = v },
-            sendVisitsFn = { visits, uid ->
-                sentBatches.add(visits to uid)
-                true
-            },
-            nowSecFn = { clockSec },
-        )
+    fun seenTrackerQueuesAndFlushesUserVisitsInUtc8Day() =
+        runBlocking {
+            val kv = ConcurrentHashMap<String, String>()
+            val sentBatches = mutableListOf<Pair<List<SeenVisitEntry>, Long>>()
+            // 2026-11-17 16:30:00 UTC -> 2026-11-18 00:30:00 CST (UTC+8)
+            var clockSec = 1794933000L
+            val tracker =
+                SeenTracker(
+                    kvGet = { kv[it] },
+                    kvPut = { k, v -> kv[k] = v },
+                    sendVisitsFn = { visits, uid ->
+                        sentBatches.add(visits to uid)
+                        true
+                    },
+                    nowSecFn = { clockSec },
+                )
 
-        assertEquals("2026-11-18", SeenTracker.dayOfUtc8(clockSec))
-        tracker.bindUserAndSync(42L)
+            assertEquals("2026-11-18", SeenTracker.dayOfUtc8(clockSec))
+            tracker.bindUserAndSync(42L)
 
-        val enqueued = tracker.markSeenSuspend(memeId = 12345L, existingSeenAt = null, memeDay = "2026-11-17")
-        assertTrue(enqueued)
-        assertTrue(tracker.isSeen(12345L))
-        assertEquals(1, tracker.dailySeenCount.value)
-        assertEquals(1, tracker.newlySeenByDay.value["2026-11-17"])
+            val enqueued = tracker.markSeenSuspend(memeId = 12345L, existingSeenAt = null, memeDay = "2026-11-17")
+            assertTrue(enqueued)
+            assertTrue(tracker.isSeen(12345L))
+            assertEquals(1, tracker.dailySeenCount.value)
+            assertEquals(1, tracker.newlySeenByDay.value["2026-11-17"])
 
-        // Duplicate mark on the same day does not re-queue
-        val dup = tracker.markSeenSuspend(memeId = 12345L, existingSeenAt = null, memeDay = "2026-11-17")
-        assertFalse(dup)
+            // Duplicate mark on the same day does not re-queue
+            val dup = tracker.markSeenSuspend(memeId = 12345L, existingSeenAt = null, memeDay = "2026-11-17")
+            assertFalse(dup)
 
-        val flushed = tracker.flushNow()
-        assertTrue(flushed)
-        assertEquals(1, sentBatches.size)
-        assertEquals(42L, sentBatches[0].second)
-        assertEquals(listOf(SeenVisitEntry(12345L, clockSec)), sentBatches[0].first)
-        assertEquals("", kv["seen-pending:42"])
-    }
-
-    @Test
-    fun seenTrackerSplitsBatchesAt100EntriesAndHandlesGuestMode() = runBlocking {
-        val kv = ConcurrentHashMap<String, String>()
-        val sentBatches = mutableListOf<Int>()
-        val tracker = SeenTracker(
-            kvGet = { kv[it] },
-            kvPut = { k, v -> kv[k] = v },
-            sendVisitsFn = { visits, _ ->
-                sentBatches.add(visits.size)
-                true
-            },
-            nowSecFn = { 1794910000L },
-        )
-
-        // Guest mode persists locally without scheduling network flush (returns false for flushNeeded)
-        assertFalse(tracker.markSeenSuspend(999L, memeDay = "2026-11-17"))
-        assertTrue(tracker.isSeen(999L))
-        assertTrue(sentBatches.isEmpty())
-
-        // Switch to authenticated user and enqueue 105 distinct items
-        tracker.bindUserAndSync(7L)
-        for (i in 1L..105L) {
-            tracker.markSeenSuspend(i, memeDay = "2026-11-17")
+            val flushed = tracker.flushNow()
+            assertTrue(flushed)
+            assertEquals(1, sentBatches.size)
+            assertEquals(42L, sentBatches[0].second)
+            assertEquals(listOf(SeenVisitEntry(12345L, clockSec)), sentBatches[0].first)
+            assertEquals("", kv["seen-pending:42"])
         }
-        assertTrue(tracker.flushNow())
-        assertEquals(listOf(100, 5), sentBatches)
-    }
+
+    @Test
+    fun seenTrackerSplitsBatchesAt100EntriesAndHandlesGuestMode() =
+        runBlocking {
+            val kv = ConcurrentHashMap<String, String>()
+            val sentBatches = mutableListOf<Int>()
+            val tracker =
+                SeenTracker(
+                    kvGet = { kv[it] },
+                    kvPut = { k, v -> kv[k] = v },
+                    sendVisitsFn = { visits, _ ->
+                        sentBatches.add(visits.size)
+                        true
+                    },
+                    nowSecFn = { 1794910000L },
+                )
+
+            // Guest mode persists locally without scheduling network flush (returns false for flushNeeded)
+            assertFalse(tracker.markSeenSuspend(999L, memeDay = "2026-11-17"))
+            assertTrue(tracker.isSeen(999L))
+            assertTrue(sentBatches.isEmpty())
+
+            // Switch to authenticated user and enqueue 105 distinct items
+            tracker.bindUserAndSync(7L)
+            for (i in 1L..105L) {
+                tracker.markSeenSuspend(i, memeDay = "2026-11-17")
+            }
+            assertTrue(tracker.flushNow())
+            assertEquals(listOf(100, 5), sentBatches)
+        }
 
     @Test
     fun dayEntryAndMemeItemDecodeUnseenAndSeenAtFields() {
-        val rawDay = """
+        val rawDay =
+            """
             {
               "day": "2026-11-17",
               "n": 88,
@@ -98,7 +102,7 @@ class SeenTrackerAndDisguiseTest {
                 "src": true
               }
             }
-        """.trimIndent()
+            """.trimIndent()
         val day = ForHappyJson.decodeFromString<DayEntry>(rawDay)
         assertEquals("2026-11-17", day.day)
         assertEquals(88, day.totalCount)
@@ -106,14 +110,15 @@ class SeenTrackerAndDisguiseTest {
         assertEquals(12720L, day.latest?.id)
         assertEquals(true, day.latest?.src)
 
-        val rawMeme = """
+        val rawMeme =
+            """
             {
               "id": 12720,
               "day": "2026-11-17",
               "seen_at": 1794910500,
               "source_url": "https://linux.do/t/topic/12345"
             }
-        """.trimIndent()
+            """.trimIndent()
         val meme = ForHappyJson.decodeFromString<MemeItem>(rawMeme)
         assertEquals(1794910500L, meme.seenAt)
         assertEquals("https://linux.do/t/topic/12345", meme.sourceUrl)
@@ -130,12 +135,13 @@ class SeenTrackerAndDisguiseTest {
     @Test
     fun tallSingleColumnCardMeetsSeenCoverageAgainstClippedViewport() {
         // Card height = 2600px (> viewport height 1000px). Filling the 1000px viewport must yield 1.0f, not 1000/2600=0.38f!
-        val fullViewportRatio = computeVisibleAreaRatio(
-            itemTopPx = -400f,
-            itemBottomPx = 2200f,
-            viewportTopPx = 0f,
-            viewportBottomPx = 1000f,
-        )
+        val fullViewportRatio =
+            computeVisibleAreaRatio(
+                itemTopPx = -400f,
+                itemBottomPx = 2200f,
+                viewportTopPx = 0f,
+                viewportBottomPx = 1000f,
+            )
         assertEquals(1.0f, fullViewportRatio, 0.001f)
         assertTrue(
             shouldCountSeenDwell(
@@ -148,12 +154,13 @@ class SeenTrackerAndDisguiseTest {
         )
 
         // When scrolled mostly off so only 400px of the 1000px viewport is covered -> 0.40f (< 0.60f)
-        val partialRatio = computeVisibleAreaRatio(
-            itemTopPx = 600f,
-            itemBottomPx = 3200f,
-            viewportTopPx = 0f,
-            viewportBottomPx = 1000f,
-        )
+        val partialRatio =
+            computeVisibleAreaRatio(
+                itemTopPx = 600f,
+                itemBottomPx = 3200f,
+                viewportTopPx = 0f,
+                viewportBottomPx = 1000f,
+            )
         assertEquals(0.40f, partialRatio, 0.001f)
         assertFalse(
             shouldCountSeenDwell(
@@ -168,14 +175,15 @@ class SeenTrackerAndDisguiseTest {
 
     @Test
     fun memesPageResponsePreservesUnseenSnapshotAnchorAndTotals() {
-        val resp = MemesPageResponse(
-            items = listOf(MemeItem(id = 12801L, day = "2026-11-19")),
-            offset = 0,
-            more = true,
-            anchor = "1795060123",
-            unseenTotal = 42,
-            total = 120,
-        )
+        val resp =
+            MemesPageResponse(
+                items = listOf(MemeItem(id = 12801L, day = "2026-11-19")),
+                offset = 0,
+                more = true,
+                anchor = "1795060123",
+                unseenTotal = 42,
+                total = 120,
+            )
         val encoded = ForHappyJson.encodeToString(MemesPageResponse.serializer(), resp)
         val decoded = ForHappyJson.decodeFromString<MemesPageResponse>(encoded)
         assertEquals("1795060123", decoded.anchor)
@@ -189,47 +197,50 @@ class SeenTrackerAndDisguiseTest {
     }
 
     @Test
-    fun seenTrackerPersistsKnownIdsAcrossDaysAndCreditsDeferredMemeDay() = runBlocking {
-        val kv = ConcurrentHashMap<String, String>()
-        val sentBatches = mutableListOf<List<SeenVisitEntry>>()
-        var clockSec = 1794933000L // 2026-11-18 00:30:00 CST (UTC+8)
-        val tracker1 = SeenTracker(
-            kvGet = { kv[it] },
-            kvPut = { k, v -> kv[k] = v },
-            sendVisitsFn = { visits, _ ->
-                sentBatches.add(visits)
-                true
-            },
-            nowSecFn = { clockSec },
-        )
-        tracker1.bindUserBlocking(42L)
+    fun seenTrackerPersistsKnownIdsAcrossDaysAndCreditsDeferredMemeDay() =
+        runBlocking {
+            val kv = ConcurrentHashMap<String, String>()
+            val sentBatches = mutableListOf<List<SeenVisitEntry>>()
+            var clockSec = 1794933000L // 2026-11-18 00:30:00 CST (UTC+8)
+            val tracker1 =
+                SeenTracker(
+                    kvGet = { kv[it] },
+                    kvPut = { k, v -> kv[k] = v },
+                    sendVisitsFn = { visits, _ ->
+                        sentBatches.add(visits)
+                        true
+                    },
+                    nowSecFn = { clockSec },
+                )
+            tracker1.bindUserBlocking(42L)
 
-        // Immediate mark from MemeDetailModal before memeDay metadata arrives
-        assertTrue(tracker1.markSeenSuspend(memeId = 11744L, existingSeenAt = null, memeDay = null))
-        assertTrue(tracker1.isSeen(11744L))
-        assertTrue(tracker1.newlySeenByDay.value.isEmpty())
+            // Immediate mark from MemeDetailModal before memeDay metadata arrives
+            assertTrue(tracker1.markSeenSuspend(memeId = 11744L, existingSeenAt = null, memeDay = null))
+            assertTrue(tracker1.isSeen(11744L))
+            assertTrue(tracker1.newlySeenByDay.value.isEmpty())
 
-        // Follow-up mark once detail response resolves memeDay -> credits day delta once without re-queuing
-        assertFalse(tracker1.markSeenSuspend(memeId = 11744L, existingSeenAt = null, memeDay = "2026-11-04"))
-        assertEquals(1, tracker1.newlySeenByDay.value["2026-11-04"])
+            // Follow-up mark once detail response resolves memeDay -> credits day delta once without re-queuing
+            assertFalse(tracker1.markSeenSuspend(memeId = 11744L, existingSeenAt = null, memeDay = "2026-11-04"))
+            assertEquals(1, tracker1.newlySeenByDay.value["2026-11-04"])
 
-        assertTrue(tracker1.flushNow())
-        assertEquals(1, sentBatches.size)
-        assertEquals(1, tracker1.flushRevision.value)
+            assertTrue(tracker1.flushNow())
+            assertEquals(1, sentBatches.size)
+            assertEquals(1, tracker1.flushRevision.value)
 
-        // Advance past midnight into 2026-11-19 and recreate tracker from persisted KV
-        clockSec += 86_400L
-        val tracker2 = SeenTracker(
-            kvGet = { kv[it] },
-            kvPut = { k, v -> kv[k] = v },
-            sendVisitsFn = { visits, _ ->
-                sentBatches.add(visits)
-                true
-            },
-            nowSecFn = { clockSec },
-        )
-        tracker2.bindUserBlocking(42L)
-        assertTrue(tracker2.isSeen(11744L))
-        assertEquals(0, tracker2.dailySeenCount.value)
-    }
+            // Advance past midnight into 2026-11-19 and recreate tracker from persisted KV
+            clockSec += 86_400L
+            val tracker2 =
+                SeenTracker(
+                    kvGet = { kv[it] },
+                    kvPut = { k, v -> kv[k] = v },
+                    sendVisitsFn = { visits, _ ->
+                        sentBatches.add(visits)
+                        true
+                    },
+                    nowSecFn = { clockSec },
+                )
+            tracker2.bindUserBlocking(42L)
+            assertTrue(tracker2.isSeen(11744L))
+            assertEquals(0, tracker2.dailySeenCount.value)
+        }
 }

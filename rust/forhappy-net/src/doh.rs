@@ -161,9 +161,11 @@ pub async fn public_query(
 
     let deadline = Instant::now() + timeout;
     let mut negatives = 0usize;
-    while let Ok(Some(res)) =
-        tokio::time::timeout(deadline.saturating_duration_since(Instant::now()), set.join_next())
-            .await
+    while let Ok(Some(res)) = tokio::time::timeout(
+        deadline.saturating_duration_since(Instant::now()),
+        set.join_next(),
+    )
+    .await
     {
         if let Ok(Some(msg)) = res {
             match accept(&msg) {
@@ -374,6 +376,12 @@ impl ExternalDnsCache {
             w.insert(key, (ips.clone(), Instant::now()));
         }
         ips
+    }
+}
+
+impl Default for ExternalDnsCache {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

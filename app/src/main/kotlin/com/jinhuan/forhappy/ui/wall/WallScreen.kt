@@ -4,7 +4,6 @@ import android.graphics.RectF
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -37,7 +36,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -142,7 +140,6 @@ import com.jinhuan.forhappy.core.seen.computeVisibleAreaRatio
 import com.jinhuan.forhappy.core.seen.shouldAutoReblurRevealed
 import com.jinhuan.forhappy.ui.components.BadgePill
 import com.jinhuan.forhappy.ui.components.BoostPillText
-import com.jinhuan.forhappy.ui.components.ForHappyAvatar
 import com.jinhuan.forhappy.ui.components.ForHappyBellIconButton
 import com.jinhuan.forhappy.ui.components.ReactionChip
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
@@ -161,10 +158,10 @@ import kotlinx.serialization.encodeToString
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.TextStyle as JavaTextStyle
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import java.time.format.TextStyle as JavaTextStyle
 
 @Serializable
 private data class WallPrefsSnapshot(
@@ -191,7 +188,9 @@ private sealed interface WallFeedEntry {
         val unseenCount: Int,
     ) : WallFeedEntry
 
-    data class MemeCard(val meme: MemeItem) : WallFeedEntry
+    data class MemeCard(
+        val meme: MemeItem,
+    ) : WallFeedEntry
 }
 
 private const val KV_WALL_PREFS = "ui.wall_prefs_v2"
@@ -261,16 +260,17 @@ fun WallScreen(
 
     val newlySeenByDayState = seenTracker?.newlySeenByDay?.collectAsState()
     val newlySeenByDay = newlySeenByDayState?.value ?: emptyMap()
-    val adjustedDaysMeta = remember(daysMeta, newlySeenByDay) {
-        if (newlySeenByDay.isEmpty()) {
-            daysMeta
-        } else {
-            daysMeta.map { d ->
-                val dec = newlySeenByDay[d.day] ?: 0
-                if (dec > 0) d.copy(unseen = (d.unseen - dec).coerceAtLeast(0)) else d
+    val adjustedDaysMeta =
+        remember(daysMeta, newlySeenByDay) {
+            if (newlySeenByDay.isEmpty()) {
+                daysMeta
+            } else {
+                daysMeta.map { d ->
+                    val dec = newlySeenByDay[d.day] ?: 0
+                    if (dec > 0) d.copy(unseen = (d.unseen - dec).coerceAtLeast(0)) else d
+                }
             }
         }
-    }
 
     // Sub-sheets & full-screen overlays
     var selectedMemeId by remember { mutableStateOf(initialDetailMemeId) }
@@ -292,9 +292,10 @@ fun WallScreen(
     val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     // Collapsible topBar & FAB scroll tracking
-    val topBarCollapseSpanPx = with(density) {
-        (if (palette.isModernUi) statusTopPad + 64.dp else ForHappyDimens.topBarHeight).toPx()
-    }
+    val topBarCollapseSpanPx =
+        with(density) {
+            (if (palette.isModernUi) statusTopPad + 64.dp else ForHappyDimens.topBarHeight).toPx()
+        }
     var topBarOffsetPx by remember { mutableFloatStateOf(0f) }
     var fabVisible by remember { mutableStateOf(true) }
     var feedViewportRect by remember { mutableStateOf(RectF()) }
@@ -332,57 +333,69 @@ fun WallScreen(
         }
     }
 
-    val nestedScrollConnection = remember(topBarCollapseSpanPx) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val dy = available.y
-                if (dy < -2f) fabVisible = false else if (dy > 4f) fabVisible = true
+    val nestedScrollConnection =
+        remember(topBarCollapseSpanPx) {
+            object : NestedScrollConnection {
+                override fun onPreScroll(
+                    available: Offset,
+                    source: NestedScrollSource,
+                ): Offset {
+                    val dy = available.y
+                    if (dy < -2f) {
+                        fabVisible = false
+                    } else if (dy > 4f) {
+                        fabVisible = true
+                    }
 
-                val now = SystemClock.uptimeMillis()
-                val dt = (now - lastVelocitySampleMs).coerceAtLeast(16L)
-                lastVelocitySampleMs = now
-                val speedPxPerSec = abs(dy) * (1000f / dt.toFloat())
-                scrollSpeedDpPerSec = with(density) { speedPxPerSec / this.density }
+                    val now = SystemClock.uptimeMillis()
+                    val dt = (now - lastVelocitySampleMs).coerceAtLeast(16L)
+                    lastVelocitySampleMs = now
+                    val speedPxPerSec = abs(dy) * (1000f / dt.toFloat())
+                    scrollSpeedDpPerSec = with(density) { speedPxPerSec / this.density }
 
-                val next = (topBarOffsetPx + dy).coerceIn(-topBarCollapseSpanPx, 0f)
-                topBarOffsetPx = next
-                return Offset.Zero
+                    val next = (topBarOffsetPx + dy).coerceIn(-topBarCollapseSpanPx, 0f)
+                    topBarOffsetPx = next
+                    return Offset.Zero
+                }
             }
         }
-    }
 
     // Load persisted preferences, notice dismissals, peek hint counter
     LaunchedEffect(Unit) {
         val rawPrefs = api.getPref(KV_WALL_PREFS)
-        val snap = rawPrefs?.let {
-            runCatching { ForHappyJson.decodeFromString(WallPrefsSnapshot.serializer(), it) }.getOrNull()
-        }
+        val snap =
+            rawPrefs?.let {
+                runCatching { ForHappyJson.decodeFromString(WallPrefsSnapshot.serializer(), it) }.getOrNull()
+            }
         val rawDismissed = api.getPref(KV_DISMISSED_NOTICES)
         if (!rawDismissed.isNullOrBlank()) {
-            dismissedNoticeIds = runCatching {
-                ForHappyJson.decodeFromString(ListSerializer(Long.serializer()), rawDismissed).toSet()
-            }.getOrDefault(emptySet())
+            dismissedNoticeIds =
+                runCatching {
+                    ForHappyJson.decodeFromString(ListSerializer(Long.serializer()), rawDismissed).toSet()
+                }.getOrDefault(emptySet())
         }
         peekHintCount = api.getPref(KV_PEEK_HINT_COUNT)?.toIntOrNull() ?: 0
 
-        val base = if (snap != null) {
-            WallFilterState(
-                sort = snap.sort,
-                unseenOnly = snap.unseenOnly,
-                textFilter = snap.textFilter,
-                nsfwMode = snap.nsfwMode,
-                maskTap = snap.maskTap,
-                viewMode = snap.viewMode,
-                byDay = snap.byDay,
+        val base =
+            if (snap != null) {
+                WallFilterState(
+                    sort = snap.sort,
+                    unseenOnly = snap.unseenOnly,
+                    textFilter = snap.textFilter,
+                    nsfwMode = snap.nsfwMode,
+                    maskTap = snap.maskTap,
+                    viewMode = snap.viewMode,
+                    byDay = snap.byDay,
+                )
+            } else {
+                WallFilterState()
+            }
+        filter =
+            base.copy(
+                tags = if (!initialTag.isNullOrBlank()) setOf(initialTag) else base.tags,
+                author = initialAuthor?.takeIf { it.isNotBlank() } ?: base.author,
+                series = initialSeries?.takeIf { it.isNotBlank() } ?: base.series,
             )
-        } else {
-            WallFilterState()
-        }
-        filter = base.copy(
-            tags = if (!initialTag.isNullOrBlank()) setOf(initialTag) else base.tags,
-            author = initialAuthor?.takeIf { it.isNotBlank() } ?: base.author,
-            series = initialSeries?.takeIf { it.isNotBlank() } ?: base.series,
-        )
         prefsLoaded = true
         if (initialTag != null || initialAuthor != null || initialSeries != null) {
             onConsumeInitialArgs()
@@ -399,11 +412,12 @@ fun WallScreen(
     LaunchedEffect(initialTag, initialAuthor, initialSeries) {
         if (!prefsLoaded) return@LaunchedEffect
         if (initialTag != null || initialAuthor != null || initialSeries != null) {
-            filter = filter.copy(
-                tags = initialTag?.let { setOf(it) } ?: emptySet(),
-                author = initialAuthor.orEmpty(),
-                series = initialSeries.orEmpty(),
-            )
+            filter =
+                filter.copy(
+                    tags = initialTag?.let { setOf(it) } ?: emptySet(),
+                    author = initialAuthor.orEmpty(),
+                    series = initialSeries.orEmpty(),
+                )
             onConsumeInitialArgs()
         }
     }
@@ -416,35 +430,41 @@ fun WallScreen(
 
     fun persistPrefs(next: WallFilterState) {
         scope.launch {
-            val snap = WallPrefsSnapshot(
-                sort = next.sort,
-                unseenOnly = next.unseenOnly,
-                textFilter = next.textFilter,
-                nsfwMode = next.nsfwMode,
-                maskTap = next.maskTap,
-                viewMode = next.viewMode,
-                byDay = next.byDay,
-            )
+            val snap =
+                WallPrefsSnapshot(
+                    sort = next.sort,
+                    unseenOnly = next.unseenOnly,
+                    textFilter = next.textFilter,
+                    nsfwMode = next.nsfwMode,
+                    maskTap = next.maskTap,
+                    viewMode = next.viewMode,
+                    byDay = next.byDay,
+                )
             api.putPref(KV_WALL_PREFS, ForHappyJson.encodeToString(WallPrefsSnapshot.serializer(), snap))
         }
     }
 
     var filterBackStack by remember { mutableStateOf<List<WallFilterState>>(emptyList()) }
 
-    fun applyFilter(next: WallFilterState, recordHistory: Boolean = true) {
+    fun applyFilter(
+        next: WallFilterState,
+        recordHistory: Boolean = true,
+    ) {
         if (recordHistory && next != filter) {
-            val prevDrill = filter.series.isNotBlank() ||
-                filter.author.isNotBlank() ||
-                filter.tags.isNotEmpty() ||
-                filter.fromDay != null ||
-                filter.focusMemeId != null ||
-                filter.viewMode == "pager"
-            val nextDrill = next.series.isNotBlank() ||
-                next.author.isNotBlank() ||
-                next.tags.isNotEmpty() ||
-                next.fromDay != null ||
-                next.focusMemeId != null ||
-                next.viewMode == "pager"
+            val prevDrill =
+                filter.series.isNotBlank() ||
+                    filter.author.isNotBlank() ||
+                    filter.tags.isNotEmpty() ||
+                    filter.fromDay != null ||
+                    filter.focusMemeId != null ||
+                    filter.viewMode == "pager"
+            val nextDrill =
+                next.series.isNotBlank() ||
+                    next.author.isNotBlank() ||
+                    next.tags.isNotEmpty() ||
+                    next.fromDay != null ||
+                    next.focusMemeId != null ||
+                    next.viewMode == "pager"
             if (prevDrill || nextDrill) {
                 filterBackStack = (filterBackStack + filter).takeLast(10)
             }
@@ -455,16 +475,18 @@ fun WallScreen(
         fabVisible = true
     }
 
-    val hasDrillDownFilter = filter.series.isNotBlank() ||
-        filter.author.isNotBlank() ||
-        filter.tags.isNotEmpty() ||
-        filter.fromDay != null ||
-        filter.focusMemeId != null
+    val hasDrillDownFilter =
+        filter.series.isNotBlank() ||
+            filter.author.isNotBlank() ||
+            filter.tags.isNotEmpty() ||
+            filter.fromDay != null ||
+            filter.focusMemeId != null
     BackHandler(
-        enabled = showFabMenu ||
-            filterBackStack.isNotEmpty() ||
-            hasDrillDownFilter ||
-            filter.viewMode == "pager",
+        enabled =
+            showFabMenu ||
+                filterBackStack.isNotEmpty() ||
+                hasDrillDownFilter ||
+                filter.viewMode == "pager",
     ) {
         when {
             showFabMenu -> showFabMenu = false
@@ -473,20 +495,22 @@ fun WallScreen(
                 filterBackStack = filterBackStack.dropLast(1)
                 applyFilter(prev, recordHistory = false)
             }
-            hasDrillDownFilter -> applyFilter(
-                filter.copy(
-                    series = "",
-                    author = "",
-                    tags = emptySet(),
-                    fromDay = null,
-                    focusMemeId = null,
-                ),
-                recordHistory = false,
-            )
-            filter.viewMode == "pager" -> applyFilter(
-                filter.copy(viewMode = "dual"),
-                recordHistory = false,
-            )
+            hasDrillDownFilter ->
+                applyFilter(
+                    filter.copy(
+                        series = "",
+                        author = "",
+                        tags = emptySet(),
+                        fromDay = null,
+                        focusMemeId = null,
+                    ),
+                    recordHistory = false,
+                )
+            filter.viewMode == "pager" ->
+                applyFilter(
+                    filter.copy(viewMode = "dual"),
+                    recordHistory = false,
+                )
         }
     }
 
@@ -511,17 +535,21 @@ fun WallScreen(
         notices = noticesDef.await()
     }
 
-    fun reload(curFilter: WallFilterState = filter, asRefresh: Boolean = false) {
+    fun reload(
+        curFilter: WallFilterState = filter,
+        asRefresh: Boolean = false,
+    ) {
         scope.launch {
             if (asRefresh) refreshing = true else loading = true
             val flushOk = seenTracker?.flushNow() ?: true
             unseenAnchor = null
             currentPage = 1
-            val guestSnap = if (me == null && curFilter.unseenOnly) {
-                seenTracker?.guestSeenSnapshot().orEmpty()
-            } else {
-                emptyList()
-            }
+            val guestSnap =
+                if (me == null && curFilter.unseenOnly) {
+                    seenTracker?.guestSeenSnapshot().orEmpty()
+                } else {
+                    emptyList()
+                }
             val useFlatPage = curFilter.fromDay == null && curFilter.focusMemeId == null
             val tagsCsv = curFilter.tags.takeIf { it.isNotEmpty() }?.joinToString(",")
             val q = curFilter.searchQuery.trim().ifBlank { null }
@@ -529,43 +557,45 @@ fun WallScreen(
             val series = curFilter.series.trim().ifBlank { null }
             val nsfwParam = curFilter.nsfwQueryValue()
 
-            val pageDef = async {
-                api.fetchMemesPage(
-                    limit = 40,
-                    offset = 0,
-                    page = if (useFlatPage) 1 else null,
-                    day = curFilter.fromDay,
-                    focus = curFilter.focusMemeId,
-                    tag = tagsCsv,
-                    query = q,
-                    series = series,
-                    sort = curFilter.sort,
-                    unseenOnly = curFilter.unseenOnly,
-                    beforeAnchor = null,
-                    guestSeenIds = guestSnap,
-                    textFilter = curFilter.textFilter,
-                    nsfwModeParam = nsfwParam,
-                    author = author,
-                )
-            }
-            val daysDef = async {
-                if (curFilter.isByDay) {
-                    api.fetchDays(
-                        limitDays = 45,
-                        fromDay = curFilter.fromDay,
+            val pageDef =
+                async {
+                    api.fetchMemesPage(
+                        limit = 40,
+                        offset = 0,
+                        page = if (useFlatPage) 1 else null,
+                        day = curFilter.fromDay,
+                        focus = curFilter.focusMemeId,
                         tag = tagsCsv,
-                        search = q,
+                        query = q,
+                        series = series,
                         sort = curFilter.sort,
                         unseenOnly = curFilter.unseenOnly,
+                        beforeAnchor = null,
                         guestSeenIds = guestSnap,
                         textFilter = curFilter.textFilter,
                         nsfwModeParam = nsfwParam,
                         author = author,
                     )
-                } else {
-                    null
                 }
-            }
+            val daysDef =
+                async {
+                    if (curFilter.isByDay) {
+                        api.fetchDays(
+                            limitDays = 45,
+                            fromDay = curFilter.fromDay,
+                            tag = tagsCsv,
+                            search = q,
+                            sort = curFilter.sort,
+                            unseenOnly = curFilter.unseenOnly,
+                            guestSeenIds = guestSnap,
+                            textFilter = curFilter.textFilter,
+                            nsfwModeParam = nsfwParam,
+                            author = author,
+                        )
+                    } else {
+                        null
+                    }
+                }
 
             val page = pageDef.await()
             val daysResp = daysDef.await()
@@ -577,11 +607,12 @@ fun WallScreen(
             }
             unseenAnchor = page.anchor
             seenTracker?.ingestFetchedMemes(page.items)
-            val filtered = if (curFilter.unseenOnly) {
-                page.items.filter { seenTracker?.isSeen(it.id, it.seenAt) != true }
-            } else {
-                page.items
-            }
+            val filtered =
+                if (curFilter.unseenOnly) {
+                    page.items.filter { seenTracker?.isSeen(it.id, it.seenAt) != true }
+                } else {
+                    page.items
+                }
             memes = filtered
             fetchOffset = page.offset + page.items.size
             hasMore = page.more
@@ -622,11 +653,12 @@ fun WallScreen(
             if (filter.unseenOnly) {
                 seenTracker?.flushNow()
             }
-            val guestSnap = if (me == null && filter.unseenOnly) {
-                seenTracker?.guestSeenSnapshot().orEmpty()
-            } else {
-                emptyList()
-            }
+            val guestSnap =
+                if (me == null && filter.unseenOnly) {
+                    seenTracker?.guestSeenSnapshot().orEmpty()
+                } else {
+                    emptyList()
+                }
             val useFlatPage = filter.fromDay == null && filter.focusMemeId == null
             val tagsCsv = filter.tags.takeIf { it.isNotEmpty() }?.joinToString(",")
             val q = filter.searchQuery.trim().ifBlank { null }
@@ -640,22 +672,23 @@ fun WallScreen(
             while (hops < 3 && accAppended.isEmpty() && hasMore) {
                 hops += 1
                 val nextPage = if (useFlatPage) currentPage + 1 else null
-                val page = api.fetchMemesPage(
-                    limit = 30,
-                    offset = fetchOffset,
-                    page = nextPage,
-                    day = filter.fromDay,
-                    tag = tagsCsv,
-                    query = q,
-                    series = series,
-                    sort = filter.sort,
-                    unseenOnly = filter.unseenOnly,
-                    beforeAnchor = unseenAnchor,
-                    guestSeenIds = guestSnap,
-                    textFilter = filter.textFilter,
-                    nsfwModeParam = nsfwParam,
-                    author = author,
-                )
+                val page =
+                    api.fetchMemesPage(
+                        limit = 30,
+                        offset = fetchOffset,
+                        page = nextPage,
+                        day = filter.fromDay,
+                        tag = tagsCsv,
+                        query = q,
+                        series = series,
+                        sort = filter.sort,
+                        unseenOnly = filter.unseenOnly,
+                        beforeAnchor = unseenAnchor,
+                        guestSeenIds = guestSnap,
+                        textFilter = filter.textFilter,
+                        nsfwModeParam = nsfwParam,
+                        author = author,
+                    )
                 if (useFlatPage) {
                     currentPage += 1
                 }
@@ -663,9 +696,10 @@ fun WallScreen(
                     unseenAnchor = page.anchor
                 }
                 seenTracker?.ingestFetchedMemes(page.items)
-                val batch = page.items.filter { existingIds.add(it.id) }.let { list ->
-                    if (filter.unseenOnly) list.filter { seenTracker?.isSeen(it.id, it.seenAt) != true } else list
-                }
+                val batch =
+                    page.items.filter { existingIds.add(it.id) }.let { list ->
+                        if (filter.unseenOnly) list.filter { seenTracker?.isSeen(it.id, it.seenAt) != true } else list
+                    }
                 accAppended = accAppended + batch
                 fetchOffset = page.offset + page.items.size
                 hasMore = page.more && page.items.isNotEmpty()
@@ -713,15 +747,19 @@ fun WallScreen(
         }
     }
 
-    val entries = remember(memes, adjustedDaysMeta, filter.isByDay) {
-        buildFeedEntries(memes, adjustedDaysMeta, filter.isByDay)
-    }
+    val entries =
+        remember(memes, adjustedDaysMeta, filter.isByDay) {
+            buildFeedEntries(memes, adjustedDaysMeta, filter.isByDay)
+        }
 
     // Auto-pagination trigger when scrolling near bottom
     val nearEnd by remember(entries.size) {
         derivedStateOf {
             val total = entries.size
-            val lastVisible = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val lastVisible =
+                gridState.layoutInfo.visibleItemsInfo
+                    .lastOrNull()
+                    ?.index ?: 0
             total > 0 && lastVisible >= total - 6
         }
     }
@@ -737,9 +775,14 @@ fun WallScreen(
         snapshotFlow { gridState.firstVisibleItemIndex }
             .debounce(400L)
             .collect { firstIdx ->
-                if (firstIdx > 50) showJumpTopPill = true else if (firstIdx <= 3) showJumpTopPill = false
-                val card = entries.drop(firstIdx).filterIsInstance<WallFeedEntry.MemeCard>().firstOrNull()
-                    ?: return@collect
+                if (firstIdx > 50) {
+                    showJumpTopPill = true
+                } else if (firstIdx <= 3) {
+                    showJumpTopPill = false
+                }
+                val card =
+                    entries.drop(firstIdx).filterIsInstance<WallFeedEntry.MemeCard>().firstOrNull()
+                        ?: return@collect
                 api.putPref(
                     KV_WALL_POS,
                     ForHappyJson.encodeToString(WallPosSnapshot.serializer(), WallPosSnapshot(card.meme.id, card.meme.resolvedDay)),
@@ -748,19 +791,21 @@ fun WallScreen(
     }
 
     // Keep detail-revealed-only states clean when leaving foreground
-    val activeNotice = remember(notices, dismissedNoticeIds) {
-        notices.firstOrNull { !dismissedNoticeIds.contains(it.id) }
-    }
+    val activeNotice =
+        remember(notices, dismissedNoticeIds) {
+            notices.firstOrNull { !dismissedNoticeIds.contains(it.id) }
+        }
     val topBarDpOffset = with(density) { topBarOffsetPx.roundToInt() }
     val showTopBarVisible = filter.viewMode != "pager"
     val collapsedFrac = (-topBarOffsetPx / topBarCollapseSpanPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
     val classicBarHeight = ForHappyDimens.topBarHeight * (1f - collapsedFrac)
-    val classicTopFeedPad = when {
-        palette.isModernUi || !showTopBarVisible -> 0.dp
-        activeNotice != null -> classicBarHeight + 33.dp
-        classicBarHeight > 1.dp -> classicBarHeight + 1.dp
-        else -> 0.dp
-    }
+    val classicTopFeedPad =
+        when {
+            palette.isModernUi || !showTopBarVisible -> 0.dp
+            activeNotice != null -> classicBarHeight + 33.dp
+            classicBarHeight > 1.dp -> classicBarHeight + 1.dp
+            else -> 0.dp
+        }
 
     @Composable
     fun WallHeaderContent(isModern: Boolean) {
@@ -775,11 +820,12 @@ fun WallScreen(
             ) {
                 if (isModern || classicBarHeight > 1.dp) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(rowHeight)
-                            .let { mod -> if (isModern) mod else mod.offset { IntOffset(0, topBarDpOffset) } }
-                            .padding(horizontal = if (isModern) 16.dp else 12.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(rowHeight)
+                                .let { mod -> if (isModern) mod else mod.offset { IntOffset(0, topBarDpOffset) } }
+                                .padding(horizontal = if (isModern) 16.dp else 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -789,53 +835,59 @@ fun WallScreen(
                             horizontalArrangement = Arrangement.spacedBy(if (isModern) 10.dp else 8.dp),
                         ) {
                             when {
-                                filter.series.isNotBlank() -> ActiveHeaderFilterChip(
-                                    label = filter.series,
-                                    onClear = { applyFilter(filter.copy(series = "", fromDay = null, focusMemeId = null)) },
-                                )
-                                filter.author.isNotBlank() -> ActiveHeaderFilterChip(
-                                    label = "@${filter.author.substringBefore(',')}",
-                                    onClear = { applyFilter(filter.copy(author = "", fromDay = null, focusMemeId = null)) },
-                                )
-                                filter.tags.isNotEmpty() -> ActiveHeaderFilterChip(
-                                    label = "#${filter.tags.first()}" + if (filter.tags.size > 1) " +${filter.tags.size - 1}" else "",
-                                    onClear = { applyFilter(filter.copy(tags = emptySet(), fromDay = null, focusMemeId = null)) },
-                                )
-                                isModern -> Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
+                                filter.series.isNotBlank() ->
+                                    ActiveHeaderFilterChip(
+                                        label = filter.series,
+                                        onClear = { applyFilter(filter.copy(series = "", fromDay = null, focusMemeId = null)) },
+                                    )
+                                filter.author.isNotBlank() ->
+                                    ActiveHeaderFilterChip(
+                                        label = "@${filter.author.substringBefore(',')}",
+                                        onClear = { applyFilter(filter.copy(author = "", fromDay = null, focusMemeId = null)) },
+                                    )
+                                filter.tags.isNotEmpty() ->
+                                    ActiveHeaderFilterChip(
+                                        label = "#${filter.tags.first()}" + if (filter.tags.size > 1) " +${filter.tags.size - 1}" else "",
+                                        onClear = { applyFilter(filter.copy(tags = emptySet(), fromDay = null, focusMemeId = null)) },
+                                    )
+                                isModern ->
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Text(
+                                            text = "图廊",
+                                            color = palette.text,
+                                            fontSize = 22.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            letterSpacing = (-0.5).sp,
+                                        )
+                                        Box(
+                                            modifier =
+                                                Modifier
+                                                    .size(6.dp)
+                                                    .clip(CircleShape)
+                                                    .background(palette.primary),
+                                        )
+                                    }
+                                else ->
                                     Text(
                                         text = "图廊",
                                         color = palette.text,
-                                        fontSize = 22.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = (-0.5).sp,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
                                     )
-                                    Box(
-                                        modifier = Modifier
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(palette.primary),
-                                    )
-                                }
-                                else -> Text(
-                                    text = "图廊",
-                                    color = palette.text,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
                             }
 
                             Surface(
                                 color = if (isModern) palette.surface2.copy(alpha = 0.9f) else palette.surface2,
                                 shape = RoundedCornerShape(999.dp),
-                                modifier = Modifier
-                                    .then(
-                                        if (isModern) Modifier else Modifier.border(1.dp, palette.line, RoundedCornerShape(999.dp)),
-                                    )
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .clickable { showBrowseSettings = true },
+                                modifier =
+                                    Modifier
+                                        .then(
+                                            if (isModern) Modifier else Modifier.border(1.dp, palette.line, RoundedCornerShape(999.dp)),
+                                        ).clip(RoundedCornerShape(999.dp))
+                                        .clickable { showBrowseSettings = true },
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = if (isModern) 5.dp else 4.dp),
@@ -868,9 +920,10 @@ fun WallScreen(
                                 Surface(
                                     color = palette.gold.copy(alpha = 0.14f),
                                     shape = RoundedCornerShape(999.dp),
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .clickable(enabled = onClickMoyuPill != null) { onClickMoyuPill?.invoke() },
+                                    modifier =
+                                        Modifier
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .clickable(enabled = onClickMoyuPill != null) { onClickMoyuPill?.invoke() },
                                 ) {
                                     Text(
                                         text = pill,
@@ -887,11 +940,12 @@ fun WallScreen(
 
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(if (isModern) 36.dp else 40.dp)
-                                    .clip(CircleShape)
-                                    .let { if (isModern) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
-                                    .clickable { showSearchScreen = true },
+                                modifier =
+                                    Modifier
+                                        .size(if (isModern) 36.dp else 40.dp)
+                                        .clip(CircleShape)
+                                        .let { if (isModern) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
+                                        .clickable { showSearchScreen = true },
                             ) {
                                 Icon(Icons.Rounded.Search, contentDescription = "搜索", tint = palette.text, modifier = Modifier.size(if (isModern) 19.dp else 21.dp))
                             }
@@ -915,18 +969,23 @@ fun WallScreen(
                 }
 
                 if (activeNotice != null) {
-                    val plainLine = remember(activeNotice.id, activeNotice.body) {
-                        activeNotice.body.replace("**", "").replace(Regex("\\s+"), " ").trim()
-                    }
+                    val plainLine =
+                        remember(activeNotice.id, activeNotice.body) {
+                            activeNotice.body
+                                .replace("**", "")
+                                .replace(Regex("\\s+"), " ")
+                                .trim()
+                        }
                     if (isModern) {
                         Surface(
                             color = palette.primaryContainer.copy(alpha = if (palette.isDark) 0.55f else 0.85f),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 6.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable { activeNoticeDetail = activeNotice },
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 6.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { activeNoticeDetail = activeNotice },
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -946,29 +1005,31 @@ fun WallScreen(
                                     imageVector = Icons.Rounded.Close,
                                     contentDescription = "关闭公告",
                                     tint = palette.muted,
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .clickable {
-                                            val next = dismissedNoticeIds + activeNotice.id
-                                            dismissedNoticeIds = next
-                                            scope.launch {
-                                                api.putPref(
-                                                    KV_DISMISSED_NOTICES,
-                                                    ForHappyJson.encodeToString(ListSerializer(Long.serializer()), next.toList().takeLast(50)),
-                                                )
-                                            }
-                                        },
+                                    modifier =
+                                        Modifier
+                                            .size(16.dp)
+                                            .clickable {
+                                                val next = dismissedNoticeIds + activeNotice.id
+                                                dismissedNoticeIds = next
+                                                scope.launch {
+                                                    api.putPref(
+                                                        KV_DISMISSED_NOTICES,
+                                                        ForHappyJson.encodeToString(ListSerializer(Long.serializer()), next.toList().takeLast(50)),
+                                                    )
+                                                }
+                                            },
                                 )
                             }
                         }
                     } else {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(32.dp)
-                                .background(palette.primaryContainer.copy(alpha = 0.55f))
-                                .clickable { activeNoticeDetail = activeNotice }
-                                .padding(horizontal = 12.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(32.dp)
+                                    .background(palette.primaryContainer.copy(alpha = 0.55f))
+                                    .clickable { activeNoticeDetail = activeNotice }
+                                    .padding(horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
@@ -985,18 +1046,19 @@ fun WallScreen(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = "关闭公告",
                                 tint = palette.muted,
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .clickable {
-                                        val next = dismissedNoticeIds + activeNotice.id
-                                        dismissedNoticeIds = next
-                                        scope.launch {
-                                            api.putPref(
-                                                KV_DISMISSED_NOTICES,
-                                                ForHappyJson.encodeToString(ListSerializer(Long.serializer()), next.toList().takeLast(50)),
-                                            )
-                                        }
-                                    },
+                                modifier =
+                                    Modifier
+                                        .size(16.dp)
+                                        .clickable {
+                                            val next = dismissedNoticeIds + activeNotice.id
+                                            dismissedNoticeIds = next
+                                            scope.launch {
+                                                api.putPref(
+                                                    KV_DISMISSED_NOTICES,
+                                                    ForHappyJson.encodeToString(ListSerializer(Long.serializer()), next.toList().takeLast(50)),
+                                                )
+                                            }
+                                        },
                             )
                         }
                         HorizontalDivider(color = palette.line)
@@ -1010,31 +1072,35 @@ fun WallScreen(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(palette.bg),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(palette.bg),
     ) {
         // Feed Area (Dual / Single / Immersive Vertical Pager)
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = classicTopFeedPad)
-                .onGloballyPositioned { coords ->
-                    val b = coords.boundsInWindow()
-                    val headerOccludePx = if (palette.isModernUi && showTopBarVisible && filter.viewMode != "pager") {
-                        with(density) { (statusTopPad + 52.dp + if (activeNotice != null) 40.dp else 0.dp).toPx() + topBarOffsetPx }.coerceAtLeast(0f)
-                    } else {
-                        0f
-                    }
-                    val dockOccludePx = if (palette.isModernUi && fabVisible && filter.viewMode != "pager") {
-                        with(density) { (navBottomPad + 76.dp).toPx() }
-                    } else {
-                        0f
-                    }
-                    val visTop = b.top + headerOccludePx
-                    val visBottom = (b.bottom - dockOccludePx).coerceAtLeast(visTop + 1f)
-                    feedViewportRect = RectF(b.left, visTop, b.right, visBottom)
-                },
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = classicTopFeedPad)
+                    .onGloballyPositioned { coords ->
+                        val b = coords.boundsInWindow()
+                        val headerOccludePx =
+                            if (palette.isModernUi && showTopBarVisible && filter.viewMode != "pager") {
+                                with(density) { (statusTopPad + 52.dp + if (activeNotice != null) 40.dp else 0.dp).toPx() + topBarOffsetPx }.coerceAtLeast(0f)
+                            } else {
+                                0f
+                            }
+                        val dockOccludePx =
+                            if (palette.isModernUi && fabVisible && filter.viewMode != "pager") {
+                                with(density) { (navBottomPad + 76.dp).toPx() }
+                            } else {
+                                0f
+                            }
+                        val visTop = b.top + headerOccludePx
+                        val visBottom = (b.bottom - dockOccludePx).coerceAtLeast(visTop + 1f)
+                        feedViewportRect = RectF(b.left, visTop, b.right, visBottom)
+                    },
         ) {
             if (loading && memes.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1044,11 +1110,12 @@ fun WallScreen(
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            text = when {
-                                filter.unseenOnly -> "全都看过了"
-                                filter.searchQuery.isNotBlank() -> "没搜到“${filter.searchQuery}”"
-                                else -> "当前筛选条件下暂无梗图"
-                            },
+                            text =
+                                when {
+                                    filter.unseenOnly -> "全都看过了"
+                                    filter.searchQuery.isNotBlank() -> "没搜到“${filter.searchQuery}”"
+                                    else -> "当前筛选条件下暂无梗图"
+                                },
                             color = palette.muted,
                             fontSize = 14.sp,
                         )
@@ -1083,15 +1150,18 @@ fun WallScreen(
                         } else {
                             scope.launch {
                                 api.toggleLike(meme.id)
-                                memes = memes.map { cur ->
-                                    if (cur.id == meme.id) {
-                                        cur.copy(
-                                            liked = !cur.liked,
-                                            likes = if (cur.liked) maxOf(0, cur.likes - 1) else cur.likes + 1,
-                                            likeCount = if (cur.liked) maxOf(0, cur.likeCount - 1) else cur.likeCount + 1,
-                                        )
-                                    } else cur
-                                }
+                                memes =
+                                    memes.map { cur ->
+                                        if (cur.id == meme.id) {
+                                            cur.copy(
+                                                liked = !cur.liked,
+                                                likes = if (cur.liked) maxOf(0, cur.likes - 1) else cur.likes + 1,
+                                                likeCount = if (cur.liked) maxOf(0, cur.likeCount - 1) else cur.likeCount + 1,
+                                            )
+                                        } else {
+                                            cur
+                                        }
+                                    }
                             }
                         }
                     },
@@ -1103,20 +1173,22 @@ fun WallScreen(
                 PullToRefreshBox(
                     isRefreshing = refreshing,
                     onRefresh = { reload(filter, asRefresh = true) },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .nestedScroll(nestedScrollConnection),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .nestedScroll(nestedScrollConnection),
                 ) {
                     LazyVerticalStaggeredGrid(
                         state = gridState,
                         columns = StaggeredGridCells.Fixed(columns),
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = if (palette.isModernUi) (if (columns == 1) 14.dp else 10.dp) else (if (columns == 1) 12.dp else 8.dp),
-                            end = if (palette.isModernUi) (if (columns == 1) 14.dp else 10.dp) else (if (columns == 1) 12.dp else 8.dp),
-                            top = if (palette.isModernUi) modernTopClearance else 8.dp,
-                            bottom = if (palette.isModernUi) modernBottomClearance else 8.dp,
-                        ),
+                        contentPadding =
+                            PaddingValues(
+                                start = if (palette.isModernUi) (if (columns == 1) 14.dp else 10.dp) else (if (columns == 1) 12.dp else 8.dp),
+                                end = if (palette.isModernUi) (if (columns == 1) 14.dp else 10.dp) else (if (columns == 1) 12.dp else 8.dp),
+                                top = if (palette.isModernUi) modernTopClearance else 8.dp,
+                                bottom = if (palette.isModernUi) modernBottomClearance else 8.dp,
+                            ),
                         horizontalArrangement = Arrangement.spacedBy(if (palette.isModernUi) 10.dp else 8.dp),
                         verticalItemSpacing = if (palette.isModernUi) 10.dp else 8.dp,
                     ) {
@@ -1139,11 +1211,12 @@ fun WallScreen(
                                 is WallFeedEntry.DayHeader -> {
                                     if (palette.isModernUi) {
                                         Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .clickable { showDayJumpSheet = true }
-                                                .padding(horizontal = 4.dp, vertical = 6.dp),
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .clickable { showDayJumpSheet = true }
+                                                    .padding(horizontal = 4.dp, vertical = 6.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
@@ -1181,10 +1254,11 @@ fun WallScreen(
                                             }
                                             Box(
                                                 contentAlignment = Alignment.Center,
-                                                modifier = Modifier
-                                                    .size(30.dp)
-                                                    .clip(CircleShape)
-                                                    .background(palette.surface2.copy(alpha = 0.85f)),
+                                                modifier =
+                                                    Modifier
+                                                        .size(30.dp)
+                                                        .clip(CircleShape)
+                                                        .background(palette.surface2.copy(alpha = 0.85f)),
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Rounded.CalendarMonth,
@@ -1196,19 +1270,21 @@ fun WallScreen(
                                         }
                                     } else {
                                         Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(36.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .clickable { showDayJumpSheet = true }
-                                                .padding(horizontal = 4.dp),
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .height(36.dp)
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .clickable { showDayJumpSheet = true }
+                                                    .padding(horizontal = 4.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            val suffix = buildString {
-                                                append(" · ${entry.totalCount} 帖")
-                                                if (entry.unseenCount > 0) append(" · 未看 ${entry.unseenCount}")
-                                            }
+                                            val suffix =
+                                                buildString {
+                                                    append(" · ${entry.totalCount} 帖")
+                                                    if (entry.unseenCount > 0) append(" · 未看 ${entry.unseenCount}")
+                                                }
                                             Text(
                                                 text = entry.label + suffix,
                                                 color = palette.text,
@@ -1257,15 +1333,18 @@ fun WallScreen(
                                             } else {
                                                 scope.launch {
                                                     api.toggleLike(entry.meme.id)
-                                                    memes = memes.map { cur ->
-                                                        if (cur.id == entry.meme.id) {
-                                                            cur.copy(
-                                                                liked = !cur.liked,
-                                                                likes = if (cur.liked) maxOf(0, cur.likes - 1) else cur.likes + 1,
-                                                                likeCount = if (cur.liked) maxOf(0, cur.likeCount - 1) else cur.likeCount + 1,
-                                                            )
-                                                        } else cur
-                                                    }
+                                                    memes =
+                                                        memes.map { cur ->
+                                                            if (cur.id == entry.meme.id) {
+                                                                cur.copy(
+                                                                    liked = !cur.liked,
+                                                                    likes = if (cur.liked) maxOf(0, cur.likes - 1) else cur.likes + 1,
+                                                                    likeCount = if (cur.liked) maxOf(0, cur.likeCount - 1) else cur.likeCount + 1,
+                                                                )
+                                                            } else {
+                                                                cur
+                                                            }
+                                                        }
                                                 }
                                             }
                                         },
@@ -1276,16 +1355,18 @@ fun WallScreen(
 
                         item(span = StaggeredGridItemSpan.FullLine) {
                             Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 14.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 14.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 when {
                                     loadingMore -> CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = palette.primary)
-                                    hasMore -> OutlinedButton(onClick = { loadMore() }) {
-                                        Text("加载更多", fontSize = 12.sp)
-                                    }
+                                    hasMore ->
+                                        OutlinedButton(onClick = { loadMore() }) {
+                                            Text("加载更多", fontSize = 12.sp)
+                                        }
                                     else -> Text("没有更多了", color = palette.muted, fontSize = 12.sp)
                                 }
                             }
@@ -1297,28 +1378,30 @@ fun WallScreen(
             // Floating return-to-today / top pill (`02a §4–5`)
             val showBackToday = filter.fromDay != null || filter.focusMemeId != null || showJumpTopPill
             if (showBackToday && filter.viewMode != "pager") {
-                val pillTopPad = if (palette.isModernUi) {
-                    statusTopPad + (if (collapsedFrac < 0.7f) 60.dp else 12.dp)
-                } else {
-                    10.dp
-                }
+                val pillTopPad =
+                    if (palette.isModernUi) {
+                        statusTopPad + (if (collapsedFrac < 0.7f) 60.dp else 12.dp)
+                    } else {
+                        10.dp
+                    }
                 Surface(
                     color = palette.primary,
                     shape = RoundedCornerShape(999.dp),
                     shadowElevation = if (palette.isModernUi) 6.dp else 3.dp,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = pillTopPad)
-                        .clickable {
-                            if (filter.fromDay != null || filter.focusMemeId != null) {
-                                applyFilter(filter.copy(fromDay = null, focusMemeId = null))
-                            } else {
-                                scope.launch {
-                                    gridState.animateScrollToItem(0)
-                                    showJumpTopPill = false
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = pillTopPad)
+                            .clickable {
+                                if (filter.fromDay != null || filter.focusMemeId != null) {
+                                    applyFilter(filter.copy(fromDay = null, focusMemeId = null))
+                                } else {
+                                    scope.launch {
+                                        gridState.animateScrollToItem(0)
+                                        showJumpTopPill = false
+                                    }
                                 }
-                            }
-                        },
+                            },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -1340,9 +1423,10 @@ fun WallScreen(
                 Surface(
                     color = Color.Black.copy(alpha = 0.8f),
                     shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = if (palette.isModernUi) navBottomPad + 86.dp else 18.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = if (palette.isModernUi) navBottomPad + 86.dp else 18.dp),
                 ) {
                     Text(msg, color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp))
                 }
@@ -1354,36 +1438,40 @@ fun WallScreen(
             if (palette.isModernUi) {
                 // Keep status bar clock & icons readable over scrolled cards even when top header slides away
                 Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .height(statusTopPad + 10.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    palette.bg.copy(alpha = 0.96f),
-                                    palette.bg.copy(alpha = 0.78f),
-                                    Color.Transparent,
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(statusTopPad + 10.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors =
+                                        listOf(
+                                            palette.bg.copy(alpha = 0.96f),
+                                            palette.bg.copy(alpha = 0.78f),
+                                            Color.Transparent,
+                                        ),
                                 ),
                             ),
-                        ),
                 )
                 Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            translationY = topBarOffsetPx
-                            alpha = (1f - collapsedFrac * 1.15f).coerceIn(0f, 1f)
-                        },
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                translationY = topBarOffsetPx
+                                alpha = (1f - collapsedFrac * 1.15f).coerceIn(0f, 1f)
+                            },
                 ) {
                     WallHeaderContent(isModern = true)
                 }
             } else {
                 Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth(),
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth(),
                 ) {
                     WallHeaderContent(isModern = false)
                 }
@@ -1394,12 +1482,13 @@ fun WallScreen(
             visible = fabVisible && filter.viewMode != "pager",
             enter = scaleIn() + fadeIn(),
             exit = scaleOut() + fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(
-                    end = if (palette.isModernUi) 18.dp else 16.dp,
-                    bottom = if (palette.isModernUi) navBottomPad + 80.dp else 16.dp,
-                ),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(
+                        end = if (palette.isModernUi) 18.dp else 16.dp,
+                        bottom = if (palette.isModernUi) navBottomPad + 80.dp else 16.dp,
+                    ),
         ) {
             Box {
                 Surface(
@@ -1407,34 +1496,35 @@ fun WallScreen(
                     contentColor = palette.onPrimary,
                     shape = RoundedCornerShape(if (palette.isModernUi) 18.dp else 16.dp),
                     shadowElevation = if (palette.isModernUi) 10.dp else 6.dp,
-                    modifier = Modifier
-                        .size(if (palette.isModernUi) 54.dp else 56.dp)
-                        .clip(RoundedCornerShape(if (palette.isModernUi) 18.dp else 16.dp))
-                        .combinedClickable(
-                            onClick = {
-                                if (me == null) {
-                                    onRequireLogin()
-                                } else if (onOpenCompose != null) {
-                                    onOpenCompose(
-                                        ComposeLaunchRequest(
-                                            triggerSeq = System.currentTimeMillis(),
-                                            initialGenre = ComposeGenre.IMAGE,
-                                            autoOpenPicker = true,
-                                        ),
-                                    )
-                                } else {
-                                    showCompose = true
-                                }
-                            },
-                            onLongClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                if (me == null) {
-                                    onRequireLogin()
-                                } else {
-                                    showFabMenu = true
-                                }
-                            },
-                        ),
+                    modifier =
+                        Modifier
+                            .size(if (palette.isModernUi) 54.dp else 56.dp)
+                            .clip(RoundedCornerShape(if (palette.isModernUi) 18.dp else 16.dp))
+                            .combinedClickable(
+                                onClick = {
+                                    if (me == null) {
+                                        onRequireLogin()
+                                    } else if (onOpenCompose != null) {
+                                        onOpenCompose(
+                                            ComposeLaunchRequest(
+                                                triggerSeq = System.currentTimeMillis(),
+                                                initialGenre = ComposeGenre.IMAGE,
+                                                autoOpenPicker = true,
+                                            ),
+                                        )
+                                    } else {
+                                        showCompose = true
+                                    }
+                                },
+                                onLongClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (me == null) {
+                                        onRequireLogin()
+                                    } else {
+                                        showFabMenu = true
+                                    }
+                                },
+                            ),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.Add, contentDescription = "投稿")
@@ -1450,11 +1540,12 @@ fun WallScreen(
                         text = { Text("图文") },
                         onClick = {
                             showFabMenu = false
-                            val req = ComposeLaunchRequest(
-                                triggerSeq = System.currentTimeMillis(),
-                                initialGenre = ComposeGenre.IMAGE,
-                                autoOpenPicker = true,
-                            )
+                            val req =
+                                ComposeLaunchRequest(
+                                    triggerSeq = System.currentTimeMillis(),
+                                    initialGenre = ComposeGenre.IMAGE,
+                                    autoOpenPicker = true,
+                                )
                             if (onOpenCompose != null) onOpenCompose(req) else showCompose = true
                         },
                     )
@@ -1463,10 +1554,11 @@ fun WallScreen(
                         text = { Text("文字长帖") },
                         onClick = {
                             showFabMenu = false
-                            val req = ComposeLaunchRequest(
-                                triggerSeq = System.currentTimeMillis(),
-                                initialGenre = ComposeGenre.TEXT,
-                            )
+                            val req =
+                                ComposeLaunchRequest(
+                                    triggerSeq = System.currentTimeMillis(),
+                                    initialGenre = ComposeGenre.TEXT,
+                                )
                             if (onOpenCompose != null) onOpenCompose(req) else showCompose = true
                         },
                     )
@@ -1476,11 +1568,17 @@ fun WallScreen(
                         onClick = {
                             showFabMenu = false
                             val detected = SocialLinkDetector.detectFirstSocialLink(clipboard.getText()?.text)
-                            val req = ComposeLaunchRequest(
-                                triggerSeq = System.currentTimeMillis(),
-                                initialGenre = ComposeGenre.LINK,
-                                initialShareUrl = detected?.url ?: clipboard.getText()?.text?.trim().orEmpty(),
-                            )
+                            val req =
+                                ComposeLaunchRequest(
+                                    triggerSeq = System.currentTimeMillis(),
+                                    initialGenre = ComposeGenre.LINK,
+                                    initialShareUrl =
+                                        detected?.url ?: clipboard
+                                            .getText()
+                                            ?.text
+                                            ?.trim()
+                                            .orEmpty(),
+                                )
                             if (onOpenCompose != null) onOpenCompose(req) else showCompose = true
                         },
                     )
@@ -1568,16 +1666,17 @@ fun WallScreen(
             onAnchorsUpdated = { anchors = it },
             onOpenUrl = onOpenUrl,
             onStatusToast = { inlineToast = it },
-            onOpenEditWorkbench = onOpenCompose?.let { openCompose ->
-                { targetMeme ->
-                    openCompose(
-                        ComposeLaunchRequest(
-                            triggerSeq = System.currentTimeMillis(),
-                            editingMeme = targetMeme,
-                        ),
-                    )
-                }
-            },
+            onOpenEditWorkbench =
+                onOpenCompose?.let { openCompose ->
+                    { targetMeme ->
+                        openCompose(
+                            ComposeLaunchRequest(
+                                triggerSeq = System.currentTimeMillis(),
+                                editingMeme = targetMeme,
+                            ),
+                        )
+                    }
+                },
             onDismiss = { quickActionMeme = null },
         )
     }
@@ -1603,17 +1702,18 @@ fun WallScreen(
             },
             onAnchorsUpdated = { anchors = it },
             onOpenUrl = onOpenUrl,
-            onOpenEditWorkbench = onOpenCompose?.let { openCompose ->
-                { targetMeme ->
-                    selectedMemeId = null
-                    openCompose(
-                        ComposeLaunchRequest(
-                            triggerSeq = System.currentTimeMillis(),
-                            editingMeme = targetMeme,
-                        ),
-                    )
-                }
-            },
+            onOpenEditWorkbench =
+                onOpenCompose?.let { openCompose ->
+                    { targetMeme ->
+                        selectedMemeId = null
+                        openCompose(
+                            ComposeLaunchRequest(
+                                triggerSeq = System.currentTimeMillis(),
+                                editingMeme = targetMeme,
+                            ),
+                        )
+                    }
+                },
         )
     }
 
@@ -1638,15 +1738,18 @@ fun WallScreen(
                 } else {
                     scope.launch {
                         api.toggleLike(target.id)
-                        memes = memes.map { cur ->
-                            if (cur.id == target.id) {
-                                cur.copy(
-                                    liked = !cur.liked,
-                                    likes = if (cur.liked) maxOf(0, cur.likes - 1) else cur.likes + 1,
-                                    likeCount = if (cur.liked) maxOf(0, cur.likeCount - 1) else cur.likeCount + 1,
-                                )
-                            } else cur
-                        }
+                        memes =
+                            memes.map { cur ->
+                                if (cur.id == target.id) {
+                                    cur.copy(
+                                        liked = !cur.liked,
+                                        likes = if (cur.liked) maxOf(0, cur.likes - 1) else cur.likes + 1,
+                                        likeCount = if (cur.liked) maxOf(0, cur.likeCount - 1) else cur.likeCount + 1,
+                                    )
+                                } else {
+                                    cur
+                                }
+                            }
                     }
                 }
             },
@@ -1765,15 +1868,17 @@ private fun CleanMemeCard(
     val visibleRatio = computeVisibleAreaRatio(itemTopPx, itemBottomPx, viewportRect.top, viewportRect.bottom)
 
     val primaryMedia = remember(meme) { meme.mediaItems.firstOrNull() }
-    val rawUrl = remember(meme.id, isSingleColumn, useExtFallback) {
-        val candidate = if (isSingleColumn) {
-            primaryMedia?.resolvedFullUrl ?: meme.primaryImageUrl
-        } else {
-            meme.primaryImageUrl
+    val rawUrl =
+        remember(meme.id, isSingleColumn, useExtFallback) {
+            val candidate =
+                if (isSingleColumn) {
+                    primaryMedia?.resolvedFullUrl ?: meme.primaryImageUrl
+                } else {
+                    meme.primaryImageUrl
+                }
+            val rewritten = MediaUrlRewriter.rewriteMediaUrl(candidate)
+            if (useExtFallback && rewritten.isNotBlank()) MediaUrlRewriter.externalFallbackUrl(rewritten) else rewritten
         }
-        val rewritten = MediaUrlRewriter.rewriteMediaUrl(candidate)
-        if (useExtFallback && rewritten.isNotBlank()) MediaUrlRewriter.externalFallbackUrl(rewritten) else rewritten
-    }
 
     var mediaReady by remember(rawUrl) { mutableStateOf(rawUrl.isBlank()) }
     val hasVisual = rawUrl.isNotBlank()
@@ -1787,11 +1892,12 @@ private fun CleanMemeCard(
         }
     }
     DisposableEffect(lifecycleOwner, meme.id) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
-                revealed = false
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP) {
+                    revealed = false
+                }
             }
-        }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             revealed = false
@@ -1809,19 +1915,21 @@ private fun CleanMemeCard(
         scrollSpeedDpPerSec = scrollSpeedDpPerSec,
     )
 
-    val naturalRatio = remember(meme.effectiveWidth, meme.effectiveHeight) {
-        val w = meme.effectiveWidth ?: 0
-        val h = meme.effectiveHeight ?: 0
-        if (w > 0 && h > 0) w.toFloat() / h.toFloat() else null
-    }
-    val clampedAspect = remember(naturalRatio, isSingleColumn) {
-        when {
-            naturalRatio != null && !isSingleColumn -> naturalRatio.coerceIn(1f / 1.8f, 2.2f)
-            naturalRatio != null && isSingleColumn -> naturalRatio.coerceIn(0.42f, 2.4f)
-            isSingleColumn -> null
-            else -> 1f
+    val naturalRatio =
+        remember(meme.effectiveWidth, meme.effectiveHeight) {
+            val w = meme.effectiveWidth ?: 0
+            val h = meme.effectiveHeight ?: 0
+            if (w > 0 && h > 0) w.toFloat() / h.toFloat() else null
         }
-    }
+    val clampedAspect =
+        remember(naturalRatio, isSingleColumn) {
+            when {
+                naturalRatio != null && !isSingleColumn -> naturalRatio.coerceIn(1f / 1.8f, 2.2f)
+                naturalRatio != null && isSingleColumn -> naturalRatio.coerceIn(0.42f, 2.4f)
+                isSingleColumn -> null
+                else -> 1f
+            }
+        }
     val isCroppedLong = naturalRatio != null && (1f / naturalRatio) >= 1.8f
 
     fun handleCardTap() {
@@ -1844,45 +1952,46 @@ private fun CleanMemeCard(
         color = palette.surface,
         shape = cardShape,
         shadowElevation = if (palette.isModernUi && !palette.isDark) 2.dp else 0.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (palette.isModernUi) {
-                    if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, cardShape) else Modifier
-                } else {
-                    Modifier.border(1.dp, palette.line.copy(alpha = 0.7f), cardShape)
-                },
-            )
-            .onGloballyPositioned { coords ->
-                if (!hasVisual) {
-                    val b = coords.boundsInWindow()
-                    itemTopPx = b.top
-                    itemBottomPx = b.bottom
-                }
-            }
-            .combinedClickable(
-                onClick = { handleCardTap() },
-                onLongClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onLongPress()
-                },
-            ),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (palette.isModernUi) {
+                        if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, cardShape) else Modifier
+                    } else {
+                        Modifier.border(1.dp, palette.line.copy(alpha = 0.7f), cardShape)
+                    },
+                ).onGloballyPositioned { coords ->
+                    if (!hasVisual) {
+                        val b = coords.boundsInWindow()
+                        itemTopPx = b.top
+                        itemBottomPx = b.bottom
+                    }
+                }.combinedClickable(
+                    onClick = { handleCardTap() },
+                    onLongClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onLongPress()
+                    },
+                ),
     ) {
         Column {
             if (hasVisual) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .let { mod ->
-                            if (clampedAspect != null) mod.aspectRatio(clampedAspect)
-                            else mod.heightIn(min = 160.dp, max = 520.dp)
-                        }
-                        .onGloballyPositioned { coords ->
-                            val b = coords.boundsInWindow()
-                            itemTopPx = b.top
-                            itemBottomPx = b.bottom
-                        }
-                        .background(palette.surface2),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .let { mod ->
+                                if (clampedAspect != null) {
+                                    mod.aspectRatio(clampedAspect)
+                                } else {
+                                    mod.heightIn(min = 160.dp, max = 520.dp)
+                                }
+                            }.onGloballyPositioned { coords ->
+                                val b = coords.boundsInWindow()
+                                itemTopPx = b.top
+                                itemBottomPx = b.bottom
+                            }.background(palette.surface2),
                     contentAlignment = Alignment.Center,
                 ) {
                     AsyncImage(
@@ -1896,16 +2005,18 @@ private fun CleanMemeCard(
                                 useExtFallback = true
                             }
                         },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .let { if (isBlurred) it.blur(32.dp) else it },
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .let { if (isBlurred) it.blur(32.dp) else it },
                     )
 
                     if (isBlurred) {
                         Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .background(palette.blurOverlay),
+                            modifier =
+                                Modifier
+                                    .matchParentSize()
+                                    .background(palette.blurOverlay),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -1914,21 +2025,23 @@ private fun CleanMemeCard(
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
-                                style = TextStyle(
-                                    fontSize = 13.sp,
-                                    lineHeight = 17.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                ),
+                                style =
+                                    TextStyle(
+                                        fontSize = 13.sp,
+                                        lineHeight = 17.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                    ),
                             )
                         }
                         if (meme.isRisky) {
                             Surface(
                                 color = if (palette.isModernUi) Color(0x990A0C10) else Color.Black.copy(alpha = 0.62f),
                                 shape = RoundedCornerShape(if (palette.isModernUi) 999.dp else 6.dp),
-                                modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(6.dp),
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.BottomStart)
+                                        .padding(6.dp),
                             ) {
                                 Text(
                                     text = "敏感",
@@ -1936,11 +2049,12 @@ private fun CleanMemeCard(
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis,
-                                    style = TextStyle(
-                                        fontSize = 10.sp,
-                                        lineHeight = 13.sp,
-                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                    ),
+                                    style =
+                                        TextStyle(
+                                            fontSize = 10.sp,
+                                            lineHeight = 13.sp,
+                                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                        ),
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                                 )
                             }
@@ -1951,28 +2065,31 @@ private fun CleanMemeCard(
                                 text = "◐",
                                 color = Color.White.copy(alpha = 0.85f),
                                 fontSize = 12.sp,
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(6.dp),
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(6.dp),
                             )
                         }
 
                         // Media corner badges (`1/4`, `GIF` / `视频` / `LIVE`, `长图 ▤`)
                         val totalImages = maxOf(meme.imageCount, meme.mediaItems.size)
-                        val kindLabel = when {
-                            primaryMedia?.isVideo == true -> "▶ 视频"
-                            primaryMedia?.isLive == true -> "LIVE"
-                            primaryMedia?.isGif == true -> "GIF"
-                            totalImages > 1 -> "1/$totalImages"
-                            else -> null
-                        }
+                        val kindLabel =
+                            when {
+                                primaryMedia?.isVideo == true -> "▶ 视频"
+                                primaryMedia?.isLive == true -> "LIVE"
+                                primaryMedia?.isGif == true -> "GIF"
+                                totalImages > 1 -> "1/$totalImages"
+                                else -> null
+                            }
                         if (kindLabel != null) {
                             Surface(
                                 color = if (palette.isModernUi) Color(0x990A0C10) else Color.Black.copy(alpha = 0.60f),
                                 shape = RoundedCornerShape(if (palette.isModernUi) 999.dp else 6.dp),
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(6.dp),
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(6.dp),
                             ) {
                                 Text(
                                     text = kindLabel,
@@ -1988,9 +2105,10 @@ private fun CleanMemeCard(
                             Surface(
                                 color = if (palette.isModernUi) Color(0x990A0C10) else Color.Black.copy(alpha = 0.60f),
                                 shape = RoundedCornerShape(if (palette.isModernUi) 999.dp else 6.dp),
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(6.dp),
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .padding(6.dp),
                             ) {
                                 Text("长图 ▤", color = Color.White, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp))
                             }
@@ -1999,23 +2117,26 @@ private fun CleanMemeCard(
                 }
             } else {
                 // Pure-text card (`📝 文字帖` + first 4 lines)
-                val bodyPreview = meme.text?.takeIf { it.isNotBlank() && it != meme.title }
-                    ?: meme.content?.takeIf { it.isNotBlank() && it != meme.title }
-                    ?: meme.body.orEmpty()
+                val bodyPreview =
+                    meme.text?.takeIf { it.isNotBlank() && it != meme.title }
+                        ?: meme.content?.takeIf { it.isNotBlank() && it != meme.title }
+                        ?: meme.body.orEmpty()
                 if (palette.isModernUi) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(palette.surface2.copy(alpha = if (palette.isDark) 0.48f else 0.62f))
-                            .padding(12.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .background(palette.surface2.copy(alpha = if (palette.isDark) 0.48f else 0.62f))
+                                .padding(12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Box(
-                            modifier = Modifier
-                                .width(3.dp)
-                                .height(if (bodyPreview.isNotBlank()) 44.dp else 18.dp)
-                                .clip(CircleShape)
-                                .background(palette.primary),
+                            modifier =
+                                Modifier
+                                    .width(3.dp)
+                                    .height(if (bodyPreview.isNotBlank()) 44.dp else 18.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.primary),
                         )
                         Column(
                             modifier = Modifier.weight(1f),
@@ -2036,10 +2157,11 @@ private fun CleanMemeCard(
                     }
                 } else {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(palette.surface2.copy(alpha = 0.55f))
-                            .padding(10.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .background(palette.surface2.copy(alpha = 0.55f))
+                                .padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text("📝 文字帖", color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
@@ -2059,13 +2181,15 @@ private fun CleanMemeCard(
 
             // Below media: suppress extra details when blurred & risky (title + minimal footer only per `02a §7`)
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = if (palette.isModernUi) 11.dp else 10.dp, vertical = if (palette.isModernUi) 9.dp else 8.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = if (palette.isModernUi) 11.dp else 10.dp, vertical = if (palette.isModernUi) 9.dp else 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                val showTitleText = meme.title?.takeIf { it.isNotBlank() }
-                    ?: if (hasVisual) meme.text?.takeIf { it.isNotBlank() } else null
+                val showTitleText =
+                    meme.title?.takeIf { it.isNotBlank() }
+                        ?: if (hasVisual) meme.text?.takeIf { it.isNotBlank() } else null
                 if (!showTitleText.isNullOrBlank()) {
                     Text(
                         text = showTitleText,
@@ -2080,9 +2204,10 @@ private fun CleanMemeCard(
 
                 if (!isBlurred) {
                     // `02a §1.1`: <= 2 hottest quick replies
-                    val quickReplies = remember(meme.replyList, meme.replies, meme.myReply, me?.username) {
-                        meme.effectiveQuickReplies(me).sortedByDescending { it.n }
-                    }
+                    val quickReplies =
+                        remember(meme.replyList, meme.replies, meme.myReply, me?.username) {
+                            meme.effectiveQuickReplies(me).sortedByDescending { it.n }
+                        }
                     val shownBoosts = if (isSingleColumn) quickReplies.take(4) else quickReplies.take(2)
                     if (shownBoosts.isNotEmpty()) {
                         FlowRow(
@@ -2091,39 +2216,42 @@ private fun CleanMemeCard(
                         ) {
                             shownBoosts.forEach { qr ->
                                 Surface(
-                                    color = when {
-                                        qr.mine -> palette.primaryContainer
-                                        palette.isModernUi -> palette.surface2
-                                        else -> palette.primary.copy(alpha = 0.08f)
-                                    },
-                                    shape = RoundedCornerShape(999.dp),
-                                    modifier = Modifier
-                                        .then(
-                                            when {
-                                                palette.isModernUi && !qr.mine -> Modifier
-                                                palette.isModernUi && qr.mine -> Modifier.border(
-                                                    1.dp,
-                                                    palette.primary.copy(alpha = 0.45f),
-                                                    RoundedCornerShape(999.dp),
-                                                )
-                                                else -> Modifier.border(
-                                                    1.dp,
-                                                    if (qr.mine) palette.primary else palette.primary.copy(alpha = 0.25f),
-                                                    RoundedCornerShape(999.dp),
-                                                )
-                                            },
-                                        )
-                                        .clickable {
-                                            if (me == null) {
-                                                onRequireLogin()
-                                            } else {
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                scope.launch {
-                                                    val res = if (qr.mine) api.deleteMemeQuickReply(meme.id) else api.putMemeQuickReply(meme.id, qr.text)
-                                                    res.getOrNull()?.let(onMemeUpdated)
-                                                }
-                                            }
+                                    color =
+                                        when {
+                                            qr.mine -> palette.primaryContainer
+                                            palette.isModernUi -> palette.surface2
+                                            else -> palette.primary.copy(alpha = 0.08f)
                                         },
+                                    shape = RoundedCornerShape(999.dp),
+                                    modifier =
+                                        Modifier
+                                            .then(
+                                                when {
+                                                    palette.isModernUi && !qr.mine -> Modifier
+                                                    palette.isModernUi && qr.mine ->
+                                                        Modifier.border(
+                                                            1.dp,
+                                                            palette.primary.copy(alpha = 0.45f),
+                                                            RoundedCornerShape(999.dp),
+                                                        )
+                                                    else ->
+                                                        Modifier.border(
+                                                            1.dp,
+                                                            if (qr.mine) palette.primary else palette.primary.copy(alpha = 0.25f),
+                                                            RoundedCornerShape(999.dp),
+                                                        )
+                                                },
+                                            ).clickable {
+                                                if (me == null) {
+                                                    onRequireLogin()
+                                                } else {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    scope.launch {
+                                                        val res = if (qr.mine) api.deleteMemeQuickReply(meme.id) else api.putMemeQuickReply(meme.id, qr.text)
+                                                        res.getOrNull()?.let(onMemeUpdated)
+                                                    }
+                                                }
+                                            },
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
@@ -2148,10 +2276,12 @@ private fun CleanMemeCard(
                     }
 
                     // `02a §1.1`: <= 3 sticker reactions in dual waterfall (expanded in single column)
-                    val usedReactions = remember(meme.reactions) {
-                        meme.reactions.filter { it.count > 0 }
-                            .sortedWith(compareByDescending<com.jinhuan.forhappy.core.model.ChatReaction> { it.count }.thenByDescending { it.mine })
-                    }
+                    val usedReactions =
+                        remember(meme.reactions) {
+                            meme.reactions
+                                .filter { it.count > 0 }
+                                .sortedWith(compareByDescending<com.jinhuan.forhappy.core.model.ChatReaction> { it.count }.thenByDescending { it.mine })
+                        }
                     val shownRx = if (isSingleColumn) usedReactions.take(6) else usedReactions.take(3)
                     if (shownRx.isNotEmpty()) {
                         FlowRow(
@@ -2214,13 +2344,13 @@ private fun CleanMemeCard(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(3.dp),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onToggleLike()
-                                }
-                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                            modifier =
+                                Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onToggleLike()
+                                    }.padding(horizontal = 4.dp, vertical = 2.dp),
                         ) {
                             Icon(
                                 imageVector = if (meme.liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
@@ -2271,11 +2401,12 @@ private fun WallImmersivePagerFeed(
     val pagerState = rememberPagerState(pageCount = { memes.size })
     var showChrome by remember { mutableStateOf(true) }
     val pagerBottomInset = if (hasFloatingDock) 88.dp else 18.dp
-    val pagerBottomSysPad = if (hasFloatingDock) {
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    } else {
-        0.dp
-    }
+    val pagerBottomSysPad =
+        if (hasFloatingDock) {
+            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        } else {
+            0.dp
+        }
 
     LaunchedEffect(pagerState.currentPage, memes.size, hasMore) {
         if (hasMore && memes.isNotEmpty() && pagerState.currentPage >= memes.size - 4) {
@@ -2284,9 +2415,10 @@ private fun WallImmersivePagerFeed(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black),
     ) {
         VerticalPager(
             state = pagerState,
@@ -2318,20 +2450,21 @@ private fun WallImmersivePagerFeed(
             }
 
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(meme.id, isBlurred) {
-                        detectTapGestures(
-                            onTap = {
-                                if (isBlurred) revealed = true else showChrome = !showChrome
-                            },
-                            onDoubleTap = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                showHeartBurst = true
-                                if (!meme.liked) onToggleLike(meme)
-                            },
-                        )
-                    },
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .pointerInput(meme.id, isBlurred) {
+                            detectTapGestures(
+                                onTap = {
+                                    if (isBlurred) revealed = true else showChrome = !showChrome
+                                },
+                                onDoubleTap = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    showHeartBurst = true
+                                    if (!meme.liked) onToggleLike(meme)
+                                },
+                            )
+                        },
                 contentAlignment = Alignment.Center,
             ) {
                 if (mediaList.isNotEmpty()) {
@@ -2348,9 +2481,10 @@ private fun WallImmersivePagerFeed(
                             contentDescription = meme.safeLabel,
                             contentScale = ContentScale.Fit,
                             onSuccess = { mediaReady = true },
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .let { if (isBlurred) it.blur(32.dp) else it },
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .let { if (isBlurred) it.blur(32.dp) else it },
                         )
                     }
                 } else {
@@ -2365,9 +2499,10 @@ private fun WallImmersivePagerFeed(
 
                 if (isBlurred) {
                     Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(palette.blurOverlay),
+                        modifier =
+                            Modifier
+                                .matchParentSize()
+                                .background(palette.blurOverlay),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -2376,12 +2511,13 @@ private fun WallImmersivePagerFeed(
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
-                            style = TextStyle(
-                                fontSize = 14.sp,
-                                lineHeight = 18.sp,
-                                fontWeight = FontWeight.Medium,
-                                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                            ),
+                            style =
+                                TextStyle(
+                                    fontSize = 14.sp,
+                                    lineHeight = 18.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                ),
                         )
                     }
                 }
@@ -2397,11 +2533,12 @@ private fun WallImmersivePagerFeed(
                 if (showChrome) {
                     // Bottom info overlay
                     Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .fillMaxWidth()
-                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))))
-                            .padding(start = 16.dp, end = 76.dp, top = 28.dp, bottom = pagerBottomInset + pagerBottomSysPad),
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomStart)
+                                .fillMaxWidth()
+                                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))))
+                                .padding(start = 16.dp, end = 76.dp, top = 28.dp, bottom = pagerBottomInset + pagerBottomSysPad),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text("@${meme.authorDisplay}", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -2410,9 +2547,10 @@ private fun WallImmersivePagerFeed(
 
                     // Right-side vertical thumb action column (`♡ / ☺ / 「」 / 💬 / ⋯`)
                     Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 12.dp, bottom = pagerBottomInset + pagerBottomSysPad + 4.dp),
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 12.dp, bottom = pagerBottomInset + pagerBottomSysPad + 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
@@ -2432,9 +2570,10 @@ private fun WallImmersivePagerFeed(
 
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.clickable {
-                                if (me == null) onRequireLogin() else onOpenDetail(meme.id)
-                            },
+                            modifier =
+                                Modifier.clickable {
+                                    if (me == null) onRequireLogin() else onOpenDetail(meme.id)
+                                },
                         ) {
                             Text("「」", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                             Text("${meme.replyCount}", color = Color.White, fontSize = 11.sp)
@@ -2456,11 +2595,12 @@ private fun WallImmersivePagerFeed(
 
         if (showChrome) {
             Row(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .let { if (hasFloatingDock) it.statusBarsPadding() else it }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .let { if (hasFloatingDock) it.statusBarsPadding() else it }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -2536,9 +2676,11 @@ private fun buildFeedEntries(
 
 private fun formatDaySectionLabel(dayIso: String): String {
     val parsed = runCatching { LocalDate.parse(dayIso) }.getOrNull() ?: return dayIso
-    val today = Instant.ofEpochSecond(ServerClock.serverNowSec())
-        .atZone(ZoneId.of("Asia/Shanghai"))
-        .toLocalDate()
+    val today =
+        Instant
+            .ofEpochSecond(ServerClock.serverNowSec())
+            .atZone(ZoneId.of("Asia/Shanghai"))
+            .toLocalDate()
     return when (parsed) {
         today -> "今天"
         today.minusDays(1) -> "昨天"

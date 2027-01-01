@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,11 +20,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -40,7 +37,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +58,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinhuan.forhappy.core.chat.ChatSessionController
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.db.ForHappyDatabase
@@ -103,71 +98,82 @@ data class HubModuleEntry(
     val isNew: Boolean = false,
 )
 
-private val BUILT_IN_HUB_CATALOG = listOf(
-    HubModuleEntry("moyu", "摸鱼日历", "/moyu", "📅", "倒计时 · 每日日报"),
-    HubModuleEntry("road", "鞭打路线", "/road", "🛣️", "点子 · Bug · 投票评论"),
-    HubModuleEntry("pets", "鱼鱼谷", "/pets", "🐾", "小岛 · 擂台 · 串门 · 管家"),
-    HubModuleEntry("novels", "尽欢书房", "/novels", "📖", "连载书架 · 创作工坊"),
-    HubModuleEntry("gacha", "抽卡与集卡", "/gacha", "🃏", "星匣 · 52B巡展 · 原生图鉴"),
-    HubModuleEntry("wealth", "站内财富榜", "/wealth-rank", "🏆", "可用余额榜 · 累计总额榜"),
-    HubModuleEntry("isle_games", "谷内游乐与竞技", "/arcade", "🎪", "游乐馆 · 擂台 · 串门 · 榜单"),
-    HubModuleEntry("series", "图集专栏", "/series", "🗂️", "主题合集 · 专栏检索"),
-    HubModuleEntry("community_updates", "社区更新", "/community-updates", "📰", "功能上新 · 修复日志 · 需求"),
-)
+private val BUILT_IN_HUB_CATALOG =
+    listOf(
+        HubModuleEntry("moyu", "摸鱼日历", "/moyu", "📅", "倒计时 · 每日日报"),
+        HubModuleEntry("road", "鞭打路线", "/road", "🛣️", "点子 · Bug · 投票评论"),
+        HubModuleEntry("pets", "鱼鱼谷", "/pets", "🐾", "小岛 · 擂台 · 串门 · 管家"),
+        HubModuleEntry("novels", "尽欢书房", "/novels", "📖", "连载书架 · 创作工坊"),
+        HubModuleEntry("gacha", "抽卡与集卡", "/gacha", "🃏", "星匣 · 52B巡展 · 原生图鉴"),
+        HubModuleEntry("wealth", "站内财富榜", "/wealth-rank", "🏆", "可用余额榜 · 累计总额榜"),
+        HubModuleEntry("isle_games", "谷内游乐与竞技", "/arcade", "🎪", "游乐馆 · 擂台 · 串门 · 榜单"),
+        HubModuleEntry("series", "图集专栏", "/series", "🗂️", "主题合集 · 专栏检索"),
+        HubModuleEntry("community_updates", "社区更新", "/community-updates", "📰", "功能上新 · 修复日志 · 需求"),
+    )
 
 private val EXCLUDED_DYNAMIC_PREFIXES = listOf("/wall", "/chat", "/me", "/settings", "/dm")
 
-fun migrateLegacyPinnedHubId(rawId: String): String = when (rawId.trim()) {
-    "cards52b", "raffle" -> "gacha"
-    "arcade" -> "isle_games"
-    else -> rawId.trim()
-}
+fun migrateLegacyPinnedHubId(rawId: String): String =
+    when (rawId.trim()) {
+        "cards52b", "raffle" -> "gacha"
+        "arcade" -> "isle_games"
+        else -> rawId.trim()
+    }
 
 fun resolveHubCatalog(dynamicModules: List<DynamicModule>): List<HubModuleEntry> {
     val builtInRoutes = BUILT_IN_HUB_CATALOG.map { TopbarModuleScanner.normalizeModuleRoute(it.route) }.toSet()
-    val extras = dynamicModules.mapNotNull { mod ->
-        val normRoute = TopbarModuleScanner.normalizeModuleRoute(mod.route)
-        if (normRoute in builtInRoutes) return@mapNotNull null
-        if (TopbarModuleScanner.isRetiredRoute(normRoute)) return@mapNotNull null
-        if (EXCLUDED_DYNAMIC_PREFIXES.any { normRoute == it || normRoute.startsWith("$it/") }) return@mapNotNull null
-        val emoji = when (mod.iconKey.lowercase()) {
-            "book", "novel" -> "📚"
-            "game", "arcade" -> "🕹️"
-            "gift", "raffle" -> "🎁"
-            "chart", "rank" -> "📊"
-            "pet", "farm" -> "🌱"
-            "news" -> "📰"
-            else -> "✨"
+    val extras =
+        dynamicModules.mapNotNull { mod ->
+            val normRoute = TopbarModuleScanner.normalizeModuleRoute(mod.route)
+            if (normRoute in builtInRoutes) return@mapNotNull null
+            if (TopbarModuleScanner.isRetiredRoute(normRoute)) return@mapNotNull null
+            if (EXCLUDED_DYNAMIC_PREFIXES.any { normRoute == it || normRoute.startsWith("$it/") }) return@mapNotNull null
+            val emoji =
+                when (mod.iconKey.lowercase()) {
+                    "book", "novel" -> "📚"
+                    "game", "arcade" -> "🕹️"
+                    "gift", "raffle" -> "🎁"
+                    "chart", "rank" -> "📊"
+                    "pet", "farm" -> "🌱"
+                    "news" -> "📰"
+                    else -> "✨"
+                }
+            HubModuleEntry(
+                id = mod.id.ifBlank { "dyn_${normRoute.trimStart('/')}" },
+                label = mod.label,
+                route = normRoute,
+                emoji = emoji,
+                subtitle = normRoute,
+                isNew = mod.isNewFromTopbar,
+            )
         }
-        HubModuleEntry(
-            id = mod.id.ifBlank { "dyn_${normRoute.trimStart('/')}" },
-            label = mod.label,
-            route = normRoute,
-            emoji = emoji,
-            subtitle = normRoute,
-            isNew = mod.isNewFromTopbar,
-        )
-    }
     return BUILT_IN_HUB_CATALOG + extras
 }
 
-suspend fun loadPinnedHubIds(api: ForHappyApiClient, catalog: List<HubModuleEntry>): List<String> {
+suspend fun loadPinnedHubIds(
+    api: ForHappyApiClient,
+    catalog: List<HubModuleEntry>,
+): List<String> {
     val validIds = catalog.map { it.id }.toSet()
     val raw = api.getPref(KV_HUB_PINNED)
-    val parsed = if (!raw.isNullOrBlank()) {
-        runCatching { ForHappyJson.decodeFromString(ListSerializer(String.serializer()), raw) }
-            .getOrDefault(emptyList())
-            .map(::migrateLegacyPinnedHubId)
-            .filter { it in validIds }
-            .distinct()
-            .take(8)
-    } else {
-        emptyList()
-    }
+    val parsed =
+        if (!raw.isNullOrBlank()) {
+            runCatching { ForHappyJson.decodeFromString(ListSerializer(String.serializer()), raw) }
+                .getOrDefault(emptyList())
+                .map(::migrateLegacyPinnedHubId)
+                .filter { it in validIds }
+                .distinct()
+                .take(8)
+        } else {
+            emptyList()
+        }
     return parsed.ifEmpty { catalog.take(6).map { it.id } }
 }
 
-suspend fun savePinnedHubIds(api: ForHappyApiClient, ids: List<String>) {
+suspend fun savePinnedHubIds(
+    api: ForHappyApiClient,
+    ids: List<String>,
+) {
     val capped = ids.distinct().take(8)
     api.putPref(KV_HUB_PINNED, ForHappyJson.encodeToString(ListSerializer(String.serializer()), capped))
 }
@@ -240,25 +246,34 @@ fun HubScreen(
         onPinnedIdsChanged(loaded)
     }
 
-    fun openWebRouteEntry(rawRoute: String, label: String) {
+    fun openWebRouteEntry(
+        rawRoute: String,
+        label: String,
+    ) {
         val clean = rawRoute.trim()
         if (clean.startsWith("/me#") && me == null) {
             onRequireLogin()
             return
         }
-        val basePath = clean.substringBefore('?').substringBefore('#').trimEnd('/').ifBlank { "/" }
+        val basePath =
+            clean
+                .substringBefore('?')
+                .substringBefore('#')
+                .trimEnd('/')
+                .ifBlank { "/" }
         val match = catalog.firstOrNull { it.route.trimEnd('/') == basePath }
-        activeWebEntry = if (match != null && clean == match.route) {
-            match
-        } else {
-            HubModuleEntry(
-                id = match?.id ?: "route_${clean.hashCode()}",
-                label = label.ifBlank { match?.label ?: "探索页面" },
-                route = clean,
-                emoji = match?.emoji ?: "🌐",
-                subtitle = clean,
-            )
-        }
+        activeWebEntry =
+            if (match != null && clean == match.route) {
+                match
+            } else {
+                HubModuleEntry(
+                    id = match?.id ?: "route_${clean.hashCode()}",
+                    label = label.ifBlank { match?.label ?: "探索页面" },
+                    route = clean,
+                    emoji = match?.emoji ?: "🌐",
+                    subtitle = clean,
+                )
+            }
     }
 
     fun launchModuleEntry(entry: HubModuleEntry) {
@@ -276,38 +291,54 @@ fun HubScreen(
             "isle_games" -> showArcadeSheet = true
             "series" -> if (onOpenSeriesIndex != null) onOpenSeriesIndex() else openWebRouteEntry("/series", "图集专栏")
             "community_updates" -> showCommunityUpdatesDialog = true
-            else -> when {
-                route == "/moyu" -> showMoyuDialog = true
-                route == "/road" -> {
-                    initialRoadItemId = null
-                    showRoadDialog = true
+            else ->
+                when {
+                    route == "/moyu" -> showMoyuDialog = true
+                    route == "/road" -> {
+                        initialRoadItemId = null
+                        showRoadDialog = true
+                    }
+                    route == "/arcade" -> showArcadeSheet = true
+                    else -> activeWebEntry = entry
                 }
-                route == "/arcade" -> showArcadeSheet = true
-                else -> activeWebEntry = entry
-            }
         }
     }
 
-    fun launchRoute(rawRoute: String, fallbackTitle: String = "探索页面") {
+    fun launchRoute(
+        rawRoute: String,
+        fallbackTitle: String = "探索页面",
+    ) {
         val clean = rawRoute.trim()
-        val pathOnly = if (clean.startsWith("http")) {
-            runCatching { android.net.Uri.parse(clean).path.orEmpty() }.getOrDefault("/")
-        } else {
-            clean.substringBefore('?').substringBefore('#')
-        }.let { p ->
-            val withSlash = if (p.startsWith("/")) p else "/$p"
-            withSlash.trimEnd('/').ifBlank { "/" }
-        }
+        val pathOnly =
+            if (clean.startsWith("http")) {
+                runCatching {
+                    android.net.Uri
+                        .parse(clean)
+                        .path
+                        .orEmpty()
+                }.getOrDefault("/")
+            } else {
+                clean.substringBefore('?').substringBefore('#')
+            }.let { p ->
+                val withSlash = if (p.startsWith("/")) p else "/$p"
+                withSlash.trimEnd('/').ifBlank { "/" }
+            }
         val queryPart = clean.substringAfter('?', "").substringBefore('#')
-        val normalizedPath = when (pathOnly) {
-            "/valley", "/pet-isle" -> "/pets"
-            "/community-updates.html" -> "/community-updates"
-            else -> pathOnly
-        }
+        val normalizedPath =
+            when (pathOnly) {
+                "/valley", "/pet-isle" -> "/pets"
+                "/community-updates.html" -> "/community-updates"
+                else -> pathOnly
+            }
         when {
             normalizedPath == "/moyu" -> showMoyuDialog = true
             normalizedPath == "/road" -> {
-                val itemId = Regex("""(?:^|&)item=(\d+)""").find(queryPart)?.groupValues?.get(1)?.toLongOrNull()
+                val itemId =
+                    Regex("""(?:^|&)item=(\d+)""")
+                        .find(queryPart)
+                        ?.groupValues
+                        ?.get(1)
+                        ?.toLongOrNull()
                 initialRoadItemId = itemId
                 showRoadDialog = true
             }
@@ -338,33 +369,38 @@ fun HubScreen(
     }
 
     fun togglePin(id: String) {
-        val next = if (id in pinnedIds) {
-            if (pinnedIds.size <= 1) pinnedIds else pinnedIds - id
-        } else {
-            (pinnedIds + id).take(8)
-        }
+        val next =
+            if (id in pinnedIds) {
+                if (pinnedIds.size <= 1) pinnedIds else pinnedIds - id
+            } else {
+                (pinnedIds + id).take(8)
+            }
         pinnedIds = next
         onPinnedIdsChanged(next)
         scope.launch { savePinnedHubIds(api, next) }
     }
 
-    val pinnedEntries = remember(catalog, pinnedIds) {
-        val map = catalog.associateBy { it.id }
-        pinnedIds.mapNotNull { map[it] }
-    }
-    val moreEntries = remember(catalog, pinnedIds) {
-        catalog.filter { it.id !in pinnedIds }
-    }
+    val pinnedEntries =
+        remember(catalog, pinnedIds) {
+            val map = catalog.associateBy { it.id }
+            pinnedIds.mapNotNull { map[it] }
+        }
+    val moreEntries =
+        remember(catalog, pinnedIds) {
+            catalog.filter { it.id !in pinnedIds }
+        }
 
-    val moyuSnapshot = remember(nowEpochSec, moyuConfig) {
-        MoyuCalculator.compute(nowEpochSec, moyuConfig)
-    }
+    val moyuSnapshot =
+        remember(nowEpochSec, moyuConfig) {
+            MoyuCalculator.compute(nowEpochSec, moyuConfig)
+        }
     val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(palette.bg),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(palette.bg),
     ) {
         // Discover Header
         Surface(color = if (palette.isModernUi) palette.glassSurface else palette.surface) {
@@ -372,10 +408,11 @@ fun HubScreen(
                 modifier = if (palette.isModernUi) Modifier.fillMaxWidth().statusBarsPadding() else Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (palette.isModernUi) 52.dp else ForHappyDimens.topBarHeight)
-                        .padding(horizontal = if (palette.isModernUi) 16.dp else 14.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(if (palette.isModernUi) 52.dp else ForHappyDimens.topBarHeight)
+                            .padding(horizontal = if (palette.isModernUi) 16.dp else 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -392,11 +429,12 @@ fun HubScreen(
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(if (palette.isModernUi) 36.dp else 40.dp)
-                                .clip(CircleShape)
-                                .let { if (palette.isModernUi) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
-                                .clickable { onRefreshModules() },
+                            modifier =
+                                Modifier
+                                    .size(if (palette.isModernUi) 36.dp else 40.dp)
+                                    .clip(CircleShape)
+                                    .let { if (palette.isModernUi) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
+                                    .clickable { onRefreshModules() },
                         ) {
                             Icon(Icons.Rounded.Refresh, contentDescription = "刷新模块", tint = palette.muted, modifier = Modifier.size(19.dp))
                         }
@@ -424,51 +462,56 @@ fun HubScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = if (palette.isModernUi) 16.dp else 14.dp,
-                end = if (palette.isModernUi) 16.dp else 14.dp,
-                top = 14.dp,
-                bottom = if (palette.isModernUi) navBottomPad + 92.dp else 14.dp,
-            ),
+            contentPadding =
+                PaddingValues(
+                    start = if (palette.isModernUi) 16.dp else 14.dp,
+                    end = if (palette.isModernUi) 16.dp else 14.dp,
+                    top = 14.dp,
+                    bottom = if (palette.isModernUi) navBottomPad + 92.dp else 14.dp,
+                ),
             verticalArrangement = Arrangement.spacedBy(if (palette.isModernUi) 16.dp else 14.dp),
         ) {
             // 1. Moyu Hero Card
             item(key = "moyu_hero") {
-                val showSalary = moyuConfig.monthlySalary > 0.0 &&
-                    effectiveDisguise == AppDisguiseMode.NONE &&
-                    !bossKeyActive
+                val showSalary =
+                    moyuConfig.monthlySalary > 0.0 &&
+                        effectiveDisguise == AppDisguiseMode.NONE &&
+                        !bossKeyActive
                 val heroShape = RoundedCornerShape(if (palette.isModernUi) 24.dp else 16.dp)
-                val heroGlow = Brush.linearGradient(
-                    listOf(
-                        palette.primary.copy(alpha = if (palette.isDark) 0.16f else 0.08f),
-                        Color.Transparent,
-                    ),
-                )
+                val heroGlow =
+                    Brush.linearGradient(
+                        listOf(
+                            palette.primary.copy(alpha = if (palette.isDark) 0.16f else 0.08f),
+                            Color.Transparent,
+                        ),
+                    )
                 Surface(
                     color = palette.surface,
                     shape = heroShape,
                     shadowElevation = if (palette.isModernUi && !palette.isDark) 3.dp else 0.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(
-                            if (palette.isModernUi) {
-                                if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, heroShape) else Modifier
-                            } else {
-                                Modifier.border(1.dp, palette.line, heroShape)
-                            },
-                        )
-                        .clip(heroShape)
-                        .clickable { showMoyuDialog = true },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (palette.isModernUi) {
+                                    if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, heroShape) else Modifier
+                                } else {
+                                    Modifier.border(1.dp, palette.line, heroShape)
+                                },
+                            ).clip(heroShape)
+                            .clickable { showMoyuDialog = true },
                 ) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .let { if (palette.isModernUi) it.background(heroGlow) else it },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .let { if (palette.isModernUi) it.background(heroGlow) else it },
                     ) {
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(if (palette.isModernUi) 18.dp else 16.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(if (palette.isModernUi) 18.dp else 16.dp),
                             verticalArrangement = Arrangement.spacedBy(if (palette.isModernUi) 12.dp else 10.dp),
                         ) {
                             Row(
@@ -511,10 +554,11 @@ fun HubScreen(
 
                             LinearProgressIndicator(
                                 progress = { moyuSnapshot.progress },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(if (palette.isModernUi) 8.dp else 7.dp)
-                                    .clip(RoundedCornerShape(999.dp)),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(if (palette.isModernUi) 8.dp else 7.dp)
+                                        .clip(RoundedCornerShape(999.dp)),
                                 color = palette.primary,
                                 trackColor = palette.surface2,
                             )
@@ -535,12 +579,13 @@ fun HubScreen(
                             Surface(
                                 color = if (palette.isModernUi) palette.primaryContainer else palette.primary.copy(alpha = 0.10f),
                                 shape = RoundedCornerShape(if (palette.isModernUi) 14.dp else 10.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(if (palette.isModernUi) 14.dp else 10.dp))
-                                    .clickable {
-                                        if (remaining > 0) onJumpUnseenWall() else showMoyuDialog = true
-                                    },
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(if (palette.isModernUi) 14.dp else 10.dp))
+                                        .clickable {
+                                            if (remaining > 0) onJumpUnseenWall() else showMoyuDialog = true
+                                        },
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = if (palette.isModernUi) 10.dp else 8.dp),
@@ -548,11 +593,12 @@ fun HubScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        text = if (remaining > 0) {
-                                            "🎯 今日未看还差 $remaining 帖 · 冲刺「摸鱼高手」"
-                                        } else {
-                                            "🏅 今日已看 $newSeen 帖 · 点击生成摸鱼日报"
-                                        },
+                                        text =
+                                            if (remaining > 0) {
+                                                "🎯 今日未看还差 $remaining 帖 · 冲刺「摸鱼高手」"
+                                            } else {
+                                                "🏅 今日已看 $newSeen 帖 · 点击生成摸鱼日报"
+                                            },
                                         color = palette.primary,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium,
@@ -571,14 +617,15 @@ fun HubScreen(
                         if (moyuConfig.showPetOnCard) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(10.dp)
-                                    .size(48.dp)
-                                    .clip(CircleShape)
-                                    .background(palette.surface2)
-                                    .then(if (palette.isModernUi) Modifier else Modifier.border(1.dp, palette.line, CircleShape))
-                                    .clickable { launchRoute("/pets", "鱼鱼谷") },
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(10.dp)
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(palette.surface2)
+                                        .then(if (palette.isModernUi) Modifier else Modifier.border(1.dp, palette.line, CircleShape))
+                                        .clickable { launchRoute("/pets", "鱼鱼谷") },
                             ) {
                                 Text("🐾", fontSize = 22.sp)
                             }
@@ -604,9 +651,10 @@ fun HubScreen(
                         Surface(
                             color = if (editingPinned) palette.primary else palette.surface2,
                             shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .clickable { editingPinned = !editingPinned },
+                            modifier =
+                                Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .clickable { editingPinned = !editingPinned },
                         ) {
                             Text(
                                 text = if (editingPinned) "完成" else "编辑",
@@ -703,33 +751,35 @@ fun HubScreen(
                         color = palette.surface,
                         shape = rowShape,
                         shadowElevation = if (palette.isModernUi && !palette.isDark) 1.dp else 0.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .then(
-                                if (palette.isModernUi) {
-                                    if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, rowShape) else Modifier
-                                } else {
-                                    Modifier.border(1.dp, palette.line, rowShape)
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .then(
+                                    if (palette.isModernUi) {
+                                        if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, rowShape) else Modifier
+                                    } else {
+                                        Modifier.border(1.dp, palette.line, rowShape)
+                                    },
+                                ).clip(rowShape)
+                                .clickable {
+                                    if (editingPinned) togglePin(entry.id) else launchModuleEntry(entry)
                                 },
-                            )
-                            .clip(rowShape)
-                            .clickable {
-                                if (editingPinned) togglePin(entry.id) else launchModuleEntry(entry)
-                            },
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(palette.surface2),
+                                modifier =
+                                    Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(palette.surface2),
                             ) {
                                 Text(entry.emoji, fontSize = 20.sp)
                             }
@@ -745,10 +795,11 @@ fun HubScreen(
                             if (editingPinned) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(28.dp)
-                                        .clip(CircleShape)
-                                        .background(palette.primary.copy(alpha = 0.14f)),
+                                    modifier =
+                                        Modifier
+                                            .size(28.dp)
+                                            .clip(CircleShape)
+                                            .background(palette.primary.copy(alpha = 0.14f)),
                                 ) {
                                     Icon(Icons.Rounded.Add, contentDescription = "添加到常用", tint = palette.primary, modifier = Modifier.size(16.dp))
                                 }
@@ -872,17 +923,19 @@ fun HubScreen(
             DialogBackOwnerScope {
                 BackHandler(onBack = { showNativePetsOverview = false })
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(palette.bg),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(palette.bg),
                 ) {
                     Surface(color = palette.surface) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .statusBarsPadding()
-                                .height(ForHappyDimens.topBarHeight)
-                                .padding(horizontal = 8.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .statusBarsPadding()
+                                    .height(ForHappyDimens.topBarHeight)
+                                    .padding(horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconButton(onClick = { showNativePetsOverview = false }) {
@@ -938,38 +991,42 @@ fun HubScreen(
                         chatController = chatController,
                         me = me,
                         onRequireLogin = onRequireLogin,
-                        onJumpToGroupChat = if (onJumpToGroupChat != null) {
-                            { gid ->
-                                activeWebEntry = null
-                                onJumpToGroupChat.invoke(gid)
-                            }
-                        } else {
-                            null
-                        },
-                        onNavigateToAuthor = if (onNavigateToAuthor != null) {
-                            { username ->
-                                activeWebEntry = null
-                                onNavigateToAuthor.invoke(username)
-                            }
-                        } else {
-                            null
-                        },
-                        onNavigateToMeme = if (onNavigateToMeme != null) {
-                            { memeId ->
-                                activeWebEntry = null
-                                onNavigateToMeme.invoke(memeId)
-                            }
-                        } else {
-                            null
-                        },
-                        onNavigateToTag = if (onNavigateToTag != null) {
-                            { tag ->
-                                activeWebEntry = null
-                                onNavigateToTag.invoke(tag)
-                            }
-                        } else {
-                            null
-                        },
+                        onJumpToGroupChat =
+                            if (onJumpToGroupChat != null) {
+                                { gid ->
+                                    activeWebEntry = null
+                                    onJumpToGroupChat.invoke(gid)
+                                }
+                            } else {
+                                null
+                            },
+                        onNavigateToAuthor =
+                            if (onNavigateToAuthor != null) {
+                                { username ->
+                                    activeWebEntry = null
+                                    onNavigateToAuthor.invoke(username)
+                                }
+                            } else {
+                                null
+                            },
+                        onNavigateToMeme =
+                            if (onNavigateToMeme != null) {
+                                { memeId ->
+                                    activeWebEntry = null
+                                    onNavigateToMeme.invoke(memeId)
+                                }
+                            } else {
+                                null
+                            },
+                        onNavigateToTag =
+                            if (onNavigateToTag != null) {
+                                { tag ->
+                                    activeWebEntry = null
+                                    onNavigateToTag.invoke(tag)
+                                }
+                            } else {
+                                null
+                            },
                         onOpenWealthRank = {
                             if (me == null) onRequireLogin() else showWealthRankDialog = true
                         },
@@ -1012,14 +1069,15 @@ private fun FeaturedBentoTile(
             color = palette.surface,
             shape = shape,
             shadowElevation = if (!palette.isDark) 2.dp else 0.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, shape) else Modifier)
-                .clip(shape)
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                ),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, shape) else Modifier)
+                    .clip(shape)
+                    .combinedClickable(
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                    ),
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
@@ -1028,10 +1086,11 @@ private fun FeaturedBentoTile(
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(palette.primaryContainer),
+                    modifier =
+                        Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(palette.primaryContainer),
                 ) {
                     Text(entry.emoji, fontSize = 22.sp)
                 }
@@ -1061,9 +1120,10 @@ private fun FeaturedBentoTile(
                 minSize = 15.dp,
                 fontSize = 8.5.sp,
                 horizontalPadding = 5.dp,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp),
             )
         }
     }
@@ -1085,20 +1145,20 @@ private fun PinnedGridTile(
             color = palette.surface,
             shape = tileShape,
             shadowElevation = if (palette.isModernUi && !palette.isDark) 1.dp else 0.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(
-                    if (palette.isModernUi) {
-                        if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, tileShape) else Modifier
-                    } else {
-                        Modifier.border(1.dp, palette.line, tileShape)
-                    },
-                )
-                .clip(tileShape)
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                ),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (palette.isModernUi) {
+                            if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, tileShape) else Modifier
+                        } else {
+                            Modifier.border(1.dp, palette.line, tileShape)
+                        },
+                    ).clip(tileShape)
+                    .combinedClickable(
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                    ),
         ) {
             Column(
                 modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
@@ -1107,10 +1167,11 @@ private fun PinnedGridTile(
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(if (palette.isModernUi) 13.dp else 11.dp))
-                        .background(palette.surface2),
+                    modifier =
+                        Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(if (palette.isModernUi) 13.dp else 11.dp))
+                            .background(palette.surface2),
                 ) {
                     Text(entry.emoji, fontSize = 20.sp)
                 }
@@ -1128,12 +1189,13 @@ private fun PinnedGridTile(
         if (editing) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(4.dp)
-                    .size(18.dp)
-                    .clip(CircleShape)
-                    .background(palette.danger),
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(palette.danger),
             ) {
                 Icon(Icons.Rounded.Remove, contentDescription = "移除", tint = Color.White, modifier = Modifier.size(12.dp))
             }
@@ -1144,9 +1206,10 @@ private fun PinnedGridTile(
                 minSize = 15.dp,
                 fontSize = 8.5.sp,
                 horizontalPadding = 5.dp,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(4.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp),
             )
         }
     }

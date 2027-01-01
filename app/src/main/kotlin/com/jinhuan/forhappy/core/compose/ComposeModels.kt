@@ -127,7 +127,7 @@ data class PuzzleDraftSpec(
     val layers: List<PuzzleLayerDraft> = emptyList(),
     val hint: String = "",
     val rewardKind: String = "secret", // "secret" | "credit" | "cdk"
-    val rewardType: String = "text",   // "text" | "link" | "codes"
+    val rewardType: String = "text", // "text" | "link" | "codes"
     val rewardText: String = "",
     val codes: String = "",
     val maxWinners: Int = 0,
@@ -203,18 +203,20 @@ fun planPublishBatches(
             var bundleInserted = false
             for (item in items) {
                 if (item.soloInCustom) {
-                    result += PlannedPostBatch(
-                        batchIndex = result.size,
-                        items = listOf(item),
-                        alreadyPostedId = item.postedMemeId,
-                    )
+                    result +=
+                        PlannedPostBatch(
+                            batchIndex = result.size,
+                            items = listOf(item),
+                            alreadyPostedId = item.postedMemeId,
+                        )
                 } else if (!bundleInserted) {
                     bundleInserted = true
-                    result += PlannedPostBatch(
-                        batchIndex = result.size,
-                        items = bundle,
-                        alreadyPostedId = resolveSharedPostedId(bundle),
-                    )
+                    result +=
+                        PlannedPostBatch(
+                            batchIndex = result.size,
+                            items = bundle,
+                            alreadyPostedId = resolveSharedPostedId(bundle),
+                        )
                 }
             }
             result
@@ -230,8 +232,7 @@ private fun resolveSharedPostedId(batchItems: List<ComposeTrayItem>): Long? {
     return if (distinct.size == 1) distinct.first() else null
 }
 
-fun pendingBatchesToPublish(batches: List<PlannedPostBatch>): List<PlannedPostBatch> =
-    batches.filter { it.alreadyPostedId == null }
+fun pendingBatchesToPublish(batches: List<PlannedPostBatch>): List<PlannedPostBatch> = batches.filter { it.alreadyPostedId == null }
 
 fun computePublishButtonLabel(
     genre: ComposeGenre,
@@ -256,47 +257,51 @@ data class DetectedSocialLink(
 object SocialLinkDetector {
     private val urlRegex = Regex("""https?://[^\s<>'"()\[\]{}]+""", RegexOption.IGNORE_CASE)
 
-    private val supportedHosts: Map<String, String> = linkedMapOf(
-        "bilibili.com" to "bilibili.com",
-        "b23.tv" to "b23.tv",
-        "x.com" to "x.com",
-        "twitter.com" to "twitter.com",
-        "xiaohongshu.com" to "xiaohongshu.com",
-        "xhslink.com" to "xhslink.com",
-        "douyin.com" to "douyin.com",
-        "iesdouyin.com" to "iesdouyin.com",
-        "weibo.com" to "weibo.com",
-        "weibo.cn" to "weibo.cn",
-        "youtube.com" to "youtube.com",
-        "youtu.be" to "youtu.be",
-        "tiktok.com" to "tiktok.com",
-        "pixiv.net" to "pixiv.net",
-        "zhihu.com" to "zhihu.com",
-        "tieba.baidu.com" to "tieba.baidu.com",
-        "threads.net" to "threads.net",
-        "instagram.com" to "instagram.com",
-        "reddit.com" to "reddit.com",
-        "acfun.cn" to "acfun.cn",
-        "music.163.com" to "music.163.com",
-        "linux.do" to "linux.do",
-    )
+    private val supportedHosts: Map<String, String> =
+        linkedMapOf(
+            "bilibili.com" to "bilibili.com",
+            "b23.tv" to "b23.tv",
+            "x.com" to "x.com",
+            "twitter.com" to "twitter.com",
+            "xiaohongshu.com" to "xiaohongshu.com",
+            "xhslink.com" to "xhslink.com",
+            "douyin.com" to "douyin.com",
+            "iesdouyin.com" to "iesdouyin.com",
+            "weibo.com" to "weibo.com",
+            "weibo.cn" to "weibo.cn",
+            "youtube.com" to "youtube.com",
+            "youtu.be" to "youtu.be",
+            "tiktok.com" to "tiktok.com",
+            "pixiv.net" to "pixiv.net",
+            "zhihu.com" to "zhihu.com",
+            "tieba.baidu.com" to "tieba.baidu.com",
+            "threads.net" to "threads.net",
+            "instagram.com" to "instagram.com",
+            "reddit.com" to "reddit.com",
+            "acfun.cn" to "acfun.cn",
+            "music.163.com" to "music.163.com",
+            "linux.do" to "linux.do",
+        )
 
     fun detectFirstSocialLink(rawText: String?): DetectedSocialLink? {
         val text = rawText?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         for (match in urlRegex.findAll(text)) {
             val url = match.value.trimEnd('.', ',', ';', ')', ']', '>', '!', '?')
-            val host = url
-                .substringAfter("://", "")
-                .substringBefore('/')
-                .substringBefore('?')
-                .substringBefore('#')
-                .substringBefore(':')
-                .lowercase()
-                .removePrefix("www.")
-                .removePrefix("m.")
-            val matchedLabel = supportedHosts.entries.firstOrNull { (domain, _) ->
-                host == domain || host.endsWith(".$domain")
-            }?.value
+            val host =
+                url
+                    .substringAfter("://", "")
+                    .substringBefore('/')
+                    .substringBefore('?')
+                    .substringBefore('#')
+                    .substringBefore(':')
+                    .lowercase()
+                    .removePrefix("www.")
+                    .removePrefix("m.")
+            val matchedLabel =
+                supportedHosts.entries
+                    .firstOrNull { (domain, _) ->
+                        host == domain || host.endsWith(".$domain")
+                    }?.value
             if (matchedLabel != null) {
                 return DetectedSocialLink(
                     url = url,
@@ -314,7 +319,6 @@ object SocialLinkDetector {
  * 3-pass separable box blur, and opaque blackout for rectangular boxes and freehand strokes.
  */
 object MaskPixelEngine {
-
     private const val BLACKOUT_ARGB = 0xFF111111.toInt()
 
     fun applyMaskOperations(
@@ -397,19 +401,20 @@ object MaskPixelEngine {
         val y1 = (ceil(maxY).toInt() + pad + 1).coerceIn(0, height)
         if (x1 <= x0 || y1 <= y0) return
 
-        val effectBuffer: IntArray? = when (op.style) {
-            MaskBrushStyle.BLACKOUT -> null
-            MaskBrushStyle.MOSAIC -> {
-                pixels.copyOf().also { buf ->
-                    applyMosaicRect(buf, width, height, x0, y0, x1, y1)
+        val effectBuffer: IntArray? =
+            when (op.style) {
+                MaskBrushStyle.BLACKOUT -> null
+                MaskBrushStyle.MOSAIC -> {
+                    pixels.copyOf().also { buf ->
+                        applyMosaicRect(buf, width, height, x0, y0, x1, y1)
+                    }
+                }
+                MaskBrushStyle.BLUR -> {
+                    pixels.copyOf().also { buf ->
+                        applyBlurRect(buf, width, height, x0, y0, x1, y1)
+                    }
                 }
             }
-            MaskBrushStyle.BLUR -> {
-                pixels.copyOf().also { buf ->
-                    applyBlurRect(buf, width, height, x0, y0, x1, y1)
-                }
-            }
-        }
 
         for (py in y0 until y1) {
             val cy = py + 0.5f
@@ -417,10 +422,11 @@ object MaskPixelEngine {
             for (px in x0 until x1) {
                 val cx = px + 0.5f
                 if (isNearPolyline(cx, cy, ptsX, ptsY, radiusSq)) {
-                    pixels[row + px] = when (op.style) {
-                        MaskBrushStyle.BLACKOUT -> BLACKOUT_ARGB
-                        MaskBrushStyle.MOSAIC, MaskBrushStyle.BLUR -> effectBuffer!![row + px]
-                    }
+                    pixels[row + px] =
+                        when (op.style) {
+                            MaskBrushStyle.BLACKOUT -> BLACKOUT_ARGB
+                            MaskBrushStyle.MOSAIC, MaskBrushStyle.BLUR -> effectBuffer!![row + px]
+                        }
                 }
             }
         }
@@ -462,10 +468,11 @@ object MaskPixelEngine {
                     }
                 }
                 if (count > 0L) {
-                    val avg = ((sumA / count).toInt() shl 24) or
-                        ((sumR / count).toInt() shl 16) or
-                        ((sumG / count).toInt() shl 8) or
-                        (sumB / count).toInt()
+                    val avg =
+                        ((sumA / count).toInt() shl 24) or
+                            ((sumR / count).toInt() shl 16) or
+                            ((sumG / count).toInt() shl 8) or
+                            (sumB / count).toInt()
                     for (y in by until nextY) {
                         val row = y * width
                         for (x in bx until nextX) {

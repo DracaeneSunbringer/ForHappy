@@ -12,12 +12,11 @@ import android.view.Gravity
 import android.view.Surface
 import android.view.TextureView
 import android.view.ViewGroup
-import androidx.compose.foundation.background
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.findViewTreeOnBackPressedDispatcherOwner
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -71,13 +70,13 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -135,10 +134,11 @@ import kotlin.math.roundToInt
  * Compose UI's `DialogLayout` does not clamp dialog height to `Configuration.screenHeightDp`
  * (which excludes system bars and leaves top/bottom strips uncovered).
  */
-val FullscreenDialogProperties = DialogProperties(
-    usePlatformDefaultWidth = true,
-    decorFitsSystemWindows = false,
-)
+val FullscreenDialogProperties =
+    DialogProperties(
+        usePlatformDefaultWidth = true,
+        decorFitsSystemWindows = false,
+    )
 
 /**
  * Binds `LocalOnBackPressedDispatcherOwner` inside any Compose `Dialog` to the Dialog window's
@@ -149,9 +149,10 @@ val FullscreenDialogProperties = DialogProperties(
 fun DialogBackOwnerScope(content: @Composable () -> Unit) {
     val view = LocalView.current
     val fallbackOwner = LocalOnBackPressedDispatcherOwner.current
-    val dialogOwner = remember(view, fallbackOwner) {
-        view.findViewTreeOnBackPressedDispatcherOwner() ?: fallbackOwner
-    }
+    val dialogOwner =
+        remember(view, fallbackOwner) {
+            view.findViewTreeOnBackPressedDispatcherOwner() ?: fallbackOwner
+        }
     if (dialogOwner != null) {
         CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides dialogOwner) {
             content()
@@ -193,43 +194,49 @@ fun ConfigureFullscreenDialogWindow(darkStatusIcons: Boolean) {
         @Suppress("DEPRECATION")
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
-        val targetCutoutMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        } else {
-            0
-        }
+        val targetCutoutMode =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            } else {
+                0
+            }
         val curAttrs = window.attributes
-        val needAttrUpdate = curAttrs.width != ViewGroup.LayoutParams.MATCH_PARENT ||
-            curAttrs.height != ViewGroup.LayoutParams.MATCH_PARENT ||
-            curAttrs.gravity != (Gravity.TOP or Gravity.START) ||
-            curAttrs.horizontalMargin != 0f ||
-            curAttrs.verticalMargin != 0f ||
-            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && curAttrs.layoutInDisplayCutoutMode != targetCutoutMode) ||
-            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && (
-                curAttrs.fitInsetsTypes != 0 ||
-                    curAttrs.fitInsetsSides != 0 ||
-                    !curAttrs.isFitInsetsIgnoringVisibility
-                ))
+        val needAttrUpdate =
+            curAttrs.width != ViewGroup.LayoutParams.MATCH_PARENT ||
+                curAttrs.height != ViewGroup.LayoutParams.MATCH_PARENT ||
+                curAttrs.gravity != (Gravity.TOP or Gravity.START) ||
+                curAttrs.horizontalMargin != 0f ||
+                curAttrs.verticalMargin != 0f ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && curAttrs.layoutInDisplayCutoutMode != targetCutoutMode) ||
+                (
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                        (
+                            curAttrs.fitInsetsTypes != 0 ||
+                                curAttrs.fitInsetsSides != 0 ||
+                                !curAttrs.isFitInsetsIgnoringVisibility
+                        )
+                )
 
         if (needAttrUpdate) {
-            val newAttrs = WindowManager.LayoutParams().apply {
-                copyFrom(curAttrs)
-                width = ViewGroup.LayoutParams.MATCH_PARENT
-                height = ViewGroup.LayoutParams.MATCH_PARENT
-                gravity = Gravity.TOP or Gravity.START
-                horizontalMargin = 0f
-                verticalMargin = 0f
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    layoutInDisplayCutoutMode = targetCutoutMode
+            val newAttrs =
+                WindowManager.LayoutParams().apply {
+                    copyFrom(curAttrs)
+                    width = ViewGroup.LayoutParams.MATCH_PARENT
+                    height = ViewGroup.LayoutParams.MATCH_PARENT
+                    gravity = Gravity.TOP or Gravity.START
+                    horizontalMargin = 0f
+                    verticalMargin = 0f
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        layoutInDisplayCutoutMode = targetCutoutMode
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        fitInsetsTypes = 0
+                        fitInsetsSides = 0
+                        isFitInsetsIgnoringVisibility = true
+                    }
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    fitInsetsTypes = 0
-                    fitInsetsSides = 0
-                    isFitInsetsIgnoringVisibility = true
-                }
-            }
             window.attributes = newAttrs
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             ViewCompat.requestApplyInsets(window.decorView)
@@ -249,33 +256,36 @@ suspend fun saveMediaToSystemGallery(
     context: Context,
     api: ForHappyApiClient,
     mediaUrl: String,
-): Result<String> = withContext(Dispatchers.IO) {
-    runCatching {
-        val file = api.fetchCachedMediaFile(mediaUrl)
-            ?: throw IllegalStateException("媒体下载失败，无法保存")
-        val ext = file.extension.lowercase()
-        val isVideo = ext in setOf("mp4", "webm", "mov")
-        val mime = when (ext) {
-            "mp4" -> "video/mp4"
-            "webm" -> "video/webm"
-            "mov" -> "video/quicktime"
-            "gif" -> "image/gif"
-            "webp" -> "image/webp"
-            "png" -> "image/png"
-            else -> "image/jpeg"
+): Result<String> =
+    withContext(Dispatchers.IO) {
+        runCatching {
+            val file =
+                api.fetchCachedMediaFile(mediaUrl)
+                    ?: throw IllegalStateException("媒体下载失败，无法保存")
+            val ext = file.extension.lowercase()
+            val isVideo = ext in setOf("mp4", "webm", "mov")
+            val mime =
+                when (ext) {
+                    "mp4" -> "video/mp4"
+                    "webm" -> "video/webm"
+                    "mov" -> "video/quicktime"
+                    "gif" -> "image/gif"
+                    "webp" -> "image/webp"
+                    "png" -> "image/png"
+                    else -> "image/jpeg"
+                }
+            val outExt = if (ext.isBlank() || ext == "bin") "jpg" else ext
+            writeGalleryMedia(
+                context = context,
+                isVideo = isVideo,
+                mime = mime,
+                ext = outExt,
+            ) { out ->
+                file.inputStream().use { input -> input.copyTo(out) }
+            }
+            "已保存到系统相册"
         }
-        val outExt = if (ext.isBlank() || ext == "bin") "jpg" else ext
-        writeGalleryMedia(
-            context = context,
-            isVideo = isVideo,
-            mime = mime,
-            ext = outExt,
-        ) { out ->
-            file.inputStream().use { input -> input.copyTo(out) }
-        }
-        "已保存到系统相册"
     }
-}
 
 /**
  * Writes raw image bytes (e.g. generated Moyu daily report PNG) into `Pictures/ForHappy`.
@@ -285,19 +295,20 @@ suspend fun saveImageBytesToSystemGallery(
     bytes: ByteArray,
     ext: String = "png",
     mime: String = "image/png",
-): Result<String> = withContext(Dispatchers.IO) {
-    runCatching {
-        writeGalleryMedia(
-            context = context,
-            isVideo = false,
-            mime = mime,
-            ext = ext,
-        ) { out ->
-            out.write(bytes)
+): Result<String> =
+    withContext(Dispatchers.IO) {
+        runCatching {
+            writeGalleryMedia(
+                context = context,
+                isVideo = false,
+                mime = mime,
+                ext = ext,
+            ) { out ->
+                out.write(bytes)
+            }
+            "已保存到系统相册"
         }
-        "已保存到系统相册"
     }
-}
 
 private fun writeGalleryMedia(
     context: Context,
@@ -310,25 +321,29 @@ private fun writeGalleryMedia(
     val displayName = "ForHappy_${System.currentTimeMillis()}.$cleanExt"
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        val collection = if (isVideo) {
-            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        } else {
-            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        }
-        val relPath = if (isVideo) {
-            "${Environment.DIRECTORY_MOVIES}/ForHappy"
-        } else {
-            "${Environment.DIRECTORY_PICTURES}/ForHappy"
-        }
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
-            put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, relPath)
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
-        }
+        val collection =
+            if (isVideo) {
+                MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            } else {
+                MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            }
+        val relPath =
+            if (isVideo) {
+                "${Environment.DIRECTORY_MOVIES}/ForHappy"
+            } else {
+                "${Environment.DIRECTORY_PICTURES}/ForHappy"
+            }
+        val values =
+            ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+                put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, relPath)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
         val resolver = context.contentResolver
-        val uri = resolver.insert(collection, values)
-            ?: throw IllegalStateException("创建相册文件失败")
+        val uri =
+            resolver.insert(collection, values)
+                ?: throw IllegalStateException("创建相册文件失败")
         try {
             resolver.openOutputStream(uri)?.use { out ->
                 writeTo(out)
@@ -341,25 +356,28 @@ private fun writeGalleryMedia(
         }
     } else {
         @Suppress("DEPRECATION")
-        val dir = File(
-            Environment.getExternalStoragePublicDirectory(
-                if (isVideo) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES,
-            ),
-            "ForHappy",
-        ).apply { mkdirs() }
+        val dir =
+            File(
+                Environment.getExternalStoragePublicDirectory(
+                    if (isVideo) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES,
+                ),
+                "ForHappy",
+            ).apply { mkdirs() }
         val dst = File(dir, displayName)
         dst.outputStream().use { out -> writeTo(out) }
-        val collection = if (isVideo) {
-            MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-        } else {
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-        }
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
-            put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            @Suppress("DEPRECATION")
-            put(MediaStore.MediaColumns.DATA, dst.absolutePath)
-        }
+        val collection =
+            if (isVideo) {
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+            } else {
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            }
+        val values =
+            ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+                put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                @Suppress("DEPRECATION")
+                put(MediaStore.MediaColumns.DATA, dst.absolutePath)
+            }
         context.contentResolver.insert(collection, values)
     }
 }
@@ -435,16 +453,17 @@ fun NativeVideoPlayer(
     }
 
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
-                mediaPlayerRef.value?.let { mp ->
-                    if (runCatching { mp.isPlaying }.getOrDefault(false)) {
-                        runCatching { mp.pause() }
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP) {
+                    mediaPlayerRef.value?.let { mp ->
+                        if (runCatching { mp.isPlaying }.getOrDefault(false)) {
+                            runCatching { mp.pause() }
+                        }
                     }
+                    playing = false
                 }
-                playing = false
             }
-        }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
@@ -543,21 +562,23 @@ fun NativeVideoPlayer(
         }
     }
 
-    val aspectRatio = remember(videoWidth, videoHeight, inlineMode) {
-        if (videoWidth > 0 && videoHeight > 0) {
-            (videoWidth.toFloat() / videoHeight.toFloat()).coerceIn(0.4f, 2.4f)
-        } else {
-            16f / 9f
+    val aspectRatio =
+        remember(videoWidth, videoHeight, inlineMode) {
+            if (videoWidth > 0 && videoHeight > 0) {
+                (videoWidth.toFloat() / videoHeight.toFloat()).coerceIn(0.4f, 2.4f)
+            } else {
+                16f / 9f
+            }
         }
-    }
 
     if (inlineMode && (!userActivated || isBlurred)) {
         Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(260.dp)
-                .background(Color.Black)
-                .clickable(enabled = !isBlurred) { userActivated = true },
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .height(260.dp)
+                    .background(Color.Black)
+                    .clickable(enabled = !isBlurred) { userActivated = true },
             contentAlignment = Alignment.Center,
         ) {
             if (!posterUrl.isNullOrBlank()) {
@@ -578,27 +599,30 @@ fun NativeVideoPlayer(
                         imageVector = Icons.Rounded.PlayArrow,
                         contentDescription = "播放视频",
                         tint = Color.White,
-                        modifier = Modifier
-                            .padding(12.dp)
-                            .size(34.dp),
+                        modifier =
+                            Modifier
+                                .padding(12.dp)
+                                .size(34.dp),
                     )
                 }
                 if (onExpandFullscreen != null) {
                     Surface(
                         color = Color.Black.copy(alpha = 0.55f),
                         shape = RoundedCornerShape(999.dp),
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(10.dp)
-                            .clickable { onExpandFullscreen() },
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(10.dp)
+                                .clickable { onExpandFullscreen() },
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Fullscreen,
                             contentDescription = "全屏播放",
                             tint = Color.White,
-                            modifier = Modifier
-                                .padding(6.dp)
-                                .size(18.dp),
+                            modifier =
+                                Modifier
+                                    .padding(6.dp)
+                                    .size(18.dp),
                         )
                     }
                 }
@@ -608,46 +632,59 @@ fun NativeVideoPlayer(
     }
 
     Box(
-        modifier = modifier
-            .background(Color.Black)
-            .let { mod ->
-                if (inlineMode) {
-                    mod
-                        .fillMaxWidth()
-                        .aspectRatio(aspectRatio)
-                } else {
-                    mod.fillMaxSize()
-                }
-            }
-            .clickable(
-                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                indication = null,
-            ) {
-                if (inlineMode) togglePlayPause() else showHud = !showHud
-            },
+        modifier =
+            modifier
+                .background(Color.Black)
+                .let { mod ->
+                    if (inlineMode) {
+                        mod
+                            .fillMaxWidth()
+                            .aspectRatio(aspectRatio)
+                    } else {
+                        mod.fillMaxSize()
+                    }
+                }.clickable(
+                    interactionSource =
+                        remember {
+                            androidx.compose.foundation.interaction
+                                .MutableInteractionSource()
+                        },
+                    indication = null,
+                ) {
+                    if (inlineMode) togglePlayPause() else showHud = !showHud
+                },
         contentAlignment = Alignment.Center,
     ) {
         AndroidView(
             factory = { ctx ->
                 TextureView(ctx).apply {
-                    surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                        override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
-                            surfaceRef.value = Surface(st)
-                        }
-
-                        override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) = Unit
-
-                        override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
-                            mediaPlayerRef.value?.let { mp ->
-                                runCatching { mp.setSurface(null) }
+                    surfaceTextureListener =
+                        object : TextureView.SurfaceTextureListener {
+                            override fun onSurfaceTextureAvailable(
+                                st: SurfaceTexture,
+                                w: Int,
+                                h: Int,
+                            ) {
+                                surfaceRef.value = Surface(st)
                             }
-                            surfaceRef.value?.release()
-                            surfaceRef.value = null
-                            return true
-                        }
 
-                        override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
-                    }
+                            override fun onSurfaceTextureSizeChanged(
+                                st: SurfaceTexture,
+                                w: Int,
+                                h: Int,
+                            ) = Unit
+
+                            override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                                mediaPlayerRef.value?.let { mp ->
+                                    runCatching { mp.setSurface(null) }
+                                }
+                                surfaceRef.value?.release()
+                                surfaceRef.value = null
+                                return true
+                            }
+
+                            override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
+                        }
                 }
             },
             modifier = if (inlineMode) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(aspectRatio),
@@ -670,9 +707,10 @@ fun NativeVideoPlayer(
 
         if (inlineMode) {
             Row(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(10.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Surface(
@@ -684,32 +722,35 @@ fun NativeVideoPlayer(
                         imageVector = if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
                         contentDescription = if (muted) "取消静音" else "静音",
                         tint = Color.White,
-                        modifier = Modifier
-                            .padding(7.dp)
-                            .size(18.dp),
+                        modifier =
+                            Modifier
+                                .padding(7.dp)
+                                .size(18.dp),
                     )
                 }
                 if (onExpandFullscreen != null) {
                     Surface(
                         color = Color.Black.copy(alpha = 0.6f),
                         shape = CircleShape,
-                        modifier = Modifier.clickable {
-                            mediaPlayerRef.value?.let { mp ->
-                                if (runCatching { mp.isPlaying }.getOrDefault(false)) {
-                                    runCatching { mp.pause() }
+                        modifier =
+                            Modifier.clickable {
+                                mediaPlayerRef.value?.let { mp ->
+                                    if (runCatching { mp.isPlaying }.getOrDefault(false)) {
+                                        runCatching { mp.pause() }
+                                    }
                                 }
-                            }
-                            playing = false
-                            onExpandFullscreen()
-                        },
+                                playing = false
+                                onExpandFullscreen()
+                            },
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Fullscreen,
                             contentDescription = "全屏播放",
                             tint = Color.White,
-                            modifier = Modifier
-                                .padding(7.dp)
-                                .size(18.dp),
+                            modifier =
+                                Modifier
+                                    .padding(7.dp)
+                                    .size(18.dp),
                         )
                     }
                 }
@@ -720,11 +761,12 @@ fun NativeVideoPlayer(
                 Surface(
                     color = Color.Black.copy(alpha = 0.62f),
                     shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .statusBarsPadding()
-                        .padding(start = 14.dp, top = 64.dp)
-                        .clickable { hideRotateHint = true },
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .statusBarsPadding()
+                            .padding(start = 14.dp, top = 64.dp)
+                            .clickable { hideRotateHint = true },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -747,20 +789,22 @@ fun NativeVideoPlayer(
                         imageVector = Icons.Rounded.PlayArrow,
                         contentDescription = "播放",
                         tint = Color.White,
-                        modifier = Modifier
-                            .padding(14.dp)
-                            .size(40.dp),
+                        modifier =
+                            Modifier
+                                .padding(14.dp)
+                                .size(40.dp),
                     )
                 }
             }
 
             Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.56f))
-                    .navigationBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.56f))
+                        .navigationBarsPadding()
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
             ) {
                 Slider(
                     value = if (durationMs > 0) positionMs.coerceIn(0, durationMs).toFloat() else 0f,
@@ -773,11 +817,12 @@ fun NativeVideoPlayer(
                         }
                     },
                     valueRange = 0f..durationMs.coerceAtLeast(1).toFloat(),
-                    colors = SliderDefaults.colors(
-                        thumbColor = Color.White,
-                        activeTrackColor = palette.primary,
-                        inactiveTrackColor = Color.White.copy(alpha = 0.3f),
-                    ),
+                    colors =
+                        SliderDefaults.colors(
+                            thumbColor = Color.White,
+                            activeTrackColor = palette.primary,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.3f),
+                        ),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(
@@ -897,23 +942,24 @@ fun LivePhotoStageBox(
     }
 
     Box(
-        modifier = modifier.pointerInput(videoUrl) {
-            awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false)
-                if (curBlurred) {
+        modifier =
+            modifier.pointerInput(videoUrl) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    if (curBlurred) {
+                        waitForUpOrCancellation()
+                        curTap?.invoke()
+                        return@awaitEachGesture
+                    }
+                    val startMs = System.currentTimeMillis()
+                    holding = true
                     waitForUpOrCancellation()
-                    curTap?.invoke()
-                    return@awaitEachGesture
+                    holding = false
+                    if (System.currentTimeMillis() - startMs < 200L) {
+                        curTap?.invoke()
+                    }
                 }
-                val startMs = System.currentTimeMillis()
-                holding = true
-                waitForUpOrCancellation()
-                holding = false
-                if (System.currentTimeMillis() - startMs < 200L) {
-                    curTap?.invoke()
-                }
-            }
-        },
+            },
         contentAlignment = Alignment.Center,
     ) {
         AsyncImage(
@@ -928,22 +974,31 @@ fun LivePhotoStageBox(
             AndroidView(
                 factory = { ctx ->
                     TextureView(ctx).apply {
-                        surfaceTextureListener = object : TextureView.SurfaceTextureListener {
-                            override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
-                                surfaceRef.value = Surface(st)
+                        surfaceTextureListener =
+                            object : TextureView.SurfaceTextureListener {
+                                override fun onSurfaceTextureAvailable(
+                                    st: SurfaceTexture,
+                                    w: Int,
+                                    h: Int,
+                                ) {
+                                    surfaceRef.value = Surface(st)
+                                }
+
+                                override fun onSurfaceTextureSizeChanged(
+                                    st: SurfaceTexture,
+                                    w: Int,
+                                    h: Int,
+                                ) = Unit
+
+                                override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                                    mpRef.value?.let { runCatching { it.setSurface(null) } }
+                                    surfaceRef.value?.release()
+                                    surfaceRef.value = null
+                                    return true
+                                }
+
+                                override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
                             }
-
-                            override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) = Unit
-
-                            override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
-                                mpRef.value?.let { runCatching { it.setSurface(null) } }
-                                surfaceRef.value?.release()
-                                surfaceRef.value = null
-                                return true
-                            }
-
-                            override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
-                        }
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -953,9 +1008,10 @@ fun LivePhotoStageBox(
         Surface(
             color = if (holding) Color(0xFF1F6B4F) else Color.Black.copy(alpha = 0.58f),
             shape = RoundedCornerShape(999.dp),
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(10.dp),
+            modifier =
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(10.dp),
         ) {
             Text(
                 text = if (holding) "LIVE 播放中" else "LIVE · 长按播放",
@@ -1026,12 +1082,13 @@ fun ImmersiveMediaStage(
     }
 
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
-                showOriginal = false
-                pendingBlurAllOrigConfirm = false
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP) {
+                    showOriginal = false
+                    pendingBlurAllOrigConfirm = false
+                }
             }
-        }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
@@ -1067,269 +1124,275 @@ fun ImmersiveMediaStage(
                 }
             }
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black),
             ) {
-            HorizontalPager(
-                state = pagerState,
-                userScrollEnabled = currentZoom <= 1.02f,
-                modifier = Modifier.fillMaxSize(),
-            ) { page ->
-                val item = mediaItems[page]
-                val isCurrent = page == pagerState.currentPage
-                val pageMaskedUrl = remember(item) { MediaUrlRewriter.rewriteMediaUrl(item.resolvedFullUrl) }
-                val pageOrigUrl = remember(item) { MediaUrlRewriter.rewriteMediaUrl(item.o) }
-                val pageUrl = if (isCurrent && showOriginal && pageOrigUrl.isNotBlank()) pageOrigUrl else pageMaskedUrl
-                val isLong = (item.w ?: 0) > 0 && ((item.h ?: 0).toFloat() / item.w!!.toFloat()) >= 2.2f
+                HorizontalPager(
+                    state = pagerState,
+                    userScrollEnabled = currentZoom <= 1.02f,
+                    modifier = Modifier.fillMaxSize(),
+                ) { page ->
+                    val item = mediaItems[page]
+                    val isCurrent = page == pagerState.currentPage
+                    val pageMaskedUrl = remember(item) { MediaUrlRewriter.rewriteMediaUrl(item.resolvedFullUrl) }
+                    val pageOrigUrl = remember(item) { MediaUrlRewriter.rewriteMediaUrl(item.o) }
+                    val pageUrl = if (isCurrent && showOriginal && pageOrigUrl.isNotBlank()) pageOrigUrl else pageMaskedUrl
+                    val isLong = (item.w ?: 0) > 0 && ((item.h ?: 0).toFloat() / item.w!!.toFloat()) >= 2.2f
 
-                when {
-                    item.isVideo && !item.v.isNullOrBlank() -> {
-                        NativeVideoPlayer(
-                            videoUrl = MediaUrlRewriter.rewriteMediaUrl(item.v),
-                            posterUrl = pageUrl,
-                            api = api,
-                            inlineMode = false,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                    item.isLive && !item.v.isNullOrBlank() -> {
-                        LivePhotoStageBox(
-                            imageUrl = pageUrl,
-                            videoUrl = MediaUrlRewriter.rewriteMediaUrl(item.v),
-                            api = api,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize(),
-                            onTap = { showHud = !showHud },
-                        )
-                    }
-                    isLong -> {
-                        LongImageReaderPage(
-                            imageUrl = pageUrl,
-                            api = api,
-                            onTap = { showHud = !showHud },
-                        )
-                    }
-                    else -> {
-                        ZoomableImagePage(
-                            imageUrl = pageUrl,
-                            api = api,
-                            onTap = { showHud = !showHud },
-                            onZoomChanged = { if (isCurrent) currentZoom = it },
-                            onDismiss = {
-                                showOriginal = false
-                                onDismiss()
-                            },
-                        )
-                    }
-                }
-            }
-
-            // Top HUD bar (`02b §2.1`: `✕`, `3 / 4`, `⤓`)
-            if (showHud) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Surface(
-                        color = Color.Black.copy(alpha = 0.56f),
-                        shape = CircleShape,
-                    ) {
-                        IconButton(
-                            onClick = {
-                                showOriginal = false
-                                onDismiss()
-                            },
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(Icons.Rounded.Close, contentDescription = "关闭", tint = Color.White)
+                    when {
+                        item.isVideo && !item.v.isNullOrBlank() -> {
+                            NativeVideoPlayer(
+                                videoUrl = MediaUrlRewriter.rewriteMediaUrl(item.v),
+                                posterUrl = pageUrl,
+                                api = api,
+                                inlineMode = false,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        item.isLive && !item.v.isNullOrBlank() -> {
+                            LivePhotoStageBox(
+                                imageUrl = pageUrl,
+                                videoUrl = MediaUrlRewriter.rewriteMediaUrl(item.v),
+                                api = api,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxSize(),
+                                onTap = { showHud = !showHud },
+                            )
+                        }
+                        isLong -> {
+                            LongImageReaderPage(
+                                imageUrl = pageUrl,
+                                api = api,
+                                onTap = { showHud = !showHud },
+                            )
+                        }
+                        else -> {
+                            ZoomableImagePage(
+                                imageUrl = pageUrl,
+                                api = api,
+                                onTap = { showHud = !showHud },
+                                onZoomChanged = { if (isCurrent) currentZoom = it },
+                                onDismiss = {
+                                    showOriginal = false
+                                    onDismiss()
+                                },
+                            )
                         }
                     }
+                }
 
-                    if (mediaItems.size > 1) {
+                // Top HUD bar (`02b §2.1`: `✕`, `3 / 4`, `⤓`)
+                if (showHud) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Surface(
                             color = Color.Black.copy(alpha = 0.56f),
-                            shape = RoundedCornerShape(999.dp),
+                            shape = CircleShape,
                         ) {
-                            Text(
-                                text = "${pagerState.currentPage + 1} / ${mediaItems.size}",
-                                color = Color.White,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Medium,
-                                style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            )
+                            IconButton(
+                                onClick = {
+                                    showOriginal = false
+                                    onDismiss()
+                                },
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Icon(Icons.Rounded.Close, contentDescription = "关闭", tint = Color.White)
+                            }
                         }
-                    } else {
-                        Spacer(Modifier.width(1.dp))
-                    }
 
-                    Surface(
-                        color = Color.Black.copy(alpha = 0.56f),
-                        shape = CircleShape,
-                    ) {
-                        IconButton(
-                            onClick = {
-                                if (activeSaveUrl.isBlank()) return@IconButton
-                                scope.launch {
-                                    saveMediaToSystemGallery(context, api, activeSaveUrl).fold(
-                                        onSuccess = { toastMsg = it },
-                                        onFailure = { toastMsg = it.message ?: "保存失败" },
-                                    )
-                                }
-                            },
-                            modifier = Modifier.size(40.dp),
+                        if (mediaItems.size > 1) {
+                            Surface(
+                                color = Color.Black.copy(alpha = 0.56f),
+                                shape = RoundedCornerShape(999.dp),
+                            ) {
+                                Text(
+                                    text = "${pagerState.currentPage + 1} / ${mediaItems.size}",
+                                    color = Color.White,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                )
+                            }
+                        } else {
+                            Spacer(Modifier.width(1.dp))
+                        }
+
+                        Surface(
+                            color = Color.Black.copy(alpha = 0.56f),
+                            shape = CircleShape,
                         ) {
-                            Icon(Icons.Rounded.Download, contentDescription = "保存到相册", tint = Color.White)
+                            IconButton(
+                                onClick = {
+                                    if (activeSaveUrl.isBlank()) return@IconButton
+                                    scope.launch {
+                                        saveMediaToSystemGallery(context, api, activeSaveUrl).fold(
+                                            onSuccess = { toastMsg = it },
+                                            onFailure = { toastMsg = it.message ?: "保存失败" },
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Icon(Icons.Rounded.Download, contentDescription = "保存到相册", tint = Color.White)
+                            }
                         }
                     }
                 }
-            }
 
-            // Bottom HUD: masked/original capsule + optional synchronized meme interaction bar
-            if (showHud) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (currentItem.hasOriginalUnmasked) {
-                        Surface(
-                            color = Color.Black.copy(alpha = 0.68f),
-                            shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier
-                                .border(
-                                    width = if (showOriginal || pendingBlurAllOrigConfirm) 1.5.dp else 1.dp,
-                                    color = if (showOriginal || pendingBlurAllOrigConfirm) palette.danger else Color.White.copy(alpha = 0.35f),
-                                    shape = RoundedCornerShape(999.dp),
+                // Bottom HUD: masked/original capsule + optional synchronized meme interaction bar
+                if (showHud) {
+                    Column(
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (currentItem.hasOriginalUnmasked) {
+                            Surface(
+                                color = Color.Black.copy(alpha = 0.68f),
+                                shape = RoundedCornerShape(999.dp),
+                                modifier =
+                                    Modifier
+                                        .border(
+                                            width = if (showOriginal || pendingBlurAllOrigConfirm) 1.5.dp else 1.dp,
+                                            color = if (showOriginal || pendingBlurAllOrigConfirm) palette.danger else Color.White.copy(alpha = 0.35f),
+                                            shape = RoundedCornerShape(999.dp),
+                                        ).clickable {
+                                            if (showOriginal) {
+                                                showOriginal = false
+                                                pendingBlurAllOrigConfirm = false
+                                            } else if (forceBlurAll && !pendingBlurAllOrigConfirm) {
+                                                pendingBlurAllOrigConfirm = true
+                                            } else {
+                                                pendingBlurAllOrigConfirm = false
+                                                showOriginal = true
+                                            }
+                                        },
+                            ) {
+                                Text(
+                                    text =
+                                        when {
+                                            showOriginal -> "原图 ⇄ 打码版"
+                                            pendingBlurAllOrigConfirm -> "已开全图模糊 · 再点确认看原图"
+                                            else -> "打码版 ⇄ 原图"
+                                        },
+                                    color = if (showOriginal || pendingBlurAllOrigConfirm) Color(0xFFFCA5A5) else Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                 )
-                                .clickable {
-                                    if (showOriginal) {
-                                        showOriginal = false
-                                        pendingBlurAllOrigConfirm = false
-                                    } else if (forceBlurAll && !pendingBlurAllOrigConfirm) {
-                                        pendingBlurAllOrigConfirm = true
-                                    } else {
-                                        pendingBlurAllOrigConfirm = false
-                                        showOriginal = true
-                                    }
-                                },
-                        ) {
-                            Text(
-                                text = when {
-                                    showOriginal -> "原图 ⇄ 打码版"
-                                    pendingBlurAllOrigConfirm -> "已开全图模糊 · 再点确认看原图"
-                                    else -> "打码版 ⇄ 原图"
-                                },
-                                color = if (showOriginal || pendingBlurAllOrigConfirm) Color(0xFFFCA5A5) else Color.White,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            )
+                            }
                         }
-                    }
 
-                    if (meme != null) {
-                        Surface(
-                            color = Color.Black.copy(alpha = 0.62f),
-                            shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceAround,
-                                verticalAlignment = Alignment.CenterVertically,
+                        if (meme != null) {
+                            Surface(
+                                color = Color.Black.copy(alpha = 0.62f),
+                                shape = RoundedCornerShape(999.dp),
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceAround,
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.clickable(enabled = onLikeToggle != null) { onLikeToggle?.invoke() },
                                 ) {
-                                    Icon(
-                                        imageVector = if (meme.liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                        contentDescription = "赞",
-                                        tint = if (meme.liked) palette.like else Color.White,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                    Text(
-                                        text = "${meme.totalLikes}",
-                                        color = Color.White,
-                                        fontSize = 12.sp,
-                                        style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
-                                    )
-                                }
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.clickable(enabled = onOpenReactions != null) { onOpenReactions?.invoke() },
-                                ) {
-                                    Icon(Icons.Rounded.AddReaction, contentDescription = "贴纸回应", tint = Color.White, modifier = Modifier.size(20.dp))
-                                    Text(
-                                        text = "${meme.reactions.sumOf { it.count }}",
-                                        color = Color.White,
-                                        fontSize = 12.sp,
-                                        style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
-                                    )
-                                }
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.clickable(enabled = onOpenQuickReplies != null) { onOpenQuickReplies?.invoke() },
-                                ) {
-                                    Text("「」", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                    Text(
-                                        text = "${meme.replyCount}",
-                                        color = Color.White,
-                                        fontSize = 12.sp,
-                                        style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
-                                    )
-                                }
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    modifier = Modifier.clickable(enabled = onOpenComments != null) { onOpenComments?.invoke() },
-                                ) {
-                                    Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "评论", tint = Color.White, modifier = Modifier.size(19.dp))
-                                    Text(
-                                        text = "${meme.totalComments}",
-                                        color = Color.White,
-                                        fontSize = 12.sp,
-                                        style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        modifier = Modifier.clickable(enabled = onLikeToggle != null) { onLikeToggle?.invoke() },
+                                    ) {
+                                        Icon(
+                                            imageVector = if (meme.liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                            contentDescription = "赞",
+                                            tint = if (meme.liked) palette.like else Color.White,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                        Text(
+                                            text = "${meme.totalLikes}",
+                                            color = Color.White,
+                                            fontSize = 12.sp,
+                                            style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
+                                        )
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        modifier = Modifier.clickable(enabled = onOpenReactions != null) { onOpenReactions?.invoke() },
+                                    ) {
+                                        Icon(Icons.Rounded.AddReaction, contentDescription = "贴纸回应", tint = Color.White, modifier = Modifier.size(20.dp))
+                                        Text(
+                                            text = "${meme.reactions.sumOf { it.count }}",
+                                            color = Color.White,
+                                            fontSize = 12.sp,
+                                            style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
+                                        )
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        modifier = Modifier.clickable(enabled = onOpenQuickReplies != null) { onOpenQuickReplies?.invoke() },
+                                    ) {
+                                        Text("「」", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            text = "${meme.replyCount}",
+                                            color = Color.White,
+                                            fontSize = 12.sp,
+                                            style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
+                                        )
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        modifier = Modifier.clickable(enabled = onOpenComments != null) { onOpenComments?.invoke() },
+                                    ) {
+                                        Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "评论", tint = Color.White, modifier = Modifier.size(19.dp))
+                                        Text(
+                                            text = "${meme.totalComments}",
+                                            color = Color.White,
+                                            fontSize = 12.sp,
+                                            style = TextStyle(fontFeatureSettings = TABULAR_FONT_FEATURE),
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            toastMsg?.let { msg ->
-                Surface(
-                    color = Color.Black.copy(alpha = 0.8f),
-                    shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(horizontal = 24.dp),
-                ) {
-                    Text(
-                        text = msg,
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
+                toastMsg?.let { msg ->
+                    Surface(
+                        color = Color.Black.copy(alpha = 0.8f),
+                        shape = RoundedCornerShape(999.dp),
+                        modifier =
+                            Modifier
+                                .align(Alignment.Center)
+                                .padding(horizontal = 24.dp),
+                    ) {
+                        Text(
+                            text = msg,
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
                 }
             }
-        }
         }
     }
 }
@@ -1354,85 +1417,90 @@ private fun ZoomableImagePage(
 
     LaunchedEffect(scale) { onZoomChanged(scale) }
 
-    fun clampOffsets(newScale: Float, candX: Float, candY: Float, size: IntSize): Pair<Float, Float> {
+    fun clampOffsets(
+        newScale: Float,
+        candX: Float,
+        candY: Float,
+        size: IntSize,
+    ): Pair<Float, Float> {
         val maxX = ((size.width * (newScale - 1f)) / 2f).coerceAtLeast(0f)
         val maxY = ((size.height * (newScale - 1f)) / 2f).coerceAtLeast(0f)
         return candX.coerceIn(-maxX, maxX) to candY.coerceIn(-maxY, maxY)
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = (1f - (pullDismissY / (pullThresholdPx * 3f))).coerceIn(0.45f, 1f)))
-            .onSizeChanged { viewport = it }
-            .pointerInput(imageUrl) {
-                detectTapGestures(
-                    onTap = { onTap() },
-                    onDoubleTap = { tapOffset ->
-                        if (scale > 1.15f) {
-                            scale = 1f
-                            offsetX = 0f
-                            offsetY = 0f
-                        } else {
-                            val target = 2.5f
-                            val rawX = (viewport.width / 2f - tapOffset.x) * (target - 1f)
-                            val rawY = (viewport.height / 2f - tapOffset.y) * (target - 1f)
-                            val (cx, cy) = clampOffsets(target, rawX, rawY, viewport)
-                            scale = target
-                            offsetX = cx
-                            offsetY = cy
-                        }
-                    },
-                )
-            }
-            .pointerInput(imageUrl) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    val startedNearEdge = down.position.x < edgeZonePx || down.position.x > (viewport.width - edgeZonePx)
-                    do {
-                        val event = awaitPointerEvent()
-                        val pressed = event.changes.count { it.pressed }
-                        if (pressed >= 2) {
-                            val zoom = event.calculateZoom()
-                            val pan = event.calculatePan()
-                            val nextScale = (scale * zoom).coerceIn(1f, 5f)
-                            scale = nextScale
-                            pullDismissY = 0f
-                            if (nextScale <= 1.01f) {
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = (1f - (pullDismissY / (pullThresholdPx * 3f))).coerceIn(0.45f, 1f)))
+                .onSizeChanged { viewport = it }
+                .pointerInput(imageUrl) {
+                    detectTapGestures(
+                        onTap = { onTap() },
+                        onDoubleTap = { tapOffset ->
+                            if (scale > 1.15f) {
                                 scale = 1f
                                 offsetX = 0f
                                 offsetY = 0f
                             } else {
-                                val (cx, cy) = clampOffsets(nextScale, offsetX + pan.x, offsetY + pan.y, viewport)
+                                val target = 2.5f
+                                val rawX = (viewport.width / 2f - tapOffset.x) * (target - 1f)
+                                val rawY = (viewport.height / 2f - tapOffset.y) * (target - 1f)
+                                val (cx, cy) = clampOffsets(target, rawX, rawY, viewport)
+                                scale = target
                                 offsetX = cx
                                 offsetY = cy
                             }
-                            event.changes.forEach { it.consume() }
-                        } else if (pressed == 1) {
-                            val pan = event.calculatePan()
-                            if (scale > 1.02f && !startedNearEdge) {
-                                val (cx, cy) = clampOffsets(scale, offsetX + pan.x, offsetY + pan.y, viewport)
-                                offsetX = cx
-                                offsetY = cy
-                                if (pan.x != 0f || pan.y != 0f) {
-                                    event.changes.forEach { it.consume() }
+                        },
+                    )
+                }.pointerInput(imageUrl) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val startedNearEdge = down.position.x < edgeZonePx || down.position.x > (viewport.width - edgeZonePx)
+                        do {
+                            val event = awaitPointerEvent()
+                            val pressed = event.changes.count { it.pressed }
+                            if (pressed >= 2) {
+                                val zoom = event.calculateZoom()
+                                val pan = event.calculatePan()
+                                val nextScale = (scale * zoom).coerceIn(1f, 5f)
+                                scale = nextScale
+                                pullDismissY = 0f
+                                if (nextScale <= 1.01f) {
+                                    scale = 1f
+                                    offsetX = 0f
+                                    offsetY = 0f
+                                } else {
+                                    val (cx, cy) = clampOffsets(nextScale, offsetX + pan.x, offsetY + pan.y, viewport)
+                                    offsetX = cx
+                                    offsetY = cy
                                 }
-                            } else if (scale <= 1.02f && !startedNearEdge && abs(pan.y) > abs(pan.x) * 1.2f && (pullDismissY > 0f || pan.y > 0f)) {
-                                pullDismissY = (pullDismissY + pan.y).coerceAtLeast(0f)
-                                if (pan.y != 0f) {
-                                    event.changes.forEach { it.consume() }
+                                event.changes.forEach { it.consume() }
+                            } else if (pressed == 1) {
+                                val pan = event.calculatePan()
+                                if (scale > 1.02f && !startedNearEdge) {
+                                    val (cx, cy) = clampOffsets(scale, offsetX + pan.x, offsetY + pan.y, viewport)
+                                    offsetX = cx
+                                    offsetY = cy
+                                    if (pan.x != 0f || pan.y != 0f) {
+                                        event.changes.forEach { it.consume() }
+                                    }
+                                } else if (scale <= 1.02f && !startedNearEdge && abs(pan.y) > abs(pan.x) * 1.2f && (pullDismissY > 0f || pan.y > 0f)) {
+                                    pullDismissY = (pullDismissY + pan.y).coerceAtLeast(0f)
+                                    if (pan.y != 0f) {
+                                        event.changes.forEach { it.consume() }
+                                    }
                                 }
                             }
-                        }
-                    } while (event.changes.any { it.pressed })
+                        } while (event.changes.any { it.pressed })
 
-                    if (pullDismissY > pullThresholdPx && scale <= 1.02f) {
-                        onDismiss()
-                    } else {
-                        pullDismissY = 0f
+                        if (pullDismissY > pullThresholdPx && scale <= 1.02f) {
+                            onDismiss()
+                        } else {
+                            pullDismissY = 0f
+                        }
                     }
-                }
-            },
+                },
         contentAlignment = Alignment.Center,
     ) {
         AsyncImage(
@@ -1440,14 +1508,15 @@ private fun ZoomableImagePage(
             imageLoader = api.imageLoader,
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = offsetX
-                    translationY = offsetY + pullDismissY
-                },
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = offsetX
+                        translationY = offsetY + pullDismissY
+                    },
         )
     }
 }
@@ -1463,36 +1532,39 @@ private fun LongImageReaderPage(
     var zoomed by remember(imageUrl) { mutableStateOf(false) }
 
     BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black),
     ) {
         val trackHeightPx = with(LocalDensity.current) { (maxHeight - 180.dp).coerceAtLeast(120.dp).toPx() }
         val thumbHeightPx = with(LocalDensity.current) { 44.dp.toPx() }
 
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .pointerInput(imageUrl) {
-                    detectTapGestures(
-                        onTap = { onTap() },
-                        onDoubleTap = { zoomed = !zoomed },
-                    )
-                },
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
+                    .pointerInput(imageUrl) {
+                        detectTapGestures(
+                            onTap = { onTap() },
+                            onDoubleTap = { zoomed = !zoomed },
+                        )
+                    },
         ) {
             AsyncImage(
                 model = imageUrl,
                 imageLoader = api.imageLoader,
                 contentDescription = "长图",
                 contentScale = ContentScale.FillWidth,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        val s = if (zoomed) 1.8f else 1f
-                        scaleX = s
-                        scaleY = s
-                    },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            val s = if (zoomed) 1.8f else 1f
+                            scaleX = s
+                            scaleY = s
+                        },
             )
         }
 
@@ -1503,36 +1575,41 @@ private fun LongImageReaderPage(
             val thumbY = (fraction * usablePx).roundToInt()
 
             Box(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 28.dp)
-                    .width(24.dp)
-                    .height(with(LocalDensity.current) { trackHeightPx.toDp() })
-                    .pointerInput(scrollState.maxValue) {
-                        detectVerticalDragGestures { change, dragAmount ->
-                            change.consume()
-                            val deltaFrac = dragAmount / usablePx
-                            val target = (scrollState.value + (deltaFrac * scrollState.maxValue)).roundToInt()
-                                .coerceIn(0, scrollState.maxValue)
-                            scope.launch { scrollState.scrollTo(target) }
-                        }
-                    },
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 28.dp)
+                        .width(24.dp)
+                        .height(with(LocalDensity.current) { trackHeightPx.toDp() })
+                        .pointerInput(scrollState.maxValue) {
+                            detectVerticalDragGestures { change, dragAmount ->
+                                change.consume()
+                                val deltaFrac = dragAmount / usablePx
+                                val target =
+                                    (scrollState.value + (deltaFrac * scrollState.maxValue))
+                                        .roundToInt()
+                                        .coerceIn(0, scrollState.maxValue)
+                                scope.launch { scrollState.scrollTo(target) }
+                            }
+                        },
                 contentAlignment = Alignment.TopCenter,
             ) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .width(3.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color.White.copy(alpha = 0.22f)),
+                    modifier =
+                        Modifier
+                            .fillMaxHeight()
+                            .width(3.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color.White.copy(alpha = 0.22f)),
                 )
                 Box(
-                    modifier = Modifier
-                        .offset { IntOffset(0, thumbY) }
-                        .width(10.dp)
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color.White.copy(alpha = 0.85f)),
+                    modifier =
+                        Modifier
+                            .offset { IntOffset(0, thumbY) }
+                            .width(10.dp)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color.White.copy(alpha = 0.85f)),
                 )
             }
         }
@@ -1549,14 +1626,15 @@ fun FullscreenMediaOverlay(
     onDismiss: () -> Unit,
     videoUrl: String? = null,
 ) {
-    val item = remember(imageUrl, videoUrl) {
-        MemeMediaItem(
-            u = imageUrl,
-            t = imageUrl,
-            v = videoUrl,
-            k = if (!videoUrl.isNullOrBlank()) "v" else null,
-        )
-    }
+    val item =
+        remember(imageUrl, videoUrl) {
+            MemeMediaItem(
+                u = imageUrl,
+                t = imageUrl,
+                v = videoUrl,
+                k = if (!videoUrl.isNullOrBlank()) "v" else null,
+            )
+        }
     ImmersiveMediaStage(
         mediaItems = listOf(item),
         initialIndex = 0,

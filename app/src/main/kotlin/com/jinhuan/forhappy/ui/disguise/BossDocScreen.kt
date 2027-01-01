@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -169,55 +168,60 @@ fun BossDocScreen(
     val warnBg = bossPalette.warnBg
     val warnFg = bossPalette.warnFg
 
-    val modifiedStamp = remember {
-        val cal = Calendar.getInstance()
-        val month = cal.get(Calendar.MONTH) + 1
-        val day = cal.get(Calendar.DAY_OF_MONTH)
-        val hour = maxOf(9, cal.get(Calendar.HOUR_OF_DAY) - 1)
-        val min = (cal.get(Calendar.MINUTE) * 7) % 60
-        String.format(Locale.US, "%d月%d日 %02d:%02d", month, day, hour, min)
-    }
+    val modifiedStamp =
+        remember {
+            val cal = Calendar.getInstance()
+            val month = cal.get(Calendar.MONTH) + 1
+            val day = cal.get(Calendar.DAY_OF_MONTH)
+            val hour = maxOf(9, cal.get(Calendar.HOUR_OF_DAY) - 1)
+            val min = (cal.get(Calendar.MINUTE) * 7) % 60
+            String.format(Locale.US, "%d月%d日 %02d:%02d", month, day, hour, min)
+        }
 
-    val kbDocs = remember(modifiedStamp) {
-        listOf(
-            BossKbEntry("2026 Q4 项目复盘与规划", "最近修改：$modifiedStamp · PMO"),
-            BossKbEntry("跨部门研发排期与验收标准 v2.4", "3 小时前 · 平台架构组"),
-            BossKbEntry("2026 Q4 OKR 对齐与指标拆分", "昨天 19:20 · PMO"),
-            BossKbEntry("新员工入职指引与权限申请流程", "本周一 · HRBP"),
-            BossKbEntry("线上 SLA 故障应急响应手册", "上周 · SRE 团队"),
-            BossKbEntry("供应商季度结算核对清单", "10 月 28 日 · 财务 BP"),
-        )
-    }
+    val kbDocs =
+        remember(modifiedStamp) {
+            listOf(
+                BossKbEntry("2026 Q4 项目复盘与规划", "最近修改：$modifiedStamp · PMO"),
+                BossKbEntry("跨部门研发排期与验收标准 v2.4", "3 小时前 · 平台架构组"),
+                BossKbEntry("2026 Q4 OKR 对齐与指标拆分", "昨天 19:20 · PMO"),
+                BossKbEntry("新员工入职指引与权限申请流程", "本周一 · HRBP"),
+                BossKbEntry("线上 SLA 故障应急响应手册", "上周 · SRE 团队"),
+                BossKbEntry("供应商季度结算核对清单", "10 月 28 日 · 财务 BP"),
+            )
+        }
 
-    val outlineItems = remember {
-        listOf(
-            "一、整体结论" to 2,
-            "二、关键数据" to 3,
-            "三、问题复盘" to 4,
-            "四、下阶段重点" to 5,
-            "五、风险与依赖" to 6,
-            "六、待确认事项" to 7,
-        )
-    }
+    val outlineItems =
+        remember {
+            listOf(
+                "一、整体结论" to 2,
+                "二、关键数据" to 3,
+                "三、问题复盘" to 4,
+                "四、下阶段重点" to 5,
+                "五、风险与依赖" to 6,
+                "六、待确认事项" to 7,
+            )
+        }
 
-    val metrics = remember {
-        listOf(
-            BossMetricRow("周活跃用户", "120 万", "126.4 万", "105%", true, "增长组"),
-            BossMetricRow("主链路转化率", "21.0%", "22.6%", "108%", true, "产品组"),
-            BossMetricRow("平均响应时长", "≤ 320ms", "286ms", "达成", true, "平台架构"),
-            BossMetricRow("需求交付准时率", "90%", "84%", "93%", false, "PMO"),
-            BossMetricRow("自动化覆盖率", "70%", "63%", "90%", false, "质量保障"),
-        )
-    }
+    val metrics =
+        remember {
+            listOf(
+                BossMetricRow("周活跃用户", "120 万", "126.4 万", "105%", true, "增长组"),
+                BossMetricRow("主链路转化率", "21.0%", "22.6%", "108%", true, "产品组"),
+                BossMetricRow("平均响应时长", "≤ 320ms", "286ms", "达成", true, "平台架构"),
+                BossMetricRow("需求交付准时率", "90%", "84%", "93%", false, "PMO"),
+                BossMetricRow("自动化覆盖率", "70%", "63%", "90%", false, "质量保障"),
+            )
+        }
 
-    val todos = remember {
-        mutableStateListOf(
-            BossTodoItem("Q4 预算拆分方案（@财务BP）", false),
-            BossTodoItem("试点团队名单（@运营协同）", false),
-            BossTodoItem("复盘会议室与时间（已订 周五 14:00）", true),
-            BossTodoItem("权限体系重构一期验收标准确认（@李娜）", false),
-        )
-    }
+    val todos =
+        remember {
+            mutableStateListOf(
+                BossTodoItem("Q4 预算拆分方案（@财务BP）", false),
+                BossTodoItem("试点团队名单（@运营协同）", false),
+                BossTodoItem("复盘会议室与时间（已订 周五 14:00）", true),
+                BossTodoItem("权限体系重构一期验收标准确认（@李娜）", false),
+            )
+        }
 
     LaunchedEffect(api) {
         val raw = api?.getPref("boss.todos.v1") ?: return@LaunchedEffect
@@ -238,22 +242,25 @@ fun BossDocScreen(
 
     if (showFakeKnowledgeBase) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(bg)
-                .navigationBarsPadding(),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(bg)
+                    .navigationBarsPadding(),
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(barBg)
-                    .statusBarsPadding(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(barBg)
+                        .statusBarsPadding(),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .padding(horizontal = 12.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -283,9 +290,10 @@ fun BossDocScreen(
                 HorizontalDivider(color = line)
             }
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(bg),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(bg),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -293,10 +301,11 @@ fun BossDocScreen(
                     Surface(
                         color = if (idx == 0) calloutBg else barBg,
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .border(1.dp, line, RoundedCornerShape(10.dp))
-                            .clickable { showFakeKnowledgeBase = false },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .border(1.dp, line, RoundedCornerShape(10.dp))
+                                .clickable { showFakeKnowledgeBase = false },
                     ) {
                         Row(
                             modifier = Modifier.padding(12.dp),
@@ -304,10 +313,11 @@ fun BossDocScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Box(
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(docBlue.copy(alpha = 0.14f)),
+                                modifier =
+                                    Modifier
+                                        .size(28.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(docBlue.copy(alpha = 0.14f)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
@@ -337,10 +347,11 @@ fun BossDocScreen(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(bg)
-            .navigationBarsPadding(),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(bg)
+                .navigationBarsPadding(),
     ) {
         val scrolledPastDocH1 by remember {
             derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 88 }
@@ -349,16 +360,18 @@ fun BossDocScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             // Authentic Feishu Mobile Cloud Doc Top Bar (minimal chrome; title reveals on scroll)
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(bg)
-                    .statusBarsPadding(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(bg)
+                        .statusBarsPadding(),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .padding(horizontal = 6.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .padding(horizontal = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(
@@ -375,17 +388,19 @@ fun BossDocScreen(
 
                     if (scrolledPastDocH1) {
                         Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { scope.launch { listState.animateScrollToItem(0) } },
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .clickable { scope.launch { listState.animateScrollToItem(0) } },
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Box(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(docBlue),
+                                modifier =
+                                    Modifier
+                                        .size(20.dp)
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(docBlue),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
@@ -417,19 +432,20 @@ fun BossDocScreen(
                     Spacer(Modifier.width(4.dp))
                     Row(
                         horizontalArrangement = Arrangement.spacedBy((-4).dp),
-                        modifier = Modifier.clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            enabled = tapCollabFiveEnabled,
-                        ) {
-                            val now = SystemClock.uptimeMillis()
-                            collabTapCount = if (now - lastCollabTapMs <= 1200L) collabTapCount + 1 else 1
-                            lastCollabTapMs = now
-                            if (collabTapCount >= 5) {
-                                collabTapCount = 0
-                                triggerSecretExit()
-                            }
-                        },
+                        modifier =
+                            Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                enabled = tapCollabFiveEnabled,
+                            ) {
+                                val now = SystemClock.uptimeMillis()
+                                collabTapCount = if (now - lastCollabTapMs <= 1200L) collabTapCount + 1 else 1
+                                lastCollabTapMs = now
+                                if (collabTapCount >= 5) {
+                                    collabTapCount = 0
+                                    triggerSecretExit()
+                                }
+                            },
                     ) {
                         BossCollabDot("产", docBlue, bg)
                         BossCollabDot("研", Color(0xFF14B8A6), bg)
@@ -471,10 +487,11 @@ fun BossDocScreen(
             // Document body
             LazyColumn(
                 state = listState,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .background(bg),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .background(bg),
                 contentPadding = PaddingValues(start = 20.dp, end = 24.dp, top = 12.dp, bottom = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -504,30 +521,33 @@ fun BossDocScreen(
                             fontSize = 25.sp,
                             fontWeight = FontWeight.Bold,
                             lineHeight = 33.sp,
-                            modifier = Modifier.pointerInput(longPressTitleEnabled, isPreviewMode) {
-                                if (!longPressTitleEnabled || isPreviewMode) return@pointerInput
-                                awaitEachGesture {
-                                    awaitFirstDown(requireUnconsumed = false)
-                                    val earlyOutcome = withTimeoutOrNull(2000L) {
-                                        waitForUpOrCancellation()
-                                        true
+                            modifier =
+                                Modifier.pointerInput(longPressTitleEnabled, isPreviewMode) {
+                                    if (!longPressTitleEnabled || isPreviewMode) return@pointerInput
+                                    awaitEachGesture {
+                                        awaitFirstDown(requireUnconsumed = false)
+                                        val earlyOutcome =
+                                            withTimeoutOrNull(2000L) {
+                                                waitForUpOrCancellation()
+                                                true
+                                            }
+                                        if (earlyOutcome == null) {
+                                            triggerSecretExit()
+                                            waitForUpOrCancellation()
+                                        }
                                     }
-                                    if (earlyOutcome == null) {
-                                        triggerSecretExit()
-                                        waitForUpOrCancellation()
-                                    }
-                                }
-                            },
+                                },
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Box(
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .clip(CircleShape)
-                                    .background(docBlue),
+                                modifier =
+                                    Modifier
+                                        .size(18.dp)
+                                        .clip(CircleShape)
+                                        .background(docBlue),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text("王", color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
@@ -586,16 +606,18 @@ fun BossDocScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("二、关键数据", color = ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(1.dp, line, RoundedCornerShape(8.dp))
-                                .clip(RoundedCornerShape(8.dp)),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, line, RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(8.dp)),
                         ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(barBg)
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .background(barBg)
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
                             ) {
                                 Text("指标", color = subInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1.3f))
                                 Text("目标", color = subInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.9f))
@@ -605,9 +627,10 @@ fun BossDocScreen(
                             metrics.forEach { row ->
                                 HorizontalDivider(color = line)
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 10.dp, vertical = 9.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Column(modifier = Modifier.weight(1.3f)) {
@@ -684,14 +707,14 @@ fun BossDocScreen(
                         Text("六、待确认事项", color = ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         todos.forEachIndexed { idx, item ->
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable {
-                                        todos[idx] = item.copy(done = !item.done)
-                                        persistTodos()
-                                    }
-                                    .padding(vertical = 4.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable {
+                                            todos[idx] = item.copy(done = !item.done)
+                                            persistTodos()
+                                        }.padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
@@ -717,22 +740,24 @@ fun BossDocScreen(
             // Authentic Feishu Mobile Docs Bottom Comment Capsule & Reaction Bar
             HorizontalDivider(color = line, thickness = 0.5.dp)
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .background(bg)
-                    .padding(horizontal = 14.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .background(bg)
+                        .padding(horizontal = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(32.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(bossPalette.tableHeader)
-                        .clickable { docToast = "企业全员只读权限 · 暂无新评论" }
-                        .padding(horizontal = 12.dp),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .height(32.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(bossPalette.tableHeader)
+                            .clickable { docToast = "企业全员只读权限 · 暂无新评论" }
+                            .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     Text("添加全文评论…", color = muted, fontSize = 12.5.sp)
@@ -740,10 +765,11 @@ fun BossDocScreen(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable { docToast = "已为本文档点赞" }
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    modifier =
+                        Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { docToast = "已为本文档点赞" }
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
                 ) {
                     Icon(Icons.Rounded.ThumbUpOffAlt, contentDescription = "点赞", tint = subInk, modifier = Modifier.size(17.dp))
                     Text("6", color = subInk, fontSize = 12.sp)
@@ -751,10 +777,11 @@ fun BossDocScreen(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable { docToast = "共 3 条协作者批注（均已解决）" }
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    modifier =
+                        Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { docToast = "共 3 条协作者批注（均已解决）" }
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
                 ) {
                     Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = "评论", tint = subInk, modifier = Modifier.size(16.dp))
                     Text("3", color = subInk, fontSize = 12.sp)
@@ -763,9 +790,10 @@ fun BossDocScreen(
                     imageVector = Icons.Rounded.Menu,
                     contentDescription = "目录",
                     tint = subInk,
-                    modifier = Modifier
-                        .size(20.dp)
-                        .clickable { showOutlineDrawer = true },
+                    modifier =
+                        Modifier
+                            .size(20.dp)
+                            .clickable { showOutlineDrawer = true },
                 )
             }
         }
@@ -774,26 +802,27 @@ fun BossDocScreen(
         if (!showOutlineDrawer) {
             val approxSection = (listState.firstVisibleItemIndex - 2).coerceIn(0, outlineItems.lastIndex)
             Column(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 5.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .clickable {
-                        activeOutline = approxSection
-                        showOutlineDrawer = true
-                    }
-                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 5.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable {
+                            activeOutline = approxSection
+                            showOutlineDrawer = true
+                        }.padding(horizontal = 4.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 outlineItems.indices.forEach { idx ->
                     val on = approxSection == idx
                     Box(
-                        modifier = Modifier
-                            .width(if (on) 14.dp else 9.dp)
-                            .height(2.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(if (on) docBlue else muted.copy(alpha = 0.36f)),
+                        modifier =
+                            Modifier
+                                .width(if (on) 14.dp else 9.dp)
+                                .height(2.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(if (on) docBlue else muted.copy(alpha = 0.36f)),
                     )
                 }
             }
@@ -802,25 +831,28 @@ fun BossDocScreen(
         // Right-side Outline Drawer Overlay
         if (showOutlineDrawer) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.28f))
-                    .clickable { showOutlineDrawer = false },
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.28f))
+                        .clickable { showOutlineDrawer = false },
             ) {
                 Surface(
                     color = barBg,
                     shadowElevation = 8.dp,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .width(236.dp)
-                        .fillMaxHeight()
-                        .clickable(enabled = true) {},
+                    modifier =
+                        Modifier
+                            .align(Alignment.CenterEnd)
+                            .width(236.dp)
+                            .fillMaxHeight()
+                            .clickable(enabled = true) {},
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .statusBarsPadding()
-                            .padding(16.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .statusBarsPadding()
+                                .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text("文档目录", color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -832,16 +864,16 @@ fun BossDocScreen(
                                 color = if (selected) docBlue else ink,
                                 fontSize = 13.sp,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(if (selected) calloutBg else Color.Transparent)
-                                    .clickable {
-                                        activeOutline = idx
-                                        showOutlineDrawer = false
-                                        scope.launch { listState.animateScrollToItem(itemIdx) }
-                                    }
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(if (selected) calloutBg else Color.Transparent)
+                                        .clickable {
+                                            activeOutline = idx
+                                            showOutlineDrawer = false
+                                            scope.launch { listState.animateScrollToItem(itemIdx) }
+                                        }.padding(horizontal = 10.dp, vertical = 8.dp),
                             )
                         }
                     }
@@ -853,9 +885,10 @@ fun BossDocScreen(
             visible = docToast != null,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 62.dp),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 62.dp),
         ) {
             Surface(
                 color = Color(0xFF1F2329).copy(alpha = 0.90f),
@@ -873,13 +906,18 @@ fun BossDocScreen(
 }
 
 @Composable
-private fun BossCollabDot(letter: String, color: Color, borderColor: Color) {
+private fun BossCollabDot(
+    letter: String,
+    color: Color,
+    borderColor: Color,
+) {
     Box(
-        modifier = Modifier
-            .size(22.dp)
-            .clip(CircleShape)
-            .background(color)
-            .border(1.5.dp, borderColor, CircleShape),
+        modifier =
+            Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(color)
+                .border(1.5.dp, borderColor, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Text(letter, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -887,7 +925,10 @@ private fun BossCollabDot(letter: String, color: Color, borderColor: Color) {
 }
 
 @Composable
-private fun BossBullet(text: String, ink: Color) {
+private fun BossBullet(
+    text: String,
+    ink: Color,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("•", color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Text(text, color = ink, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.weight(1f))
@@ -895,7 +936,12 @@ private fun BossBullet(text: String, ink: Color) {
 }
 
 @Composable
-private fun BossNumbered(num: Int, text: String, ink: Color, accent: Color) {
+private fun BossNumbered(
+    num: Int,
+    text: String,
+    ink: Color,
+    accent: Color,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("$num.", color = accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         Text(text, color = ink, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.weight(1f))

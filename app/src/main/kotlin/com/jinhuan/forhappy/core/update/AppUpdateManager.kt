@@ -112,51 +112,53 @@ object AppUpdateManager {
     private const val DEFAULT_SPEED_WINDOW_MS = 5_000L
     private const val SPEED_GRACE_MS = 3_000L
 
-    val DEFAULT_DOWNLOAD_MIRRORS: List<GitHubMirrorNode> = listOf(
-        // Heterogeneous APAC / multi-CDN nodes
-        GitHubMirrorNode("https://edgeone.gh-proxy.org/https://github.com", "EdgeOne", "apac_multi"),
-        GitHubMirrorNode("https://cdn.gh-proxy.org/https://github.com", "Fastly", "apac_multi"),
-        GitHubMirrorNode("https://hk.gh-proxy.org/https://github.com", "香港", "apac_multi"),
-        GitHubMirrorNode("https://ghfast.top/https://github.com", "多线", "apac_multi"),
-        GitHubMirrorNode("https://wget.la/https://github.com", "多线", "apac_multi"),
-        // Independent US / EU edge proxies
-        GitHubMirrorNode("https://ghproxy.net/https://github.com", "法国", "independent"),
-        GitHubMirrorNode("https://ghproxy.it/https://github.com", "洛杉矶", "independent"),
-        GitHubMirrorNode("https://gh.zwy.one/https://github.com", "洛杉矶", "independent"),
-        GitHubMirrorNode("https://ghproxy.monkeyray.net/https://github.com", "洛杉矶", "independent"),
-        // Cloudflare Workers / CDN pool
-        GitHubMirrorNode("https://gh-proxy.org/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://gh.h233.eu.org/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://gh.ddlc.top/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://cors.isteed.cc/github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://github.boki.moe/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://gh.jasonzeng.dev/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://gh.monlor.com/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://github.geekery.cn/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://github.ednovas.xyz/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://ghfile.geekertao.top/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://ghp.keleyaa.com/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://gh.chjina.com/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://ghpxy.hwinzniej.top/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://cdn.crashmc.com/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://git.yylx.win/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://gitproxy.mrhjx.cn/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://ghproxy.cxkpro.top/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://gh.idayer.com/https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://down.npee.cn/?https://github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://raw.ihtw.moe/github.com", "美国 CF", "cf_pool"),
-        GitHubMirrorNode("https://xget.xi-xu.me/gh", "美国 CF", "cf_pool"),
-    )
+    val DEFAULT_DOWNLOAD_MIRRORS: List<GitHubMirrorNode> =
+        listOf(
+            // Heterogeneous APAC / multi-CDN nodes
+            GitHubMirrorNode("https://edgeone.gh-proxy.org/https://github.com", "EdgeOne", "apac_multi"),
+            GitHubMirrorNode("https://cdn.gh-proxy.org/https://github.com", "Fastly", "apac_multi"),
+            GitHubMirrorNode("https://hk.gh-proxy.org/https://github.com", "香港", "apac_multi"),
+            GitHubMirrorNode("https://ghfast.top/https://github.com", "多线", "apac_multi"),
+            GitHubMirrorNode("https://wget.la/https://github.com", "多线", "apac_multi"),
+            // Independent US / EU edge proxies
+            GitHubMirrorNode("https://ghproxy.net/https://github.com", "法国", "independent"),
+            GitHubMirrorNode("https://ghproxy.it/https://github.com", "洛杉矶", "independent"),
+            GitHubMirrorNode("https://gh.zwy.one/https://github.com", "洛杉矶", "independent"),
+            GitHubMirrorNode("https://ghproxy.monkeyray.net/https://github.com", "洛杉矶", "independent"),
+            // Cloudflare Workers / CDN pool
+            GitHubMirrorNode("https://gh-proxy.org/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://gh.h233.eu.org/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://gh.ddlc.top/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://cors.isteed.cc/github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://github.boki.moe/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://gh.jasonzeng.dev/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://gh.monlor.com/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://github.geekery.cn/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://github.ednovas.xyz/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://ghfile.geekertao.top/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://ghp.keleyaa.com/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://gh.chjina.com/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://ghpxy.hwinzniej.top/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://cdn.crashmc.com/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://git.yylx.win/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://gitproxy.mrhjx.cn/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://ghproxy.cxkpro.top/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://gh.idayer.com/https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://down.npee.cn/?https://github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://raw.ihtw.moe/github.com", "美国 CF", "cf_pool"),
+            GitHubMirrorNode("https://xget.xi-xu.me/gh", "美国 CF", "cf_pool"),
+        )
 
-    private val XIU2_SCRIPT_URLS = listOf(
-        "https://ghfast.top/https://raw.githubusercontent.com/XIU2/UserScript/master/GithubEnhanced-High-Speed-Download.user.js",
-        "https://hk.gh-proxy.org/https://raw.githubusercontent.com/XIU2/UserScript/master/GithubEnhanced-High-Speed-Download.user.js",
-        "https://wget.la/https://raw.githubusercontent.com/XIU2/UserScript/master/GithubEnhanced-High-Speed-Download.user.js",
-        "https://fastly.jsdelivr.net/gh/XIU2/UserScript@master/GithubEnhanced-High-Speed-Download.user.js",
-        "https://cdn.gh-proxy.org/https://raw.githubusercontent.com/XIU2/UserScript/master/GithubEnhanced-High-Speed-Download.user.js",
-        "https://g.blfrp.cn/https://raw.githubusercontent.com/XIU2/UserScript/master/GithubEnhanced-High-Speed-Download.user.js",
-        "https://raw.githubusercontent.com/XIU2/UserScript/master/GithubEnhanced-High-Speed-Download.user.js",
-    )
+    private val XIU2_SCRIPT_URLS =
+        listOf(
+            "https://ghfast.top/https://raw.githubusercontent.com/XIU2/UserScript/master/GithubEnhanced-High-Speed-Download.user.js",
+            "https://hk.gh-proxy.org/https://raw.githubusercontent.com/XIU2/UserScript/master/GithubEnhanced-High-Speed-Download.user.js",
+            "https://wget.la/https://raw.githubusercontent.com/XIU2/UserScript/master/GithubEnhanced-High-Speed-Download.user.js",
+            "https://fastly.jsdelivr.net/gh/XIU2/UserScript@master/GithubEnhanced-High-Speed-Download.user.js",
+            "https://cdn.gh-proxy.org/https://raw.githubusercontent.com/XIU2/UserScript/master/GithubEnhanced-High-Speed-Download.user.js",
+            "https://g.blfrp.cn/https://raw.githubusercontent.com/XIU2/UserScript/master/GithubEnhanced-High-Speed-Download.user.js",
+            "https://raw.githubusercontent.com/XIU2/UserScript/master/GithubEnhanced-High-Speed-Download.user.js",
+        )
 
     private val XIU2_BLOCK_REGEX = Regex("""const\s+download_url_us\s*=\s*\[([\s\S]*?)\]\s*,\s*clone_url""")
     private val XIU2_ACTIVE_ROW_REGEX = Regex("""^\['(https://[^']+)',\s*'([^']*)',\s*'([^']*)'""")
@@ -177,52 +179,56 @@ object AppUpdateManager {
     suspend fun fetchLatestRelease(
         db: ForHappyDatabase? = null,
         customPrefix: String = "",
-    ): Result<ReleaseUpdateInfo?> = withContext(Dispatchers.IO) {
-        val resolvedCustom = customPrefix.trim().ifBlank {
-            runCatching { db?.getKv(KV_CUSTOM_MIRROR_PREFIX)?.trim().orEmpty() }.getOrDefault("")
-        }
-        try {
-            val (apiNotFound, apiResult) = fetchViaGitHubApi()
-            if (apiNotFound) {
-                return@withContext Result.success(null)
-            }
-            if (apiResult != null) {
-                return@withContext Result.success(apiResult)
-            }
-            Result.failure(IOException("未能获取 Release 信息"))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (primaryErr: Throwable) {
-            try {
-                val mirrors = resolveMirrorPool(db = db, forceRefresh = false)
-                val probeUrls = buildOrderedCandidateUrls(
-                    rawUrl = LATEST_RELEASE_WEB,
-                    mirrors = mirrors,
-                    customPrefix = resolvedCustom,
-                )
-                val fallback = raceMirrorReleaseRedirect(probeUrls)
-                if (fallback != null) {
-                    Result.success(fallback)
-                } else {
-                    Result.failure(primaryErr)
+    ): Result<ReleaseUpdateInfo?> =
+        withContext(Dispatchers.IO) {
+            val resolvedCustom =
+                customPrefix.trim().ifBlank {
+                    runCatching { db?.getKv(KV_CUSTOM_MIRROR_PREFIX)?.trim().orEmpty() }.getOrDefault("")
                 }
+            try {
+                val (apiNotFound, apiResult) = fetchViaGitHubApi()
+                if (apiNotFound) {
+                    return@withContext Result.success(null)
+                }
+                if (apiResult != null) {
+                    return@withContext Result.success(apiResult)
+                }
+                Result.failure(IOException("未能获取 Release 信息"))
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Throwable) {
-                Result.failure(primaryErr)
+            } catch (primaryErr: Throwable) {
+                try {
+                    val mirrors = resolveMirrorPool(db = db, forceRefresh = false)
+                    val probeUrls =
+                        buildOrderedCandidateUrls(
+                            rawUrl = LATEST_RELEASE_WEB,
+                            mirrors = mirrors,
+                            customPrefix = resolvedCustom,
+                        )
+                    val fallback = raceMirrorReleaseRedirect(probeUrls)
+                    if (fallback != null) {
+                        Result.success(fallback)
+                    } else {
+                        Result.failure(primaryErr)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    Result.failure(primaryErr)
+                }
             }
         }
-    }
 
     private fun fetchViaGitHubApi(): Pair<Boolean, ReleaseUpdateInfo?> {
-        val conn = (URL(LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 4_000
-            readTimeout = 4_000
-            instanceFollowRedirects = true
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "ForHappy/${BuildConfig.VERSION_NAME}")
-        }
+        val conn =
+            (URL(LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 4_000
+                readTimeout = 4_000
+                instanceFollowRedirects = true
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("User-Agent", "ForHappy/${BuildConfig.VERSION_NAME}")
+            }
         try {
             val code = conn.responseCode
             if (code == HttpURLConnection.HTTP_NOT_FOUND) {
@@ -242,9 +248,10 @@ object AppUpdateManager {
         if (candidateUrls.isEmpty()) return null
         val waves = candidateUrls.chunked(4).take(3)
         for (wave in waves) {
-            val won = raceFirstSuccess(wave) { probeUrl, connRef ->
-                probeReleaseTagViaRedirects(probeUrl, connRef)
-            }
+            val won =
+                raceFirstSuccess(wave) { probeUrl, connRef ->
+                    probeReleaseTagViaRedirects(probeUrl, connRef)
+                }
             if (won != null) return won
         }
         return null
@@ -259,13 +266,14 @@ object AppUpdateManager {
             extractTagFromUrl(currentUrl)?.let { tag ->
                 return buildFallbackReleaseInfo(tag)
             }
-            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 4_000
-                readTimeout = 4_000
-                instanceFollowRedirects = false
-                setRequestProperty("User-Agent", "ForHappy/${BuildConfig.VERSION_NAME}")
-            }
+            val conn =
+                (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 4_000
+                    readTimeout = 4_000
+                    instanceFollowRedirects = false
+                    setRequestProperty("User-Agent", "ForHappy/${BuildConfig.VERSION_NAME}")
+                }
             connRef.set(conn)
             try {
                 val code = conn.responseCode
@@ -303,12 +311,13 @@ object AppUpdateManager {
 
     private fun extractTagFromUrl(rawUrl: String): String? {
         if (!rawUrl.contains("/releases/tag/")) return null
-        val tag = rawUrl
-            .substringAfter("/releases/tag/", missingDelimiterValue = "")
-            .substringBefore('?')
-            .substringBefore('#')
-            .substringBefore('/')
-            .trim()
+        val tag =
+            rawUrl
+                .substringAfter("/releases/tag/", missingDelimiterValue = "")
+                .substringBefore('?')
+                .substringBefore('#')
+                .substringBefore('/')
+                .trim()
         return tag.takeIf { it.isNotBlank() }
     }
 
@@ -328,13 +337,35 @@ object AppUpdateManager {
 
     internal fun parseReleaseJson(jsonText: String): ReleaseUpdateInfo {
         val root = jsonParser.parseToJsonElement(jsonText).jsonObject
-        val tagName = root["tag_name"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
+        val tagName =
+            root["tag_name"]
+                ?.jsonPrimitive
+                ?.contentOrNull
+                ?.trim()
+                .orEmpty()
         require(tagName.isNotBlank()) { "Release 缺少 tag_name" }
 
         val normalizedVersion = normalizeVersionString(tagName)
-        val releaseTitle = root["name"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty().ifBlank { tagName }
-        val releaseNotes = root["body"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
-        val htmlUrl = root["html_url"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty().ifBlank { RELEASES_HTML_URL }
+        val releaseTitle =
+            root["name"]
+                ?.jsonPrimitive
+                ?.contentOrNull
+                ?.trim()
+                .orEmpty()
+                .ifBlank { tagName }
+        val releaseNotes =
+            root["body"]
+                ?.jsonPrimitive
+                ?.contentOrNull
+                ?.trim()
+                .orEmpty()
+        val htmlUrl =
+            root["html_url"]
+                ?.jsonPrimitive
+                ?.contentOrNull
+                ?.trim()
+                .orEmpty()
+                .ifBlank { RELEASES_HTML_URL }
 
         var apkName = ""
         var apkUrl = ""
@@ -369,11 +400,17 @@ object AppUpdateManager {
         )
     }
 
-    internal fun normalizeVersionString(raw: String): String {
-        return raw.trim().removePrefix("v").removePrefix("V").trim()
-    }
+    internal fun normalizeVersionString(raw: String): String =
+        raw
+            .trim()
+            .removePrefix("v")
+            .removePrefix("V")
+            .trim()
 
-    internal fun isNewerVersion(remoteVersion: String, currentVersion: String): Boolean {
+    internal fun isNewerVersion(
+        remoteVersion: String,
+        currentVersion: String,
+    ): Boolean {
         val remoteClean = normalizeVersionString(remoteVersion).substringBefore('-').substringBefore('+')
         val currentClean = normalizeVersionString(currentVersion).substringBefore('-').substringBefore('+')
         if (remoteClean.isBlank() || currentClean.isBlank()) return false
@@ -388,7 +425,10 @@ object AppUpdateManager {
         return false
     }
 
-    internal fun applyMirrorPrefix(prefix: String, rawGitHubUrl: String): String {
+    internal fun applyMirrorPrefix(
+        prefix: String,
+        rawGitHubUrl: String,
+    ): String {
         val trimmedRaw = rawGitHubUrl.trim()
         if (trimmedRaw.isBlank()) return ""
         val cleanPrefix = prefix.trim().trimEnd('/')
@@ -444,7 +484,11 @@ object AppUpdateManager {
         return MirrorRegistrySnapshot(active = active, disabledPrefixes = disabled)
     }
 
-    private fun classifyMirrorGroup(prefix: String, region: String, desc: String): String {
+    private fun classifyMirrorGroup(
+        prefix: String,
+        region: String,
+        desc: String,
+    ): String {
         val lower = prefix.lowercase()
         return when {
             lower.contains("edgeone.gh-proxy") ||
@@ -482,70 +526,77 @@ object AppUpdateManager {
     suspend fun resolveMirrorPool(
         db: ForHappyDatabase? = null,
         forceRefresh: Boolean = false,
-    ): List<GitHubMirrorNode> = withContext(Dispatchers.IO) {
-        val now = System.currentTimeMillis()
-        val cachedSnapshot = if (db != null) {
-            val rawJson = runCatching { db.getKv(KV_XIU2_MIRRORS_JSON) }.getOrNull()
-            if (!rawJson.isNullOrBlank()) {
-                runCatching { ForHappyJson.decodeFromString<MirrorRegistrySnapshot>(rawJson) }.getOrNull()
-            } else {
-                null
-            }
-        } else {
-            null
-        }
-        val cachedAt = if (db != null) {
-            runCatching { db.getKv(KV_XIU2_MIRRORS_AT)?.toLongOrNull() ?: 0L }.getOrDefault(0L)
-        } else {
-            0L
-        }
-
-        if (!forceRefresh && cachedSnapshot != null && cachedSnapshot.active.isNotEmpty() &&
-            (now - cachedAt) in 0L until MIRROR_CACHE_TTL_MS
-        ) {
-            return@withContext mergeMirrorPool(cachedSnapshot)
-        }
-
-        val fetchedSnapshot = fetchRemoteXiu2Snapshot()
-        if (fetchedSnapshot != null && fetchedSnapshot.active.isNotEmpty()) {
-            if (db != null) {
-                runCatching {
-                    db.putKv(KV_XIU2_MIRRORS_JSON, ForHappyJson.encodeToString(fetchedSnapshot))
-                    db.putKv(KV_XIU2_MIRRORS_AT, now.toString())
+    ): List<GitHubMirrorNode> =
+        withContext(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            val cachedSnapshot =
+                if (db != null) {
+                    val rawJson = runCatching { db.getKv(KV_XIU2_MIRRORS_JSON) }.getOrNull()
+                    if (!rawJson.isNullOrBlank()) {
+                        runCatching { ForHappyJson.decodeFromString<MirrorRegistrySnapshot>(rawJson) }.getOrNull()
+                    } else {
+                        null
+                    }
+                } else {
+                    null
                 }
-            }
-            return@withContext mergeMirrorPool(fetchedSnapshot)
-        }
+            val cachedAt =
+                if (db != null) {
+                    runCatching { db.getKv(KV_XIU2_MIRRORS_AT)?.toLongOrNull() ?: 0L }.getOrDefault(0L)
+                } else {
+                    0L
+                }
 
-        if (cachedSnapshot != null && cachedSnapshot.active.isNotEmpty()) {
-            return@withContext mergeMirrorPool(cachedSnapshot)
+            if (!forceRefresh &&
+                cachedSnapshot != null &&
+                cachedSnapshot.active.isNotEmpty() &&
+                (now - cachedAt) in 0L until MIRROR_CACHE_TTL_MS
+            ) {
+                return@withContext mergeMirrorPool(cachedSnapshot)
+            }
+
+            val fetchedSnapshot = fetchRemoteXiu2Snapshot()
+            if (fetchedSnapshot != null && fetchedSnapshot.active.isNotEmpty()) {
+                if (db != null) {
+                    runCatching {
+                        db.putKv(KV_XIU2_MIRRORS_JSON, ForHappyJson.encodeToString(fetchedSnapshot))
+                        db.putKv(KV_XIU2_MIRRORS_AT, now.toString())
+                    }
+                }
+                return@withContext mergeMirrorPool(fetchedSnapshot)
+            }
+
+            if (cachedSnapshot != null && cachedSnapshot.active.isNotEmpty()) {
+                return@withContext mergeMirrorPool(cachedSnapshot)
+            }
+            DEFAULT_DOWNLOAD_MIRRORS
         }
-        DEFAULT_DOWNLOAD_MIRRORS
-    }
 
     private suspend fun fetchRemoteXiu2Snapshot(): MirrorRegistrySnapshot? {
         for (wave in XIU2_SCRIPT_URLS.chunked(4)) {
-            val snapshot = raceFirstSuccess(wave) { scriptUrl, connRef ->
-                val conn = (URL(scriptUrl).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = 4_000
-                    readTimeout = 6_000
-                    instanceFollowRedirects = true
-                    setRequestProperty("User-Agent", "ForHappy/${BuildConfig.VERSION_NAME}")
+            val snapshot =
+                raceFirstSuccess(wave) { scriptUrl, connRef ->
+                    val conn =
+                        (URL(scriptUrl).openConnection() as HttpURLConnection).apply {
+                            requestMethod = "GET"
+                            connectTimeout = 4_000
+                            readTimeout = 6_000
+                            instanceFollowRedirects = true
+                            setRequestProperty("User-Agent", "ForHappy/${BuildConfig.VERSION_NAME}")
+                        }
+                    connRef.set(conn)
+                    try {
+                        val code = conn.responseCode
+                        if (code !in 200..299) throw IOException("HTTP $code")
+                        val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                        val parsed = parseXiu2UserscriptMirrors(text)
+                        if (parsed.active.isEmpty()) throw IOException("未解析到有效镜像列表")
+                        parsed
+                    } finally {
+                        connRef.compareAndSet(conn, null)
+                        runCatching { conn.disconnect() }
+                    }
                 }
-                connRef.set(conn)
-                try {
-                    val code = conn.responseCode
-                    if (code !in 200..299) throw IOException("HTTP $code")
-                    val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    val parsed = parseXiu2UserscriptMirrors(text)
-                    if (parsed.active.isEmpty()) throw IOException("未解析到有效镜像列表")
-                    parsed
-                } finally {
-                    connRef.compareAndSet(conn, null)
-                    runCatching { conn.disconnect() }
-                }
-            }
             if (snapshot != null) return snapshot
         }
         return null
@@ -593,17 +644,17 @@ object AppUpdateManager {
         return out.toList()
     }
 
-    internal fun buildCandidateDownloadUrls(rawUrl: String): List<String> {
-        return buildOrderedCandidateUrls(rawUrl)
-    }
+    internal fun buildCandidateDownloadUrls(rawUrl: String): List<String> = buildOrderedCandidateUrls(rawUrl)
 
-    internal fun safeAssetFileName(release: ReleaseUpdateInfo): String {
-        return release.apkAssetName
+    internal fun safeAssetFileName(release: ReleaseUpdateInfo): String =
+        release.apkAssetName
             .filter { it.isLetterOrDigit() || it == '.' || it == '-' || it == '_' }
             .ifBlank { "ForHappy-${release.versionName}.apk" }
-    }
 
-    internal fun isValidDownloadedApk(file: File, expectedSizeBytes: Long): Boolean {
+    internal fun isValidDownloadedApk(
+        file: File,
+        expectedSizeBytes: Long,
+    ): Boolean {
         if (!file.isFile || file.length() < 1024L) return false
         if (expectedSizeBytes > 0L && file.length() != expectedSizeBytes) return false
         val header = ByteArray(4)
@@ -621,48 +672,51 @@ object AppUpdateManager {
         db: ForHappyDatabase? = null,
         customPrefix: String = "",
         onProgress: (percent: Int, host: String, bytesPerSec: Long) -> Unit,
-    ): Result<File> = withContext(Dispatchers.IO) {
-        try {
-            val mirrors = resolveMirrorPool(db = db, forceRefresh = false)
-            val resolvedCustom = customPrefix.trim().ifBlank {
-                runCatching { db?.getKv(KV_CUSTOM_MIRROR_PREFIX)?.trim().orEmpty() }.getOrDefault("")
-            }
-            val candidateUrls = buildOrderedCandidateUrls(
-                rawUrl = release.apkDownloadUrl,
-                mirrors = mirrors,
-                customPrefix = resolvedCustom,
-            )
-            require(candidateUrls.isNotEmpty()) { "该 Release 未附带可下载的 APK 安装包" }
-            val updatesDir = File(context.cacheDir, "updates")
-            if (!updatesDir.isDirectory && !updatesDir.mkdirs()) {
-                throw IOException("无法创建更新缓存目录")
-            }
-            val safeFileName = safeAssetFileName(release)
-            val targetFile = File(updatesDir, safeFileName)
-            val tempFile = File(updatesDir, "$safeFileName.part")
+    ): Result<File> =
+        withContext(Dispatchers.IO) {
+            try {
+                val mirrors = resolveMirrorPool(db = db, forceRefresh = false)
+                val resolvedCustom =
+                    customPrefix.trim().ifBlank {
+                        runCatching { db?.getKv(KV_CUSTOM_MIRROR_PREFIX)?.trim().orEmpty() }.getOrDefault("")
+                    }
+                val candidateUrls =
+                    buildOrderedCandidateUrls(
+                        rawUrl = release.apkDownloadUrl,
+                        mirrors = mirrors,
+                        customPrefix = resolvedCustom,
+                    )
+                require(candidateUrls.isNotEmpty()) { "该 Release 未附带可下载的 APK 安装包" }
+                val updatesDir = File(context.cacheDir, "updates")
+                if (!updatesDir.isDirectory && !updatesDir.mkdirs()) {
+                    throw IOException("无法创建更新缓存目录")
+                }
+                val safeFileName = safeAssetFileName(release)
+                val targetFile = File(updatesDir, safeFileName)
+                val tempFile = File(updatesDir, "$safeFileName.part")
 
-            downloadFromCandidates(
-                candidateUrls = candidateUrls,
-                expectedSizeBytes = release.apkSizeBytes,
-                tempFile = tempFile,
-                onProgress = onProgress,
-            )
+                downloadFromCandidates(
+                    candidateUrls = candidateUrls,
+                    expectedSizeBytes = release.apkSizeBytes,
+                    tempFile = tempFile,
+                    onProgress = onProgress,
+                )
 
-            if (targetFile.exists()) {
-                targetFile.delete()
+                if (targetFile.exists()) {
+                    targetFile.delete()
+                }
+                if (!tempFile.renameTo(targetFile)) {
+                    tempFile.copyTo(targetFile, overwrite = true)
+                    tempFile.delete()
+                }
+                onProgress(100, "", 0L)
+                Result.success(targetFile)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Result.failure(e)
             }
-            if (!tempFile.renameTo(targetFile)) {
-                tempFile.copyTo(targetFile, overwrite = true)
-                tempFile.delete()
-            }
-            onProgress(100, "", 0L)
-            Result.success(targetFile)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Throwable) {
-            Result.failure(e)
         }
-    }
 
     internal suspend fun downloadFromCandidates(
         candidateUrls: List<String>,
@@ -681,14 +735,15 @@ object AppUpdateManager {
         var lastError: Throwable? = null
         for (wave in candidateUrls.chunked(4)) {
             val resumeOffset = if (tempFile.isFile && tempFile.length() > 0L) tempFile.length() else 0L
-            val winning = raceFirstSuccess(wave) { candidateUrl, connRef ->
-                probeDownloadCandidate(
-                    initialUrl = candidateUrl,
-                    expectedSizeBytes = expectedSizeBytes,
-                    resumeOffset = resumeOffset,
-                    connRef = connRef,
-                )
-            }
+            val winning =
+                raceFirstSuccess(wave) { candidateUrl, connRef ->
+                    probeDownloadCandidate(
+                        initialUrl = candidateUrl,
+                        expectedSizeBytes = expectedSizeBytes,
+                        resumeOffset = resumeOffset,
+                        connRef = connRef,
+                    )
+                }
             if (winning == null) {
                 lastError = IOException("本轮并发探测均超时或校验失败")
                 continue
@@ -754,16 +809,17 @@ object AppUpdateManager {
             }
         }
 
-        val result = try {
-            deferred.await()
-        } finally {
-            probeScope.cancel()
-            CoroutineScope(Dispatchers.IO).launch {
-                for (ref in openRefs) {
-                    ref.getAndSet(null)?.let { c -> runCatching { c.disconnect() } }
+        val result =
+            try {
+                deferred.await()
+            } finally {
+                probeScope.cancel()
+                CoroutineScope(Dispatchers.IO).launch {
+                    for (ref in openRefs) {
+                        ref.getAndSet(null)?.let { c -> runCatching { c.disconnect() } }
+                    }
                 }
             }
-        }
         return result
     }
 
@@ -778,23 +834,25 @@ object AppUpdateManager {
         var activeConn: HttpURLConnection? = null
         try {
             while (true) {
-                val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "GET"
-                    connectTimeout = PROBE_CONNECT_TIMEOUT_MS
-                    readTimeout = PROBE_READ_TIMEOUT_MS
-                    instanceFollowRedirects = false
-                    setRequestProperty("User-Agent", "ForHappy/${BuildConfig.VERSION_NAME}")
-                    if (resumeOffset > 0L) {
-                        setRequestProperty("Range", "bytes=$resumeOffset-")
+                val conn =
+                    (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = PROBE_CONNECT_TIMEOUT_MS
+                        readTimeout = PROBE_READ_TIMEOUT_MS
+                        instanceFollowRedirects = false
+                        setRequestProperty("User-Agent", "ForHappy/${BuildConfig.VERSION_NAME}")
+                        if (resumeOffset > 0L) {
+                            setRequestProperty("Range", "bytes=$resumeOffset-")
+                        }
                     }
-                }
                 connRef.set(conn)
                 activeConn = conn
 
                 val status = conn.responseCode
                 if (status in listOf(301, 302, 303, 307, 308)) {
-                    val location = conn.getHeaderField("Location")
-                        ?: throw IOException("下载重定向缺少 Location 头")
+                    val location =
+                        conn.getHeaderField("Location")
+                            ?: throw IOException("下载重定向缺少 Location 头")
                     connRef.compareAndSet(conn, null)
                     conn.disconnect()
                     activeConn = null
@@ -818,11 +876,12 @@ object AppUpdateManager {
                     }
                     startOffset = resumeOffset
                     val totalFromRange = rangeHeader.substringAfter('/', "").toLongOrNull() ?: 0L
-                    totalBytes = when {
-                        totalFromRange > 0L -> totalFromRange
-                        contentLen > 0L -> resumeOffset + contentLen
-                        else -> expectedSizeBytes
-                    }
+                    totalBytes =
+                        when {
+                            totalFromRange > 0L -> totalFromRange
+                            contentLen > 0L -> resumeOffset + contentLen
+                            else -> expectedSizeBytes
+                        }
                     if (expectedSizeBytes > 0L && totalBytes > 0L && totalBytes != expectedSizeBytes) {
                         throw IOException("文件总大小不一致: $totalBytes != $expectedSizeBytes")
                     }
@@ -954,28 +1013,34 @@ object AppUpdateManager {
         }
     }
 
-    fun installDownloadedApk(context: Context, apkFile: File): Result<Boolean> {
+    fun installDownloadedApk(
+        context: Context,
+        apkFile: File,
+    ): Result<Boolean> {
         return runCatching {
             require(apkFile.isFile && apkFile.length() > 0L) { "未找到已下载的更新包文件" }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
-                val permIntent = Intent(
-                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:${context.packageName}"),
-                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val permIntent =
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:${context.packageName}"),
+                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 StealthExemptionGate.markInternalJump()
                 context.startActivity(permIntent)
                 return@runCatching false
             }
 
-            val apkUri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                apkFile,
-            )
-            val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(apkUri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
+            val apkUri =
+                FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    apkFile,
+                )
+            val installIntent =
+                Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(apkUri, "application/vnd.android.package-archive")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
             StealthExemptionGate.markInternalJump()
             context.startActivity(installIntent)
             true
@@ -1008,10 +1073,11 @@ class AppUpdateController(
             scope.launch {
                 val savedPrefix = runCatching { db.getKv(AppUpdateManager.customMirrorKvKey()).orEmpty() }.getOrDefault("")
                 val pool = AppUpdateManager.resolveMirrorPool(db = db, forceRefresh = false)
-                _state.value = _state.value.copy(
-                    customMirrorPrefix = savedPrefix.trim(),
-                    activeMirrorCount = pool.size,
-                )
+                _state.value =
+                    _state.value.copy(
+                        customMirrorPrefix = savedPrefix.trim(),
+                        activeMirrorCount = pool.size,
+                    )
             }
         }
     }
@@ -1039,71 +1105,79 @@ class AppUpdateController(
         }
         scope.launch {
             if (!silent) {
-                _state.value = _state.value.copy(
-                    status = UpdateStatus.CHECKING,
-                    statusMessage = "正在同步加速源并检查 Latest Release…",
-                )
+                _state.value =
+                    _state.value.copy(
+                        status = UpdateStatus.CHECKING,
+                        statusMessage = "正在同步加速源并检查 Latest Release…",
+                    )
             }
             val pool = AppUpdateManager.resolveMirrorPool(db = db, forceRefresh = !silent)
             val custom = _state.value.customMirrorPrefix
             _state.value = _state.value.copy(activeMirrorCount = pool.size)
 
             val result = AppUpdateManager.fetchLatestRelease(db = db, customPrefix = custom)
-            result.onSuccess { release ->
-                if (release == null) {
-                    _state.value = _state.value.copy(
-                        currentVersion = BuildConfig.VERSION_NAME,
-                        status = if (silent) UpdateStatus.IDLE else UpdateStatus.UP_TO_DATE,
-                        statusMessage = if (silent) {
-                            "当前版本 v${BuildConfig.VERSION_NAME}"
-                        } else {
-                            "当前仓库暂无已发布的 Release（当前 v${BuildConfig.VERSION_NAME}）"
-                        },
-                    )
-                    return@onSuccess
-                }
-
-                val isNewer = AppUpdateManager.isNewerVersion(release.versionName, BuildConfig.VERSION_NAME)
-                if (!isNewer) {
-                    _state.value = _state.value.copy(
-                        currentVersion = BuildConfig.VERSION_NAME,
-                        status = if (silent) UpdateStatus.IDLE else UpdateStatus.UP_TO_DATE,
-                        latestRelease = release,
-                        statusMessage = "当前已是最新版本 v${BuildConfig.VERSION_NAME}",
-                    )
-                    return@onSuccess
-                }
-
-                val cachedFile = File(File(appContext.cacheDir, "updates"), AppUpdateManager.safeAssetFileName(release))
-                if (AppUpdateManager.isValidDownloadedApk(cachedFile, release.apkSizeBytes)) {
-                    _state.value = _state.value.copy(
-                        currentVersion = BuildConfig.VERSION_NAME,
-                        status = UpdateStatus.READY_TO_INSTALL,
-                        latestRelease = release,
-                        downloadProgressPercent = 100,
-                        downloadedFilePath = cachedFile.absolutePath,
-                        statusMessage = "新版本 v${release.versionName} 已就绪，点击即可安装",
-                    )
-                } else {
-                    _state.value = _state.value.copy(
-                        currentVersion = BuildConfig.VERSION_NAME,
-                        status = UpdateStatus.AVAILABLE,
-                        latestRelease = release,
-                        statusMessage = "发现新版本 v${release.versionName}（${release.tagName}）",
-                    )
-                }
-            }.onFailure { err ->
-                if (silent) {
-                    if (_state.value.status == UpdateStatus.CHECKING) {
-                        _state.value = _state.value.copy(status = UpdateStatus.IDLE)
+            result
+                .onSuccess { release ->
+                    if (release == null) {
+                        _state.value =
+                            _state.value.copy(
+                                currentVersion = BuildConfig.VERSION_NAME,
+                                status = if (silent) UpdateStatus.IDLE else UpdateStatus.UP_TO_DATE,
+                                statusMessage =
+                                    if (silent) {
+                                        "当前版本 v${BuildConfig.VERSION_NAME}"
+                                    } else {
+                                        "当前仓库暂无已发布的 Release（当前 v${BuildConfig.VERSION_NAME}）"
+                                    },
+                            )
+                        return@onSuccess
                     }
-                } else {
-                    _state.value = _state.value.copy(
-                        status = UpdateStatus.ERROR,
-                        statusMessage = "检查更新失败：${err.message ?: "网络异常"}",
-                    )
+
+                    val isNewer = AppUpdateManager.isNewerVersion(release.versionName, BuildConfig.VERSION_NAME)
+                    if (!isNewer) {
+                        _state.value =
+                            _state.value.copy(
+                                currentVersion = BuildConfig.VERSION_NAME,
+                                status = if (silent) UpdateStatus.IDLE else UpdateStatus.UP_TO_DATE,
+                                latestRelease = release,
+                                statusMessage = "当前已是最新版本 v${BuildConfig.VERSION_NAME}",
+                            )
+                        return@onSuccess
+                    }
+
+                    val cachedFile = File(File(appContext.cacheDir, "updates"), AppUpdateManager.safeAssetFileName(release))
+                    if (AppUpdateManager.isValidDownloadedApk(cachedFile, release.apkSizeBytes)) {
+                        _state.value =
+                            _state.value.copy(
+                                currentVersion = BuildConfig.VERSION_NAME,
+                                status = UpdateStatus.READY_TO_INSTALL,
+                                latestRelease = release,
+                                downloadProgressPercent = 100,
+                                downloadedFilePath = cachedFile.absolutePath,
+                                statusMessage = "新版本 v${release.versionName} 已就绪，点击即可安装",
+                            )
+                    } else {
+                        _state.value =
+                            _state.value.copy(
+                                currentVersion = BuildConfig.VERSION_NAME,
+                                status = UpdateStatus.AVAILABLE,
+                                latestRelease = release,
+                                statusMessage = "发现新版本 v${release.versionName}（${release.tagName}）",
+                            )
+                    }
+                }.onFailure { err ->
+                    if (silent) {
+                        if (_state.value.status == UpdateStatus.CHECKING) {
+                            _state.value = _state.value.copy(status = UpdateStatus.IDLE)
+                        }
+                    } else {
+                        _state.value =
+                            _state.value.copy(
+                                status = UpdateStatus.ERROR,
+                                statusMessage = "检查更新失败：${err.message ?: "网络异常"}",
+                            )
+                    }
                 }
-            }
         }
     }
 
@@ -1122,75 +1196,83 @@ class AppUpdateController(
         }
 
         scope.launch {
-            _state.value = current.copy(
-                status = UpdateStatus.DOWNLOADING,
-                downloadProgressPercent = 0,
-                statusMessage = "正在并发探测最快加速节点…",
-            )
-            val result = AppUpdateManager.downloadReleaseApk(
-                context = appContext,
-                release = release,
-                db = db,
-                customPrefix = current.customMirrorPrefix,
-            ) { pct, host, bps ->
-                val speedSuffix = if (bps > 0L) " · ${formatSpeed(bps)}" else ""
-                val via = if (host.isNotBlank()) "[$host] " else ""
-                _state.value = _state.value.copy(
+            _state.value =
+                current.copy(
                     status = UpdateStatus.DOWNLOADING,
-                    downloadProgressPercent = pct,
-                    statusMessage = "正在下载 v${release.versionName} $via($pct%$speedSuffix)",
+                    downloadProgressPercent = 0,
+                    statusMessage = "正在并发探测最快加速节点…",
                 )
-            }
-            result.onSuccess { file ->
-                _state.value = _state.value.copy(
-                    status = UpdateStatus.READY_TO_INSTALL,
-                    downloadProgressPercent = 100,
-                    downloadedFilePath = file.absolutePath,
-                    statusMessage = "安装包已下载完成，正在拉起系统安装器…",
-                )
-                installReadyApk()
-            }.onFailure { err ->
-                _state.value = _state.value.copy(
-                    status = UpdateStatus.ERROR,
-                    statusMessage = "下载失败：${err.message ?: "请检查网络或前往 GitHub 下载"}",
-                )
-            }
+            val result =
+                AppUpdateManager.downloadReleaseApk(
+                    context = appContext,
+                    release = release,
+                    db = db,
+                    customPrefix = current.customMirrorPrefix,
+                ) { pct, host, bps ->
+                    val speedSuffix = if (bps > 0L) " · ${formatSpeed(bps)}" else ""
+                    val via = if (host.isNotBlank()) "[$host] " else ""
+                    _state.value =
+                        _state.value.copy(
+                            status = UpdateStatus.DOWNLOADING,
+                            downloadProgressPercent = pct,
+                            statusMessage = "正在下载 v${release.versionName} $via($pct%$speedSuffix)",
+                        )
+                }
+            result
+                .onSuccess { file ->
+                    _state.value =
+                        _state.value.copy(
+                            status = UpdateStatus.READY_TO_INSTALL,
+                            downloadProgressPercent = 100,
+                            downloadedFilePath = file.absolutePath,
+                            statusMessage = "安装包已下载完成，正在拉起系统安装器…",
+                        )
+                    installReadyApk()
+                }.onFailure { err ->
+                    _state.value =
+                        _state.value.copy(
+                            status = UpdateStatus.ERROR,
+                            statusMessage = "下载失败：${err.message ?: "请检查网络或前往 GitHub 下载"}",
+                        )
+                }
         }
     }
 
-    private fun formatSpeed(bps: Long): String {
-        return if (bps >= 1024L * 1024L) {
+    private fun formatSpeed(bps: Long): String =
+        if (bps >= 1024L * 1024L) {
             String.format(java.util.Locale.US, "%.1f MB/s", bps / (1024.0 * 1024.0))
         } else {
             "${(bps / 1024L).coerceAtLeast(1L)} KB/s"
         }
-    }
 
     fun installReadyApk() {
         val current = _state.value
         val file = current.downloadedFilePath?.let(::File) ?: return
-        AppUpdateManager.installDownloadedApk(appContext, file)
+        AppUpdateManager
+            .installDownloadedApk(appContext, file)
             .onSuccess { launchedInstaller ->
                 if (launchedInstaller) {
                     pendingInstallOnResume = false
-                    _state.value = current.copy(
-                        status = UpdateStatus.READY_TO_INSTALL,
-                        statusMessage = "已调起系统安装器，请确认安装 v${current.latestRelease?.versionName ?: ""}",
-                    )
+                    _state.value =
+                        current.copy(
+                            status = UpdateStatus.READY_TO_INSTALL,
+                            statusMessage = "已调起系统安装器，请确认安装 v${current.latestRelease?.versionName ?: ""}",
+                        )
                 } else {
                     pendingInstallOnResume = true
-                    _state.value = current.copy(
-                        status = UpdateStatus.READY_TO_INSTALL,
-                        statusMessage = "请授予「安装未知应用」权限后返回自动继续安装",
-                    )
+                    _state.value =
+                        current.copy(
+                            status = UpdateStatus.READY_TO_INSTALL,
+                            statusMessage = "请授予「安装未知应用」权限后返回自动继续安装",
+                        )
                 }
-            }
-            .onFailure { err ->
+            }.onFailure { err ->
                 pendingInstallOnResume = false
-                _state.value = current.copy(
-                    status = UpdateStatus.ERROR,
-                    statusMessage = "无法拉起安装器：${err.message ?: "未知错误"}",
-                )
+                _state.value =
+                    current.copy(
+                        status = UpdateStatus.ERROR,
+                        statusMessage = "无法拉起安装器：${err.message ?: "未知错误"}",
+                    )
             }
     }
 

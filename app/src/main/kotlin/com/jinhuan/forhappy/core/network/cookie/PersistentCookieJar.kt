@@ -26,11 +26,13 @@ class PersistentCookieJar(
     fun reloadFromDb() {
         memory.clear()
         for (row in db.loadAllCookiesBlocking()) {
-            val builder = Cookie.Builder()
-                .name(row.name)
-                .value(row.value)
-                .expiresAt(row.expiresAtMs)
-                .path(row.path)
+            val builder =
+                Cookie
+                    .Builder()
+                    .name(row.name)
+                    .value(row.value)
+                    .expiresAt(row.expiresAtMs)
+                    .path(row.path)
             if (row.hostOnly) builder.hostOnlyDomain(row.domain) else builder.domain(row.domain)
             if (row.secure) builder.secure()
             if (row.httpOnly) builder.httpOnly()
@@ -38,14 +40,20 @@ class PersistentCookieJar(
         }
     }
 
-    fun saveFromResponse(url: HttpUrl, setCookieHeaders: List<String>) {
+    fun saveFromResponse(
+        url: HttpUrl,
+        setCookieHeaders: List<String>,
+    ) {
         if (setCookieHeaders.isEmpty()) return
         val parsed = setCookieHeaders.mapNotNull { Cookie.parse(url, it) }
         if (parsed.isEmpty()) return
         upsertCookies(url.host.lowercase(), parsed)
     }
 
-    fun upsertCookies(originHost: String, cookies: List<Cookie>) {
+    fun upsertCookies(
+        originHost: String,
+        cookies: List<Cookie>,
+    ) {
         val now = System.currentTimeMillis()
         val toPersist = mutableListOf<ForHappyDatabase.PersistedCookie>()
 
@@ -60,17 +68,18 @@ class PersistentCookieJar(
                 memory += CookieEntry(originHost, ck)
             }
             val effExpiry = if (ck.persistent) ck.expiresAt else now + 30L * 86400L * 1000L
-            toPersist += ForHappyDatabase.PersistedCookie(
-                host = originHost,
-                name = ck.name,
-                value = if (expired) "" else ck.value,
-                domain = ck.domain,
-                path = ck.path,
-                expiresAtMs = if (expired) 0L else effExpiry,
-                secure = ck.secure,
-                httpOnly = ck.httpOnly,
-                hostOnly = ck.hostOnly,
-            )
+            toPersist +=
+                ForHappyDatabase.PersistedCookie(
+                    host = originHost,
+                    name = ck.name,
+                    value = if (expired) "" else ck.value,
+                    domain = ck.domain,
+                    path = ck.path,
+                    expiresAtMs = if (expired) 0L else effExpiry,
+                    secure = ck.secure,
+                    httpOnly = ck.httpOnly,
+                    hostOnly = ck.hostOnly,
+                )
         }
         db.upsertCookiesBlocking(toPersist)
     }

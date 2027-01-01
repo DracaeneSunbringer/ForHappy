@@ -19,8 +19,9 @@ import kotlinx.serialization.encodeToString
  * - Cached chat messages and offline inflight message queue
  * - Web asset cache index (`asset_cache_meta`)
  */
-class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
-
+class ForHappyDatabase(
+    context: Context,
+) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
     companion object {
         private const val DB_NAME = "forhappy.db"
         private const val DB_VERSION = 3
@@ -100,7 +101,11 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+    override fun onUpgrade(
+        db: SQLiteDatabase,
+        oldVersion: Int,
+        newVersion: Int,
+    ) {
         if (oldVersion < 2) {
             // Purge cached chat windows persisted with reversed-limit / out-of-window `changed` gaps.
             db.execSQL("DELETE FROM $TBL_CHAT_MESSAGES")
@@ -111,18 +116,23 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
         }
     }
 
-    suspend fun getKv(key: String): String? = withContext(Dispatchers.IO) {
-        readableDatabase.rawQuery("SELECT v FROM $TBL_KV WHERE k = ?", arrayOf(key)).use { c ->
-            if (c.moveToFirst()) c.getString(0) else null
+    suspend fun getKv(key: String): String? =
+        withContext(Dispatchers.IO) {
+            readableDatabase.rawQuery("SELECT v FROM $TBL_KV WHERE k = ?", arrayOf(key)).use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
         }
-    }
 
-    suspend fun putKv(key: String, value: String) = withContext(Dispatchers.IO) {
-        val cv = ContentValues().apply {
-            put("k", key)
-            put("v", value)
-            put("updated_at", System.currentTimeMillis())
-        }
+    suspend fun putKv(
+        key: String,
+        value: String,
+    ) = withContext(Dispatchers.IO) {
+        val cv =
+            ContentValues().apply {
+                put("k", key)
+                put("v", value)
+                put("updated_at", System.currentTimeMillis())
+            }
         writableDatabase.insertWithOnConflict(TBL_KV, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
         Unit
     }
@@ -132,38 +142,57 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
             if (c.moveToFirst()) c.getString(0) else null
         }
 
-    fun putKvBlocking(key: String, value: String) {
-        val cv = ContentValues().apply {
-            put("k", key)
-            put("v", value)
-            put("updated_at", System.currentTimeMillis())
-        }
+    fun putKvBlocking(
+        key: String,
+        value: String,
+    ) {
+        val cv =
+            ContentValues().apply {
+                put("k", key)
+                put("v", value)
+                put("updated_at", System.currentTimeMillis())
+            }
         writableDatabase.insertWithOnConflict(TBL_KV, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
-    suspend fun getStickerExt(pack: String, name: String): String? = withContext(Dispatchers.IO) {
-        val key = "$pack:$name"
-        readableDatabase.rawQuery("SELECT ext FROM $TBL_STICKER_EXT WHERE sticker_key = ?", arrayOf(key)).use { c ->
-            if (c.moveToFirst()) c.getString(0) else null
+    suspend fun getStickerExt(
+        pack: String,
+        name: String,
+    ): String? =
+        withContext(Dispatchers.IO) {
+            val key = "$pack:$name"
+            readableDatabase.rawQuery("SELECT ext FROM $TBL_STICKER_EXT WHERE sticker_key = ?", arrayOf(key)).use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
         }
-    }
 
-    suspend fun putStickerExt(pack: String, name: String, ext: String) = withContext(Dispatchers.IO) {
-        val cv = ContentValues().apply {
-            put("sticker_key", "$pack:$name")
-            put("ext", ext)
-            put("updated_at", System.currentTimeMillis())
-        }
+    suspend fun putStickerExt(
+        pack: String,
+        name: String,
+        ext: String,
+    ) = withContext(Dispatchers.IO) {
+        val cv =
+            ContentValues().apply {
+                put("sticker_key", "$pack:$name")
+                put("ext", ext)
+                put("updated_at", System.currentTimeMillis())
+            }
         writableDatabase.insertWithOnConflict(TBL_STICKER_EXT, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
         Unit
     }
 
-    suspend fun deleteStickerExt(pack: String, name: String) = withContext(Dispatchers.IO) {
+    suspend fun deleteStickerExt(
+        pack: String,
+        name: String,
+    ) = withContext(Dispatchers.IO) {
         writableDatabase.delete(TBL_STICKER_EXT, "sticker_key = ?", arrayOf("$pack:$name"))
         Unit
     }
 
-    suspend fun saveChatMessages(groupId: Long, messages: List<ChatMessage>) = withContext(Dispatchers.IO) {
+    suspend fun saveChatMessages(
+        groupId: Long,
+        messages: List<ChatMessage>,
+    ) = withContext(Dispatchers.IO) {
         if (messages.isEmpty()) return@withContext
         val db = writableDatabase
         db.beginTransaction()
@@ -175,7 +204,10 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
         }
     }
 
-    suspend fun replaceGroupServerMessages(groupId: Long, messages: List<ChatMessage>) = withContext(Dispatchers.IO) {
+    suspend fun replaceGroupServerMessages(
+        groupId: Long,
+        messages: List<ChatMessage>,
+    ) = withContext(Dispatchers.IO) {
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -189,18 +221,23 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
         }
     }
 
-    private fun upsertChatMessagesLocked(db: SQLiteDatabase, groupId: Long, messages: List<ChatMessage>) {
+    private fun upsertChatMessagesLocked(
+        db: SQLiteDatabase,
+        groupId: Long,
+        messages: List<ChatMessage>,
+    ) {
         for (m in messages) {
             val msgKey = if (m.id > 0L) "srv:${m.id}" else "loc:${m.localId ?: System.nanoTime()}"
-            val cv = ContentValues().apply {
-                put("group_id", groupId)
-                put("msg_key", msgKey)
-                put("server_id", m.id)
-                put("local_id", m.localId)
-                put("delivery_state", m.deliveryState)
-                put("created_at", m.createdAt)
-                put("json", ForHappyJson.encodeToString(m))
-            }
+            val cv =
+                ContentValues().apply {
+                    put("group_id", groupId)
+                    put("msg_key", msgKey)
+                    put("server_id", m.id)
+                    put("local_id", m.localId)
+                    put("delivery_state", m.deliveryState)
+                    put("created_at", m.createdAt)
+                    put("json", ForHappyJson.encodeToString(m))
+                }
             db.insertWithOnConflict(TBL_CHAT_MESSAGES, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
         }
         // Trim cached rows per group to latest 400
@@ -219,7 +256,10 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
         )
     }
 
-    suspend fun deleteLocalChatMessage(groupId: Long, localId: String) = withContext(Dispatchers.IO) {
+    suspend fun deleteLocalChatMessage(
+        groupId: Long,
+        localId: String,
+    ) = withContext(Dispatchers.IO) {
         writableDatabase.delete(
             TBL_CHAT_MESSAGES,
             "group_id = ? AND local_id = ?",
@@ -228,47 +268,58 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
         Unit
     }
 
-    suspend fun loadChatMessages(groupId: Long, limit: Int = 200): List<ChatMessage> = withContext(Dispatchers.IO) {
-        val list = mutableListOf<ChatMessage>()
-        readableDatabase.rawQuery(
-            """
-            SELECT json FROM (
-                SELECT json, server_id, created_at FROM $TBL_CHAT_MESSAGES
-                WHERE group_id = ?
-                ORDER BY CASE WHEN server_id > 0 THEN server_id ELSE 9223372036854775807 END DESC,
-                         created_at DESC
-                LIMIT ?
-            )
-            ORDER BY CASE WHEN server_id > 0 THEN server_id ELSE 9223372036854775807 END ASC,
-                     created_at ASC
-            """.trimIndent(),
-            arrayOf(groupId.toString(), limit.toString()),
-        ).use { c ->
-            while (c.moveToNext()) {
-                runCatching { ForHappyJson.decodeFromString<ChatMessage>(c.getString(0)) }
-                    .onSuccess { list += it }
-            }
-        }
-        list
-    }
-
-    suspend fun recordAssetCacheMeta(cacheKey: String, url: String, mime: String, sizeBytes: Long) =
+    suspend fun loadChatMessages(
+        groupId: Long,
+        limit: Int = 200,
+    ): List<ChatMessage> =
         withContext(Dispatchers.IO) {
-            val cv = ContentValues().apply {
+            val list = mutableListOf<ChatMessage>()
+            readableDatabase
+                .rawQuery(
+                    """
+                    SELECT json FROM (
+                        SELECT json, server_id, created_at FROM $TBL_CHAT_MESSAGES
+                        WHERE group_id = ?
+                        ORDER BY CASE WHEN server_id > 0 THEN server_id ELSE 9223372036854775807 END DESC,
+                                 created_at DESC
+                        LIMIT ?
+                    )
+                    ORDER BY CASE WHEN server_id > 0 THEN server_id ELSE 9223372036854775807 END ASC,
+                             created_at ASC
+                    """.trimIndent(),
+                    arrayOf(groupId.toString(), limit.toString()),
+                ).use { c ->
+                    while (c.moveToNext()) {
+                        runCatching { ForHappyJson.decodeFromString<ChatMessage>(c.getString(0)) }
+                            .onSuccess { list += it }
+                    }
+                }
+            list
+        }
+
+    suspend fun recordAssetCacheMeta(
+        cacheKey: String,
+        url: String,
+        mime: String,
+        sizeBytes: Long,
+    ) = withContext(Dispatchers.IO) {
+        val cv =
+            ContentValues().apply {
                 put("cache_key", cacheKey)
                 put("url", url)
                 put("mime", mime)
                 put("size_bytes", sizeBytes)
                 put("cached_at", System.currentTimeMillis())
             }
-            writableDatabase.insertWithOnConflict(TBL_ASSET_META, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
-            Unit
-        }
-
-    suspend fun clearAssetCacheMeta() = withContext(Dispatchers.IO) {
-        writableDatabase.delete(TBL_ASSET_META, null, null)
+        writableDatabase.insertWithOnConflict(TBL_ASSET_META, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
         Unit
     }
+
+    suspend fun clearAssetCacheMeta() =
+        withContext(Dispatchers.IO) {
+            writableDatabase.delete(TBL_ASSET_META, null, null)
+            Unit
+        }
 
     data class PersistedCookie(
         val host: String,
@@ -285,24 +336,26 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
     fun loadAllCookiesBlocking(): List<PersistedCookie> {
         val now = System.currentTimeMillis()
         val list = mutableListOf<PersistedCookie>()
-        readableDatabase.rawQuery(
-            "SELECT host, name, value, domain, path, expires_at_ms, secure, http_only, host_only FROM $TBL_COOKIES WHERE expires_at_ms > ?",
-            arrayOf(now.toString()),
-        ).use { c ->
-            while (c.moveToNext()) {
-                list += PersistedCookie(
-                    host = c.getString(0),
-                    name = c.getString(1),
-                    value = c.getString(2),
-                    domain = c.getString(3),
-                    path = c.getString(4),
-                    expiresAtMs = c.getLong(5),
-                    secure = c.getInt(6) != 0,
-                    httpOnly = c.getInt(7) != 0,
-                    hostOnly = c.getInt(8) != 0,
-                )
+        readableDatabase
+            .rawQuery(
+                "SELECT host, name, value, domain, path, expires_at_ms, secure, http_only, host_only FROM $TBL_COOKIES WHERE expires_at_ms > ?",
+                arrayOf(now.toString()),
+            ).use { c ->
+                while (c.moveToNext()) {
+                    list +=
+                        PersistedCookie(
+                            host = c.getString(0),
+                            name = c.getString(1),
+                            value = c.getString(2),
+                            domain = c.getString(3),
+                            path = c.getString(4),
+                            expiresAtMs = c.getLong(5),
+                            secure = c.getInt(6) != 0,
+                            httpOnly = c.getInt(7) != 0,
+                            hostOnly = c.getInt(8) != 0,
+                        )
+                }
             }
-        }
         return list
     }
 
@@ -319,17 +372,18 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
                         arrayOf(ck.host, ck.domain, ck.path, ck.name),
                     )
                 } else {
-                    val cv = ContentValues().apply {
-                        put("host", ck.host)
-                        put("name", ck.name)
-                        put("value", ck.value)
-                        put("domain", ck.domain)
-                        put("path", ck.path)
-                        put("expires_at_ms", ck.expiresAtMs)
-                        put("secure", if (ck.secure) 1 else 0)
-                        put("http_only", if (ck.httpOnly) 1 else 0)
-                        put("host_only", if (ck.hostOnly) 1 else 0)
-                    }
+                    val cv =
+                        ContentValues().apply {
+                            put("host", ck.host)
+                            put("name", ck.name)
+                            put("value", ck.value)
+                            put("domain", ck.domain)
+                            put("path", ck.path)
+                            put("expires_at_ms", ck.expiresAtMs)
+                            put("secure", if (ck.secure) 1 else 0)
+                            put("http_only", if (ck.httpOnly) 1 else 0)
+                            put("host_only", if (ck.hostOnly) 1 else 0)
+                        }
                     db.insertWithOnConflict(TBL_COOKIES, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
                 }
             }

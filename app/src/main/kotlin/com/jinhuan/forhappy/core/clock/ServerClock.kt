@@ -52,7 +52,10 @@ object ServerClock {
 
     fun isCalibrated(): Boolean = calibrated.get()
 
-    fun formatCountdown(targetEpochSec: Long, nowSec: Long = serverNowSec()): String {
+    fun formatCountdown(
+        targetEpochSec: Long,
+        nowSec: Long = serverNowSec(),
+    ): String {
         val left = max(0L, targetEpochSec - nowSec)
         if (left == 0L) return "已就绪"
         val days = left / 86400L

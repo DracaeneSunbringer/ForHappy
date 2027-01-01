@@ -121,11 +121,13 @@ fun LoginWebSheet(
     var targetWebUrl by remember { mutableStateOf("https://52dmeme.com/auth/login?next=%2F") }
     var currentWebPath by remember { mutableStateOf("") }
     var sawAuthFlow by remember { mutableStateOf(false) }
-    val initialCookieSnapshot = remember {
-        "https://52dmeme.com/".toHttpUrlOrNull()
-            ?.let { u -> cookieJar.loadForUrl(u).associate { it.name to it.value } }
-            .orEmpty()
-    }
+    val initialCookieSnapshot =
+        remember {
+            "https://52dmeme.com/"
+                .toHttpUrlOrNull()
+                ?.let { u -> cookieJar.loadForUrl(u).associate { it.name to it.value } }
+                .orEmpty()
+        }
     var loginInput by remember { mutableStateOf("") }
     var passwordInput by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
@@ -160,25 +162,27 @@ fun LoginWebSheet(
         scope.launch {
             val result = api.loginWithPassword(trimmedLogin, passwordInput)
             submitting = false
-            result.onSuccess {
-                onAuthenticated()
-            }.onFailure { err ->
-                loginError = err.message ?: "登录失败"
-            }
+            result
+                .onSuccess {
+                    onAuthenticated()
+                }.onFailure { err ->
+                    loginError = err.message ?: "登录失败"
+                }
         }
     }
 
-    val hideTopbarScript = remember {
-        """
-        (function(){
-          if(document.getElementById('forhappy-login-clean')) return;
-          var s=document.createElement('style');
-          s.id='forhappy-login-clean';
-          s.textContent='.topbar,.login-top,.back-link,a[href="/"]{display:none!important;}';
-          (document.head||document.documentElement).appendChild(s);
-        })();
-        """.trimIndent()
-    }
+    val hideTopbarScript =
+        remember {
+            """
+            (function(){
+              if(document.getElementById('forhappy-login-clean')) return;
+              var s=document.createElement('style');
+              s.id='forhappy-login-clean';
+              s.textContent='.topbar,.login-top,.back-link,a[href="/"]{display:none!important;}';
+              (document.head||document.documentElement).appendChild(s);
+            })();
+            """.trimIndent()
+        }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -195,16 +199,18 @@ fun LoginWebSheet(
         color = palette.bg,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding(),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding(),
         ) {
             Surface(color = palette.surface) {
                 Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -240,10 +246,11 @@ fun LoginWebSheet(
                                     CookieSyncBridge.pullFromWebViewToJar(cookieJar)
                                     onAuthenticated()
                                 },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = palette.primary,
-                                    contentColor = palette.onPrimary,
-                                ),
+                                colors =
+                                    ButtonDefaults.buttonColors(
+                                        containerColor = palette.primary,
+                                        contentColor = palette.onPrimary,
+                                    ),
                                 shape = RoundedCornerShape(12.dp),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             ) {
@@ -255,9 +262,10 @@ fun LoginWebSheet(
                     }
 
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         FilterChip(
@@ -271,10 +279,11 @@ fun LoginWebSheet(
                                 }
                             },
                             label = { Text("账号密码直连", fontSize = 12.sp) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = palette.primary,
-                                selectedLabelColor = palette.onPrimary,
-                            ),
+                            colors =
+                                FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = palette.primary,
+                                    selectedLabelColor = palette.onPrimary,
+                                ),
                         )
                         FilterChip(
                             selected = loginTab == 1,
@@ -286,10 +295,11 @@ fun LoginWebSheet(
                                 }
                             },
                             label = { Text("网页 / OAuth 登录", fontSize = 12.sp) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = palette.primary,
-                                selectedLabelColor = palette.onPrimary,
-                            ),
+                            colors =
+                                FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = palette.primary,
+                                    selectedLabelColor = palette.onPrimary,
+                                ),
                         )
                     }
                 }
@@ -297,17 +307,19 @@ fun LoginWebSheet(
 
             if (loginTab == 0) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .imePadding()
-                        .verticalScroll(rememberScrollState()),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .imePadding()
+                            .verticalScroll(rememberScrollState()),
                 ) {
                     Surface(
                         color = palette.surface,
                         shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
                     ) {
                         Column(
                             modifier = Modifier.padding(18.dp),
@@ -335,10 +347,11 @@ fun LoginWebSheet(
                                 placeholder = "输入用户名或邮箱",
                                 singleLine = true,
                                 enabled = !submitting,
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = KeyboardType.Ascii,
-                                    imeAction = ImeAction.Next,
-                                ),
+                                keyboardOptions =
+                                    KeyboardOptions(
+                                        keyboardType = KeyboardType.Ascii,
+                                        imeAction = ImeAction.Next,
+                                    ),
                                 modifier = Modifier.fillMaxWidth(),
                             )
 
@@ -358,15 +371,17 @@ fun LoginWebSheet(
                                         imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                         contentDescription = if (showPassword) "隐藏密码" else "显示密码",
                                         tint = palette.muted,
-                                        modifier = Modifier
-                                            .size(18.dp)
-                                            .clickable { showPassword = !showPassword },
+                                        modifier =
+                                            Modifier
+                                                .size(18.dp)
+                                                .clickable { showPassword = !showPassword },
                                     )
                                 },
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = KeyboardType.Password,
-                                    imeAction = ImeAction.Done,
-                                ),
+                                keyboardOptions =
+                                    KeyboardOptions(
+                                        keyboardType = KeyboardType.Password,
+                                        imeAction = ImeAction.Done,
+                                    ),
                                 keyboardActions = KeyboardActions(onDone = { submitNativeLogin() }),
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -382,14 +397,16 @@ fun LoginWebSheet(
                             Button(
                                 onClick = { submitNativeLogin() },
                                 enabled = !submitting,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = palette.primary,
-                                    contentColor = palette.onPrimary,
-                                ),
+                                colors =
+                                    ButtonDefaults.buttonColors(
+                                        containerColor = palette.primary,
+                                        contentColor = palette.onPrimary,
+                                    ),
                                 shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(46.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(46.dp),
                             ) {
                                 Text(
                                     text = if (submitting) "正在登录…" else "登录",
@@ -443,28 +460,31 @@ fun LoginWebSheet(
                 }
             } else {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(palette.surface)
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(palette.surface)
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    val quickProviders = listOf(
-                        "Linux.DO" to "https://52dmeme.com/auth/login?next=%2F",
-                        "GitHub" to "https://52dmeme.com/auth/github/start",
-                        "Google" to "https://52dmeme.com/auth/google/start",
-                        "网页登录页" to "https://52dmeme.com/login?next=%2F",
-                    )
+                    val quickProviders =
+                        listOf(
+                            "Linux.DO" to "https://52dmeme.com/auth/login?next=%2F",
+                            "GitHub" to "https://52dmeme.com/auth/github/start",
+                            "Google" to "https://52dmeme.com/auth/google/start",
+                            "网页登录页" to "https://52dmeme.com/login?next=%2F",
+                        )
                     quickProviders.forEach { (label, url) ->
                         FilterChip(
                             selected = targetWebUrl == url,
                             onClick = { openWebTarget(url) },
                             label = { Text(label, fontSize = 11.sp, maxLines = 1, softWrap = false) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = palette.primary,
-                                selectedLabelColor = palette.onPrimary,
-                            ),
+                            colors =
+                                FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = palette.primary,
+                                    selectedLabelColor = palette.onPrimary,
+                                ),
                         )
                     }
                 }
@@ -486,18 +506,20 @@ fun LoginWebSheet(
                 if (progress in 1..99) {
                     LinearProgressIndicator(
                         progress = { progress / 100f },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(2.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(2.dp),
                         color = palette.primary,
                         trackColor = palette.surface2,
                     )
                 }
 
                 AndroidView(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(palette.surface),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(palette.surface),
                     factory = { ctx ->
                         CookieManager.getInstance().setAcceptCookie(true)
                         WebView(ctx).apply {
@@ -508,55 +530,74 @@ fun LoginWebSheet(
                             settings.loadWithOverviewMode = true
                             settings.javaScriptCanOpenWindowsAutomatically = true
                             settings.setSupportMultipleWindows(false)
-                            webChromeClient = object : WebChromeClient() {
-                                override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                                    progress = newProgress
-                                }
-                            }
-                            webViewClient = object : WebViewClient() {
-                                private fun markAuthIfExternalOrAuthRoute(urlStr: String?) {
-                                    val u = urlStr?.toHttpUrlOrNull() ?: return
-                                    if (!u.host.equals("52dmeme.com", ignoreCase = true) ||
-                                        u.encodedPath.startsWith("/auth/")
+                            webChromeClient =
+                                object : WebChromeClient() {
+                                    override fun onProgressChanged(
+                                        view: WebView?,
+                                        newProgress: Int,
                                     ) {
-                                        sawAuthFlow = true
+                                        progress = newProgress
                                     }
                                 }
-
-                                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                                    markAuthIfExternalOrAuthRoute(request?.url?.toString())
-                                    return false
-                                }
-
-                                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                                    markAuthIfExternalOrAuthRoute(url)
-                                    super.onPageStarted(view, url, favicon)
-                                }
-
-                                override fun onPageFinished(view: WebView?, url: String?) {
-                                    currentWebPath = url?.toHttpUrlOrNull()
-                                        ?.takeIf { it.host.equals("52dmeme.com", ignoreCase = true) }
-                                        ?.encodedPath
-                                        .orEmpty()
-                                    if (url?.contains("52dmeme.com/login") == true) {
-                                        view?.evaluateJavascript(hideTopbarScript, null)
+                            webViewClient =
+                                object : WebViewClient() {
+                                    private fun markAuthIfExternalOrAuthRoute(urlStr: String?) {
+                                        val u = urlStr?.toHttpUrlOrNull() ?: return
+                                        if (!u.host.equals("52dmeme.com", ignoreCase = true) ||
+                                            u.encodedPath.startsWith("/auth/")
+                                        ) {
+                                            sawAuthFlow = true
+                                        }
                                     }
-                                    CookieSyncBridge.pullFromWebViewToJar(cookieJar)
-                                    val nowCookies = "https://52dmeme.com/".toHttpUrlOrNull()
-                                        ?.let { u -> cookieJar.loadForUrl(u).associate { it.name to it.value } }
-                                        .orEmpty()
-                                    val cookiesChangedOrSawAuth =
-                                        sawAuthFlow || initialCookieSnapshot.isEmpty() || nowCookies != initialCookieSnapshot
-                                    if (shouldAutoCompleteWebLogin(
-                                            url = url,
-                                            hasSessionCookie = cookieJar.hasSessionCookieFor(),
-                                            cookiesChangedOrSawAuthFlow = cookiesChangedOrSawAuth,
-                                        )
+
+                                    override fun shouldOverrideUrlLoading(
+                                        view: WebView?,
+                                        request: WebResourceRequest?,
+                                    ): Boolean {
+                                        markAuthIfExternalOrAuthRoute(request?.url?.toString())
+                                        return false
+                                    }
+
+                                    override fun onPageStarted(
+                                        view: WebView?,
+                                        url: String?,
+                                        favicon: Bitmap?,
                                     ) {
-                                        onAuthenticated()
+                                        markAuthIfExternalOrAuthRoute(url)
+                                        super.onPageStarted(view, url, favicon)
+                                    }
+
+                                    override fun onPageFinished(
+                                        view: WebView?,
+                                        url: String?,
+                                    ) {
+                                        currentWebPath =
+                                            url
+                                                ?.toHttpUrlOrNull()
+                                                ?.takeIf { it.host.equals("52dmeme.com", ignoreCase = true) }
+                                                ?.encodedPath
+                                                .orEmpty()
+                                        if (url?.contains("52dmeme.com/login") == true) {
+                                            view?.evaluateJavascript(hideTopbarScript, null)
+                                        }
+                                        CookieSyncBridge.pullFromWebViewToJar(cookieJar)
+                                        val nowCookies =
+                                            "https://52dmeme.com/"
+                                                .toHttpUrlOrNull()
+                                                ?.let { u -> cookieJar.loadForUrl(u).associate { it.name to it.value } }
+                                                .orEmpty()
+                                        val cookiesChangedOrSawAuth =
+                                            sawAuthFlow || initialCookieSnapshot.isEmpty() || nowCookies != initialCookieSnapshot
+                                        if (shouldAutoCompleteWebLogin(
+                                                url = url,
+                                                hasSessionCookie = cookieJar.hasSessionCookieFor(),
+                                                cookiesChangedOrSawAuthFlow = cookiesChangedOrSawAuth,
+                                            )
+                                        ) {
+                                            onAuthenticated()
+                                        }
                                     }
                                 }
-                            }
                             loadUrl(targetWebUrl)
                             webViewRef = this
                         }

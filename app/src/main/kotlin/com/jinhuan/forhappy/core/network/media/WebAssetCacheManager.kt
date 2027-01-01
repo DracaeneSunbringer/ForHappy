@@ -36,31 +36,33 @@ class WebAssetCacheManager(
 
     private val cacheDir = File(context.cacheDir, "forhappy_web_assets").apply { mkdirs() }
 
-    private fun isCoveredHost(host: String): Boolean =
-        host == "52dmeme.com" || host == "cc.52dmeme.com" || host == "img.52dmeme.com"
+    private fun isCoveredHost(host: String): Boolean = host == "52dmeme.com" || host == "cc.52dmeme.com" || host == "img.52dmeme.com"
 
-    private fun isCacheableAsset(path: String): Boolean {
-        return path.endsWith(".js", ignoreCase = true) ||
+    private fun isCacheableAsset(path: String): Boolean =
+        path.endsWith(".js", ignoreCase = true) ||
             path.endsWith(".mjs", ignoreCase = true) ||
             path.endsWith(".css", ignoreCase = true) ||
             path.startsWith("/stickers/", ignoreCase = true) ||
             path.endsWith(".woff2", ignoreCase = true)
-    }
 
-    private fun mimeForPath(path: String): String = when {
-        path.endsWith(".js", ignoreCase = true) || path.endsWith(".mjs", ignoreCase = true) -> "application/javascript"
-        path.endsWith(".css", ignoreCase = true) -> "text/css"
-        path.endsWith(".json", ignoreCase = true) -> "application/json"
-        path.endsWith(".png", ignoreCase = true) -> "image/png"
-        path.endsWith(".gif", ignoreCase = true) -> "image/gif"
-        path.endsWith(".webp", ignoreCase = true) -> "image/webp"
-        path.endsWith(".svg", ignoreCase = true) -> "image/svg+xml"
-        path.endsWith(".woff2", ignoreCase = true) -> "font/woff2"
-        path.endsWith(".html", ignoreCase = true) -> "text/html"
-        else -> "application/octet-stream"
-    }
+    private fun mimeForPath(path: String): String =
+        when {
+            path.endsWith(".js", ignoreCase = true) || path.endsWith(".mjs", ignoreCase = true) -> "application/javascript"
+            path.endsWith(".css", ignoreCase = true) -> "text/css"
+            path.endsWith(".json", ignoreCase = true) -> "application/json"
+            path.endsWith(".png", ignoreCase = true) -> "image/png"
+            path.endsWith(".gif", ignoreCase = true) -> "image/gif"
+            path.endsWith(".webp", ignoreCase = true) -> "image/webp"
+            path.endsWith(".svg", ignoreCase = true) -> "image/svg+xml"
+            path.endsWith(".woff2", ignoreCase = true) -> "font/woff2"
+            path.endsWith(".html", ignoreCase = true) -> "text/html"
+            else -> "application/octet-stream"
+        }
 
-    private fun corsHeaders(contentType: String, cacheControl: String? = null): Map<String, String> =
+    private fun corsHeaders(
+        contentType: String,
+        cacheControl: String? = null,
+    ): Map<String, String> =
         buildMap {
             put("Access-Control-Allow-Origin", "https://52dmeme.com")
             put("Access-Control-Allow-Credentials", "true")
@@ -95,12 +97,22 @@ class WebAssetCacheManager(
         }
 
         return runCatching {
-            val okReq = Request.Builder().url(url.toString()).get().build()
+            val okReq =
+                Request
+                    .Builder()
+                    .url(url.toString())
+                    .get()
+                    .build()
             httpClient.newCall(okReq).execute().use { resp ->
                 if (!resp.isSuccessful) return null
                 val bytes = resp.body?.bytes() ?: return null
-                val mime = resp.header("Content-Type")?.substringBefore(';')?.trim()?.ifBlank { null }
-                    ?: mimeForPath(path)
+                val mime =
+                    resp
+                        .header("Content-Type")
+                        ?.substringBefore(';')
+                        ?.trim()
+                        ?.ifBlank { null }
+                        ?: mimeForPath(path)
                 cachedFile.writeBytes(bytes)
                 runBlocking {
                     db.recordAssetCacheMeta(key, url.toString(), mime, bytes.size.toLong())
@@ -145,18 +157,20 @@ class WebAssetCacheManager(
             httpClient.newCall(reqBuilder.build()).execute().use { resp ->
                 val rawBytes = resp.body?.bytes() ?: ByteArray(0)
                 val rawCt = resp.header("Content-Type").orEmpty()
-                val mime = rawCt.substringBefore(';').trim().ifBlank {
-                    if (request.isForMainFrame) "text/html" else mimeForPath(path)
-                }
-                val finalBytes = if (
-                    request.isForMainFrame &&
-                    mime.equals("text/html", ignoreCase = true) &&
-                    !htmlHeadInjection.isNullOrBlank()
-                ) {
-                    injectIntoHtmlHead(String(rawBytes, Charsets.UTF_8), htmlHeadInjection).toByteArray(Charsets.UTF_8)
-                } else {
-                    rawBytes
-                }
+                val mime =
+                    rawCt.substringBefore(';').trim().ifBlank {
+                        if (request.isForMainFrame) "text/html" else mimeForPath(path)
+                    }
+                val finalBytes =
+                    if (
+                        request.isForMainFrame &&
+                        mime.equals("text/html", ignoreCase = true) &&
+                        !htmlHeadInjection.isNullOrBlank()
+                    ) {
+                        injectIntoHtmlHead(String(rawBytes, Charsets.UTF_8), htmlHeadInjection).toByteArray(Charsets.UTF_8)
+                    } else {
+                        rawBytes
+                    }
 
                 if (resp.isSuccessful && isCacheableAsset(path) && finalBytes.isNotEmpty()) {
                     val key = sha256(url.toString())
@@ -165,11 +179,12 @@ class WebAssetCacheManager(
 
                 val status = if (resp.code in 200..599) resp.code else 200
                 val reason = resp.message.ifBlank { "OK" }
-                val encoding = if (mime.startsWith("image/") || mime.startsWith("font/") || mime.startsWith("audio/") || mime.startsWith("video/")) {
-                    null
-                } else {
-                    "utf-8"
-                }
+                val encoding =
+                    if (mime.startsWith("image/") || mime.startsWith("font/") || mime.startsWith("audio/") || mime.startsWith("video/")) {
+                        null
+                    } else {
+                        "utf-8"
+                    }
                 WebResourceResponse(
                     mime,
                     encoding,
@@ -191,35 +206,42 @@ class WebAssetCacheManager(
         urlString: String,
         contentType: String?,
         bodyText: String?,
-    ): BridgedHttpResult = withContext(Dispatchers.IO) {
-        val parsed = runCatching { android.net.Uri.parse(urlString) }.getOrNull()
-        val host = parsed?.host?.lowercase().orEmpty()
-        if (!isCoveredHost(host)) {
-            return@withContext BridgedHttpResult(403, "application/json", """{"error":"forbidden host"}""")
-        }
-        val safeMethod = method.uppercase()
-        val mediaType = (contentType?.takeIf { it.isNotBlank() } ?: "application/json; charset=utf-8").toMediaTypeOrNull()
-        val reqBody = when (safeMethod) {
-            "GET", "HEAD" -> null
-            else -> (bodyText ?: "{}").toRequestBody(mediaType)
-        }
-        val req = Request.Builder()
-            .url(urlString)
-            .method(safeMethod, reqBody)
-            .header("Accept", "application/json, text/plain, */*")
-            .build()
-        runCatching {
-            httpClient.newCall(req).execute().use { resp ->
-                val respBody = resp.body?.string().orEmpty()
-                val ct = resp.header("Content-Type") ?: "application/json; charset=utf-8"
-                BridgedHttpResult(status = resp.code, contentType = ct, body = respBody)
+    ): BridgedHttpResult =
+        withContext(Dispatchers.IO) {
+            val parsed = runCatching { android.net.Uri.parse(urlString) }.getOrNull()
+            val host = parsed?.host?.lowercase().orEmpty()
+            if (!isCoveredHost(host)) {
+                return@withContext BridgedHttpResult(403, "application/json", """{"error":"forbidden host"}""")
             }
-        }.getOrElse { err ->
-            BridgedHttpResult(status = 502, contentType = "application/json", body = """{"error":${org.json.JSONObject.quote(err.message ?: "network error")}}""")
+            val safeMethod = method.uppercase()
+            val mediaType = (contentType?.takeIf { it.isNotBlank() } ?: "application/json; charset=utf-8").toMediaTypeOrNull()
+            val reqBody =
+                when (safeMethod) {
+                    "GET", "HEAD" -> null
+                    else -> (bodyText ?: "{}").toRequestBody(mediaType)
+                }
+            val req =
+                Request
+                    .Builder()
+                    .url(urlString)
+                    .method(safeMethod, reqBody)
+                    .header("Accept", "application/json, text/plain, */*")
+                    .build()
+            runCatching {
+                httpClient.newCall(req).execute().use { resp ->
+                    val respBody = resp.body?.string().orEmpty()
+                    val ct = resp.header("Content-Type") ?: "application/json; charset=utf-8"
+                    BridgedHttpResult(status = resp.code, contentType = ct, body = respBody)
+                }
+            }.getOrElse { err ->
+                BridgedHttpResult(status = 502, contentType = "application/json", body = """{"error":${org.json.JSONObject.quote(err.message ?: "network error")}}""")
+            }
         }
-    }
 
-    private fun injectIntoHtmlHead(html: String, snippet: String): String {
+    private fun injectIntoHtmlHead(
+        html: String,
+        snippet: String,
+    ): String {
         val headRegex = Regex("<head[^>]*>", RegexOption.IGNORE_CASE)
         val match = headRegex.find(html)
         return if (match != null) {
@@ -230,13 +252,13 @@ class WebAssetCacheManager(
         }
     }
 
-    suspend fun clearAll(): Unit = withContext(Dispatchers.IO) {
-        cacheDir.listFiles()?.forEach { it.delete() }
-        db.clearAssetCacheMeta()
-    }
+    suspend fun clearAll(): Unit =
+        withContext(Dispatchers.IO) {
+            cacheDir.listFiles()?.forEach { it.delete() }
+            db.clearAssetCacheMeta()
+        }
 
-    fun cacheSizeBytes(): Long =
-        cacheDir.listFiles()?.sumOf { it.length() } ?: 0L
+    fun cacheSizeBytes(): Long = cacheDir.listFiles()?.sumOf { it.length() } ?: 0L
 
     private fun sha256(s: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(s.toByteArray())

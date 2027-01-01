@@ -44,17 +44,13 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material.icons.rounded.Forum
-import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PeopleOutline
@@ -82,7 +78,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -110,16 +105,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.roundToInt
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinhuan.forhappy.core.chat.ChatSessionController
+import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.compose.ComposeTrayItem
 import com.jinhuan.forhappy.core.model.AppDisguiseMode
 import com.jinhuan.forhappy.core.model.AppIconAlias
 import com.jinhuan.forhappy.core.model.AppThemeMode
 import com.jinhuan.forhappy.core.model.ChatGroup
-import com.jinhuan.forhappy.core.model.ChatReaction
 import com.jinhuan.forhappy.core.model.ChatUser
 import com.jinhuan.forhappy.core.model.DayEntry
 import com.jinhuan.forhappy.core.model.DmThread
@@ -131,10 +124,13 @@ import com.jinhuan.forhappy.core.model.PrivacyStealthConfig
 import com.jinhuan.forhappy.core.model.TagStatItem
 import com.jinhuan.forhappy.core.navigation.StealthExemptionGate
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
+import com.jinhuan.forhappy.core.seen.LocalSeenTracker
+import com.jinhuan.forhappy.core.seen.ObserveMemeSeenDwell
+import com.jinhuan.forhappy.core.seen.SeenTracker
+import com.jinhuan.forhappy.core.seen.computeVisibleAreaRatio
 import com.jinhuan.forhappy.ui.chat.ChatScreen
 import com.jinhuan.forhappy.ui.components.ForHappyCaretAlignedBox
 import com.jinhuan.forhappy.ui.components.ForHappyCountBadge
-import com.jinhuan.forhappy.ui.components.ReactionChip
 import com.jinhuan.forhappy.ui.components.RichChatBodyView
 import com.jinhuan.forhappy.ui.components.forHappyInputTextStyle
 import com.jinhuan.forhappy.ui.components.formatUnreadBadgeCount
@@ -143,11 +139,6 @@ import com.jinhuan.forhappy.ui.compose.ImageMaskEditorScreen
 import com.jinhuan.forhappy.ui.theme.LocalBossKeyActive
 import com.jinhuan.forhappy.ui.wall.ConfigureFullscreenDialogWindow
 import com.jinhuan.forhappy.ui.wall.FullscreenDialogProperties
-import com.jinhuan.forhappy.core.clock.ServerClock
-import com.jinhuan.forhappy.core.seen.LocalSeenTracker
-import com.jinhuan.forhappy.core.seen.ObserveMemeSeenDwell
-import com.jinhuan.forhappy.core.seen.SeenTracker
-import com.jinhuan.forhappy.core.seen.computeVisibleAreaRatio
 import com.jinhuan.forhappy.ui.wall.ImmersiveMediaStage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -159,6 +150,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.roundToInt
 
 private const val KV_FEISHU_GROUP_ALIASES = "disguise.feishu.group_aliases"
 
@@ -166,40 +158,79 @@ private const val KV_FEISHU_GROUP_ALIASES = "disguise.feishu.group_aliases"
  * Preserved internal helpers shared with [DisguiseSanitizer], [SeenTrackerAndDisguiseTest] & Phase 6 tests.
  */
 internal object FeishuDisguiseHelpers {
-    val IM_GROUPS = listOf(
-        "产品需求评审",
-        "研发周会",
-        "设计走查",
-        "增长数据复盘",
-        "客户成功",
-        "项目管理办公室",
-        "技术委员会",
-        "运营协同",
-        "质量保障",
-        "平台架构",
-        "市场活动筹备",
-        "效能改进",
-    )
+    val IM_GROUPS =
+        listOf(
+            "产品需求评审",
+            "研发周会",
+            "设计走查",
+            "增长数据复盘",
+            "客户成功",
+            "项目管理办公室",
+            "技术委员会",
+            "运营协同",
+            "质量保障",
+            "平台架构",
+            "市场活动筹备",
+            "效能改进",
+        )
 
-    val IM_COLORS = listOf(
-        Color(0xFF3370FF),
-        Color(0xFF14B8A6),
-        Color(0xFFFF7D00),
-        Color(0xFF7B61FF),
-        Color(0xFF22C55E),
-        Color(0xFF00B4D8),
-        Color(0xFFF59E0B),
-        Color(0xFFEF4444),
-        Color(0xFF0FA0A8),
-        Color(0xFF8B5CF6),
-    )
+    val IM_COLORS =
+        listOf(
+            Color(0xFF3370FF),
+            Color(0xFF14B8A6),
+            Color(0xFFFF7D00),
+            Color(0xFF7B61FF),
+            Color(0xFF22C55E),
+            Color(0xFF00B4D8),
+            Color(0xFFF59E0B),
+            Color(0xFFEF4444),
+            Color(0xFF0FA0A8),
+            Color(0xFF8B5CF6),
+        )
 
-    val IM_NAMES = listOf(
-        "张伟", "王芳", "李静", "刘洋", "陈晨", "杨帆", "赵磊", "黄婷", "周宇", "吴昊",
-        "徐蕾", "孙浩", "马超然", "朱琳", "胡斌", "郭佳", "何雨", "林峰", "罗敏", "高翔",
-        "梁爽", "宋涛", "郑楠", "谢雯", "韩冰", "唐亮", "冯悦", "于洁", "董鹏", "萧然",
-        "程诚", "曹露", "袁野", "邓可", "许诺", "傅航", "沈清", "曾凡", "彭博", "吕青",
-    )
+    val IM_NAMES =
+        listOf(
+            "张伟",
+            "王芳",
+            "李静",
+            "刘洋",
+            "陈晨",
+            "杨帆",
+            "赵磊",
+            "黄婷",
+            "周宇",
+            "吴昊",
+            "徐蕾",
+            "孙浩",
+            "马超然",
+            "朱琳",
+            "胡斌",
+            "郭佳",
+            "何雨",
+            "林峰",
+            "罗敏",
+            "高翔",
+            "梁爽",
+            "宋涛",
+            "郑楠",
+            "谢雯",
+            "韩冰",
+            "唐亮",
+            "冯悦",
+            "于洁",
+            "董鹏",
+            "萧然",
+            "程诚",
+            "曹露",
+            "袁野",
+            "邓可",
+            "许诺",
+            "傅航",
+            "沈清",
+            "曾凡",
+            "彭博",
+            "吕青",
+        )
 
     private val WEEK_CHARS = arrayOf("日", "一", "二", "三", "四", "五", "六")
     private val CLEAN_TITLE_REGEX = Regex("""[\s·#【】\[\]()（）]""")
@@ -249,23 +280,23 @@ internal object FeishuDisguiseHelpers {
         return if (base.endsWith("会") || base.endsWith("群")) "${base}沟通群" else "$base$suffix"
     }
 
-    fun imGroupMemberCount(seedText: String): Int {
-        return 18 + Math.floorMod(seedText.hashCode(), 46)
-    }
+    fun imGroupMemberCount(seedText: String): Int = 18 + Math.floorMod(seedText.hashCode(), 46)
 
     fun daySeparatorLabel(day: String): String {
         val parsed = runCatching { LocalDate.parse(day) }.getOrNull() ?: return day
-        val today = runCatching {
-            LocalDate.parse(SeenTracker.dayOfUtc8(ServerClock.serverNowSec()))
-        }.getOrNull() ?: LocalDate.now()
+        val today =
+            runCatching {
+                LocalDate.parse(SeenTracker.dayOfUtc8(ServerClock.serverNowSec()))
+            }.getOrNull() ?: LocalDate.now()
         val diff = today.toEpochDay() - parsed.toEpochDay()
         val dayOfWeekIdx = parsed.dayOfWeek.value % 7 // Sunday -> 0, Monday -> 1
-        val sub = when {
-            diff == 0L -> "今天"
-            diff == 1L -> "昨天"
-            parsed.year != today.year -> "${parsed.year}年 · 周${WEEK_CHARS[dayOfWeekIdx]}"
-            else -> "周${WEEK_CHARS[dayOfWeekIdx]}"
-        }
+        val sub =
+            when {
+                diff == 0L -> "今天"
+                diff == 1L -> "昨天"
+                parsed.year != today.year -> "${parsed.year}年 · 周${WEEK_CHARS[dayOfWeekIdx]}"
+                else -> "周${WEEK_CHARS[dayOfWeekIdx]}"
+            }
         return "${parsed.monthValue}月${parsed.dayOfMonth}日 $sub"
     }
 
@@ -280,16 +311,18 @@ internal object FeishuDisguiseHelpers {
     fun formatConvTime(ts: Long): String {
         if (ts <= 0L) return ""
         val sec = if (ts > 10_000_000_000L) ts / 1000L else ts
-        val msgCal = Calendar.getInstance(TimeZone.getTimeZone("GMT+08:00")).apply {
-            timeInMillis = sec * 1000L
-        }
-        val todayCal = Calendar.getInstance(TimeZone.getTimeZone("GMT+08:00")).apply {
-            timeInMillis = ServerClock.serverNowSec() * 1000L
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
+        val msgCal =
+            Calendar.getInstance(TimeZone.getTimeZone("GMT+08:00")).apply {
+                timeInMillis = sec * 1000L
+            }
+        val todayCal =
+            Calendar.getInstance(TimeZone.getTimeZone("GMT+08:00")).apply {
+                timeInMillis = ServerClock.serverNowSec() * 1000L
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
         val msgMs = msgCal.timeInMillis
         val todayStart = todayCal.timeInMillis
         return when {
@@ -375,16 +408,17 @@ fun FeishuDisguiseScreen(
     val seenTracker = LocalSeenTracker.current
     val newlySeenByDayState = seenTracker?.newlySeenByDay?.collectAsState()
     val newlySeenByDay = newlySeenByDayState?.value ?: emptyMap()
-    val adjustedDayGroups = remember(dayGroups, newlySeenByDay) {
-        if (newlySeenByDay.isEmpty()) {
-            dayGroups
-        } else {
-            dayGroups.map { d ->
-                val dec = newlySeenByDay[d.day] ?: 0
-                if (dec > 0) d.copy(unseen = (d.unseen - dec).coerceAtLeast(0)) else d
+    val adjustedDayGroups =
+        remember(dayGroups, newlySeenByDay) {
+            if (newlySeenByDay.isEmpty()) {
+                dayGroups
+            } else {
+                dayGroups.map { d ->
+                    val dec = newlySeenByDay[d.day] ?: 0
+                    if (dec > 0) d.copy(unseen = (d.unseen - dec).coerceAtLeast(0)) else d
+                }
             }
         }
-    }
 
     var activeTarget by remember { mutableStateOf<FeishuConvTarget?>(null) }
     var settingsPage by remember { mutableStateOf<FeishuSettingsPage?>(null) }
@@ -415,9 +449,11 @@ fun FeishuDisguiseScreen(
                     rawAliasJson,
                 )
             }.getOrNull()?.let { parsed ->
-                customGroupAliases = parsed.mapNotNull { (k, v) ->
-                    k.toLongOrNull()?.let { it to v }
-                }.toMap()
+                customGroupAliases =
+                    parsed
+                        .mapNotNull { (k, v) ->
+                            k.toLongOrNull()?.let { it to v }
+                        }.toMap()
             }
         }
         loadingDays = true
@@ -429,22 +465,25 @@ fun FeishuDisguiseScreen(
 
     val saveGroupAlias: (Long, String) -> Unit = { gid, newAlias ->
         val clean = newAlias.trim()
-        val next = customGroupAliases.toMutableMap().apply {
-            if (clean.isEmpty()) remove(gid) else put(gid, clean)
-        }
+        val next =
+            customGroupAliases.toMutableMap().apply {
+                if (clean.isEmpty()) remove(gid) else put(gid, clean)
+            }
         customGroupAliases = next
         scope.launch {
-            val serialized = ForHappyJson.encodeToString(
-                MapSerializer(String.serializer(), String.serializer()),
-                next.mapKeys { it.key.toString() },
-            )
+            val serialized =
+                ForHappyJson.encodeToString(
+                    MapSerializer(String.serializer(), String.serializer()),
+                    next.mapKeys { it.key.toString() },
+                )
             api.putPref(KV_FEISHU_GROUP_ALIASES, serialized)
         }
     }
 
-    val totalUnreadCount = remember(chatState.groups, chatState.dmThreads) {
-        chatState.groups.sumOf { it.unread } + chatState.dmThreads.sumOf { it.unread }
-    }
+    val totalUnreadCount =
+        remember(chatState.groups, chatState.dmThreads) {
+            chatState.groups.sumOf { it.unread } + chatState.dmThreads.sumOf { it.unread }
+        }
 
     // Back handler for open detail / settings overlays
     BackHandler(enabled = activeTarget != null && settingsPage == null) {
@@ -452,9 +491,10 @@ fun FeishuDisguiseScreen(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(fc.bg),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(fc.bg),
     ) {
         when {
             settingsPage != null -> {
@@ -510,11 +550,12 @@ fun FeishuDisguiseScreen(
                     }
 
                     is FeishuConvTarget.RealGroup -> {
-                        val currentTitle = DisguiseSanitizer.resolveFeishuGroupAlias(
-                            groupId = target.group.id,
-                            rawName = target.group.name,
-                            customAliases = customGroupAliases,
-                        )
+                        val currentTitle =
+                            DisguiseSanitizer.resolveFeishuGroupAlias(
+                                groupId = target.group.id,
+                                rawName = target.group.name,
+                                customAliases = customGroupAliases,
+                            )
                         FeishuRealChatShell(
                             title = currentTitle,
                             subtitle = "${maxOf(1, target.group.memberCount)} 名成员 · 企业内部群",
@@ -531,11 +572,12 @@ fun FeishuDisguiseScreen(
                             onOpenMemeThread = { memeId ->
                                 scope.launch {
                                     api.fetchMemeDetail(memeId)?.resolvedMeme?.let { fetched ->
-                                        activeTarget = FeishuConvTarget.DayWorkGroup(
-                                            dayEntry = DayEntry(day = fetched.day.orEmpty(), items = listOf(fetched)),
-                                            title = currentTitle,
-                                            sortTs = fetched.createdAt ?: 0L,
-                                        )
+                                        activeTarget =
+                                            FeishuConvTarget.DayWorkGroup(
+                                                dayEntry = DayEntry(day = fetched.day.orEmpty(), items = listOf(fetched)),
+                                                title = currentTitle,
+                                                sortTs = fetched.createdAt ?: 0L,
+                                            )
                                     }
                                 }
                             },
@@ -570,9 +612,10 @@ fun FeishuDisguiseScreen(
 
             else -> {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding(),
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .statusBarsPadding(),
                 ) {
                     when (activeTab) {
                         "messages" -> {
@@ -667,14 +710,16 @@ fun FeishuDisguiseScreen(
                     HorizontalDivider(color = fc.line)
                     Surface(
                         color = fc.card,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding(),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding(),
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(56.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(56.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             FeishuBottomTabItem(
@@ -714,10 +759,11 @@ fun FeishuDisguiseScreen(
             Surface(
                 color = Color(0xFF1F2329).copy(alpha = 0.88f),
                 shape = RoundedCornerShape(999.dp),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = 72.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = 72.dp),
             ) {
                 Text(
                     text = globalBanner.orEmpty(),
@@ -760,24 +806,27 @@ fun FeishuDisguiseScreen(
                                     onSuccess = { (tid, _) ->
                                         chatController.refreshDmThreads()
                                         newDmTargetUser = null
-                                        val syntheticDm = DmThread(
-                                            id = tid,
-                                            peerId = peer.id,
-                                            peerName = peer.displayName,
-                                            lastBody = body,
-                                            lastAt = System.currentTimeMillis() / 1000L,
-                                        )
-                                        activeTarget = FeishuConvTarget.RealDm(
-                                            dm = syntheticDm,
-                                            displayTitle = colleagueName,
-                                            sortTs = syntheticDm.lastAt,
-                                        )
+                                        val syntheticDm =
+                                            DmThread(
+                                                id = tid,
+                                                peerId = peer.id,
+                                                peerName = peer.displayName,
+                                                lastBody = body,
+                                                lastAt = System.currentTimeMillis() / 1000L,
+                                            )
+                                        activeTarget =
+                                            FeishuConvTarget.RealDm(
+                                                dm = syntheticDm,
+                                                displayTitle = colleagueName,
+                                                sortTs = syntheticDm.lastAt,
+                                            )
                                     },
                                     onFailure = { err ->
-                                        globalBanner = DisguiseSanitizer.sanitizeSummaryForDisguise(
-                                            err.message ?: "发送失败",
-                                            AppDisguiseMode.FEISHU,
-                                        )
+                                        globalBanner =
+                                            DisguiseSanitizer.sanitizeSummaryForDisguise(
+                                                err.message ?: "发送失败",
+                                                AppDisguiseMode.FEISHU,
+                                            )
                                     },
                                 )
                             }
@@ -808,9 +857,10 @@ private fun FeishuBottomTabItem(
 ) {
     val fg = if (selected) fc.blue else fc.muted
     Column(
-        modifier = modifier
-            .height(56.dp)
-            .clickable(onClick = onClick),
+        modifier =
+            modifier
+                .height(56.dp)
+                .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -869,99 +919,108 @@ private fun FeishuMessagesHomeTab(
 ) {
     val selfLabel = feishuSafeAuthor(me?.id ?: 0L, me?.displayName ?: "我", aliasEnabled)
 
-    val mergedConvs = remember(groups, dmThreads, dayGroups, customAliases, aliasEnabled) {
-        val list = mutableListOf<FeishuConvTarget>()
-        groups.forEach { g ->
-            list.add(
-                FeishuConvTarget.RealGroup(
-                    group = g,
-                    displayTitle = DisguiseSanitizer.resolveFeishuGroupAlias(g.id, g.name, customAliases),
-                    sortTs = g.latest?.at ?: 0L,
-                ),
-            )
-        }
-        dmThreads.forEach { dm ->
-            val title = feishuSafeAuthor(dm.peerId, dm.peerName ?: dm.peerUsername, aliasEnabled)
-            list.add(
-                FeishuConvTarget.RealDm(
-                    dm = dm,
-                    displayTitle = title,
-                    sortTs = maxOf(dm.lastAt, dm.updatedAt),
-                ),
-            )
-        }
-        dayGroups.forEach { entry ->
-            list.add(
-                FeishuConvTarget.DayWorkGroup(
-                    dayEntry = entry,
-                    title = FeishuDisguiseHelpers.imConversationGroupTitle(entry.day),
-                    sortTs = entry.latest?.at ?: 0L,
-                ),
-            )
-        }
-        list.sortedByDescending { it.sortTs }
-    }
-
-    val totalUnreadBadge = remember(mergedConvs) {
-        mergedConvs.sumOf { conv ->
-            when (conv) {
-                is FeishuConvTarget.RealGroup -> conv.group.unread
-                is FeishuConvTarget.RealDm -> conv.dm.unread
-                is FeishuConvTarget.DayWorkGroup -> conv.dayEntry.unseen
-                is FeishuConvTarget.TagTopic -> 0
+    val mergedConvs =
+        remember(groups, dmThreads, dayGroups, customAliases, aliasEnabled) {
+            val list = mutableListOf<FeishuConvTarget>()
+            groups.forEach { g ->
+                list.add(
+                    FeishuConvTarget.RealGroup(
+                        group = g,
+                        displayTitle = DisguiseSanitizer.resolveFeishuGroupAlias(g.id, g.name, customAliases),
+                        sortTs = g.latest?.at ?: 0L,
+                    ),
+                )
             }
+            dmThreads.forEach { dm ->
+                val title = feishuSafeAuthor(dm.peerId, dm.peerName ?: dm.peerUsername, aliasEnabled)
+                list.add(
+                    FeishuConvTarget.RealDm(
+                        dm = dm,
+                        displayTitle = title,
+                        sortTs = maxOf(dm.lastAt, dm.updatedAt),
+                    ),
+                )
+            }
+            dayGroups.forEach { entry ->
+                list.add(
+                    FeishuConvTarget.DayWorkGroup(
+                        dayEntry = entry,
+                        title = FeishuDisguiseHelpers.imConversationGroupTitle(entry.day),
+                        sortTs = entry.latest?.at ?: 0L,
+                    ),
+                )
+            }
+            list.sortedByDescending { it.sortTs }
         }
-    }
 
-    val filteredConvs = remember(mergedConvs, msgFilter, searchQuery) {
-        val q = searchQuery.trim()
-        mergedConvs.filter { conv ->
-            val matchFilter = when (msgFilter) {
-                "unread" -> when (conv) {
-                    is FeishuConvTarget.RealGroup -> conv.group.unread > 0
-                    is FeishuConvTarget.RealDm -> conv.dm.unread > 0
-                    is FeishuConvTarget.DayWorkGroup -> conv.dayEntry.unseen > 0
-                    is FeishuConvTarget.TagTopic -> false
+    val totalUnreadBadge =
+        remember(mergedConvs) {
+            mergedConvs.sumOf { conv ->
+                when (conv) {
+                    is FeishuConvTarget.RealGroup -> conv.group.unread
+                    is FeishuConvTarget.RealDm -> conv.dm.unread
+                    is FeishuConvTarget.DayWorkGroup -> conv.dayEntry.unseen
+                    is FeishuConvTarget.TagTopic -> 0
                 }
-                "dm" -> conv is FeishuConvTarget.RealDm
-                "group" -> conv is FeishuConvTarget.RealGroup || conv is FeishuConvTarget.DayWorkGroup
-                "at" -> conv is FeishuConvTarget.RealGroup && conv.group.atMe > 0
-                else -> true
             }
-            if (!matchFilter) return@filter false
-            if (q.isBlank()) return@filter true
-            val title = when (conv) {
-                is FeishuConvTarget.RealGroup -> conv.displayTitle
-                is FeishuConvTarget.RealDm -> conv.displayTitle
-                is FeishuConvTarget.DayWorkGroup -> conv.title
-                is FeishuConvTarget.TagTopic -> conv.tag
-            }
-            title.contains(q, ignoreCase = true)
         }
-    }
+
+    val filteredConvs =
+        remember(mergedConvs, msgFilter, searchQuery) {
+            val q = searchQuery.trim()
+            mergedConvs.filter { conv ->
+                val matchFilter =
+                    when (msgFilter) {
+                        "unread" ->
+                            when (conv) {
+                                is FeishuConvTarget.RealGroup -> conv.group.unread > 0
+                                is FeishuConvTarget.RealDm -> conv.dm.unread > 0
+                                is FeishuConvTarget.DayWorkGroup -> conv.dayEntry.unseen > 0
+                                is FeishuConvTarget.TagTopic -> false
+                            }
+                        "dm" -> conv is FeishuConvTarget.RealDm
+                        "group" -> conv is FeishuConvTarget.RealGroup || conv is FeishuConvTarget.DayWorkGroup
+                        "at" -> conv is FeishuConvTarget.RealGroup && conv.group.atMe > 0
+                        else -> true
+                    }
+                if (!matchFilter) return@filter false
+                if (q.isBlank()) return@filter true
+                val title =
+                    when (conv) {
+                        is FeishuConvTarget.RealGroup -> conv.displayTitle
+                        is FeishuConvTarget.RealDm -> conv.displayTitle
+                        is FeishuConvTarget.DayWorkGroup -> conv.title
+                        is FeishuConvTarget.TagTopic -> conv.tag
+                    }
+                title.contains(q, ignoreCase = true)
+            }
+        }
 
     Column(modifier = modifier.fillMaxWidth()) {
         // Authentic Feishu 7.x Android Top Header + Permanent Search Capsule + Filter Pills
         Surface(color = fc.card, modifier = Modifier.fillMaxWidth()) {
             Column {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .padding(horizontal = 14.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clickable(onClick = onOpenMeTab),
+                        modifier =
+                            Modifier
+                                .size(32.dp)
+                                .clickable(onClick = onOpenMeTab),
                     ) {
                         Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(CircleShape)
-                                .background(fc.blue),
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                                    .background(fc.blue),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -972,12 +1031,13 @@ private fun FeishuMessagesHomeTab(
                             )
                         }
                         Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .size(9.5.dp)
-                                .clip(CircleShape)
-                                .background(fc.onlineGreen)
-                                .border(1.5.dp, fc.card, CircleShape),
+                            modifier =
+                                Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .size(9.5.dp)
+                                    .clip(CircleShape)
+                                    .background(fc.onlineGreen)
+                                    .border(1.5.dp, fc.card, CircleShape),
                         )
                     }
                     Text(
@@ -1045,13 +1105,14 @@ private fun FeishuMessagesHomeTab(
 
                 // Permanent Feishu Rounded Grey Search Capsule
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 4.dp)
-                        .height(36.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(fc.surfaceMuted)
-                        .padding(horizontal = 10.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 4.dp)
+                            .height(36.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(fc.surfaceMuted)
+                            .padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
@@ -1062,20 +1123,22 @@ private fun FeishuMessagesHomeTab(
                         modifier = Modifier.size(17.dp),
                     )
                     var mainSearchFocused by remember { mutableStateOf(false) }
-                    val mainSearchStyle = forHappyInputTextStyle(
-                        color = fc.text,
-                        fontSize = 13.5.sp,
-                        lineHeight = 19.5.sp,
-                    )
+                    val mainSearchStyle =
+                        forHappyInputTextStyle(
+                            color = fc.text,
+                            fontSize = 13.5.sp,
+                            lineHeight = 19.5.sp,
+                        )
                     BasicTextField(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
                         singleLine = true,
                         textStyle = mainSearchStyle,
                         cursorBrush = SolidColor(fc.blue),
-                        modifier = Modifier
-                            .weight(1f)
-                            .onFocusChanged { mainSearchFocused = it.isFocused },
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .onFocusChanged { mainSearchFocused = it.isFocused },
                         decorationBox = { innerTextField ->
                             ForHappyCaretAlignedBox(
                                 isEmpty = searchQuery.isEmpty(),
@@ -1093,43 +1156,48 @@ private fun FeishuMessagesHomeTab(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "清除",
                             tint = fc.muted,
-                            modifier = Modifier
-                                .size(16.dp)
-                                .clickable { onSearchQueryChange("") },
+                            modifier =
+                                Modifier
+                                    .size(16.dp)
+                                    .clickable { onSearchQueryChange("") },
                         )
                     }
                 }
 
                 // Compact Feishu Filter Pills (`全部 / 未读 / @我 / 单聊 / 群组 / 话题`)
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 14.dp, vertical = 7.dp),
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val unreadTabLabel = if (totalUnreadBadge > 0) {
-                        "未读 ${if (totalUnreadBadge > 99) "99+" else "$totalUnreadBadge"}"
-                    } else {
-                        "未读"
-                    }
-                    val tabs = listOf(
-                        "all" to "全部",
-                        "unread" to unreadTabLabel,
-                        "at" to "@我",
-                        "dm" to "单聊",
-                        "group" to "群组",
-                        "topics" to "话题",
-                    )
+                    val unreadTabLabel =
+                        if (totalUnreadBadge > 0) {
+                            "未读 ${if (totalUnreadBadge > 99) "99+" else "$totalUnreadBadge"}"
+                        } else {
+                            "未读"
+                        }
+                    val tabs =
+                        listOf(
+                            "all" to "全部",
+                            "unread" to unreadTabLabel,
+                            "at" to "@我",
+                            "dm" to "单聊",
+                            "group" to "群组",
+                            "topics" to "话题",
+                        )
                     tabs.forEach { (id, label) ->
                         val active = msgFilter == id
                         Surface(
                             color = if (active) fc.reactionMineBg else Color.Transparent,
                             shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .clickable { onSelectFilter(id) },
+                            modifier =
+                                Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable { onSelectFilter(id) },
                         ) {
                             Text(
                                 text = label,
@@ -1170,11 +1238,12 @@ private fun FeishuMessagesHomeTab(
                                     color = fc.card,
                                     shape = RoundedCornerShape(8.dp),
                                     border = BorderStroke(0.5.dp, fc.line),
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable {
-                                            onSelectTarget(FeishuConvTarget.TagTopic(tagItem.tag, tagItem.totalCount))
-                                        },
+                                    modifier =
+                                        Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable {
+                                                onSelectTarget(FeishuConvTarget.TagTopic(tagItem.tag, tagItem.totalCount))
+                                            },
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
@@ -1193,16 +1262,18 @@ private fun FeishuMessagesHomeTab(
             }
         } else {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(fc.card),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(fc.card),
             ) {
                 if (loadingDays && filteredConvs.isEmpty()) {
                     item {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(32.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(32.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             CircularProgressIndicator(color = fc.blue, strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
@@ -1211,9 +1282,10 @@ private fun FeishuMessagesHomeTab(
                 } else if (filteredConvs.isEmpty()) {
                     item {
                         Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(40.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(40.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text("暂无匹配会话", color = fc.muted, fontSize = 13.sp)
@@ -1255,78 +1327,86 @@ private fun FeishuConversationRow(
     aliasEnabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val (title, preview, timeText, unreadCount, atMeCount, badgeLabel) = when (conv) {
-        is FeishuConvTarget.RealGroup -> {
-            val g = conv.group
-            val latestBy = g.latest?.by?.takeIf { it.isNotBlank() }?.let { raw ->
-                "${feishuSafeAuthor(g.id, raw, aliasEnabled)}："
-            }.orEmpty()
-            val rawBody = g.latest?.text?.takeIf { it.isNotBlank() } ?: g.desc.orEmpty().ifBlank { "群消息同步" }
-            val safeBody = DisguiseSanitizer.sanitizeSummaryForDisguise(rawBody, AppDisguiseMode.FEISHU)
-            ConvDisplay(
-                title = conv.displayTitle,
-                preview = "$latestBy$safeBody",
-                timeText = FeishuDisguiseHelpers.formatConvTime(conv.sortTs),
-                unread = g.unread,
-                atMe = g.atMe,
-                tagLabel = "部门",
-            )
-        }
-        is FeishuConvTarget.RealDm -> {
-            val dm = conv.dm
-            val rawBody = dm.lastBody?.takeIf { it.isNotBlank() } ?: "[消息]"
-            val safeBody = DisguiseSanitizer.sanitizeSummaryForDisguise(rawBody, AppDisguiseMode.FEISHU)
-            ConvDisplay(
-                title = conv.displayTitle,
-                preview = safeBody,
-                timeText = FeishuDisguiseHelpers.formatConvTime(conv.sortTs),
-                unread = dm.unread,
-                atMe = 0,
-                tagLabel = null,
-            )
-        }
-        is FeishuConvTarget.DayWorkGroup -> {
-            val d = conv.dayEntry
-            val latestAuthor = d.latest?.by?.let { feishuSafeAuthor(d.latest.id, it, aliasEnabled) }
-            val rawText = d.latest?.text?.takeIf { it.isNotBlank() }
-            val safeBody = if (rawText != null) {
-                val cleaned = DisguiseSanitizer.sanitizeSummaryForDisguise(rawText, AppDisguiseMode.FEISHU).trim()
-                cleaned.ifBlank { "[图片]" }
-            } else {
-                "[图片]"
+    val (title, preview, timeText, unreadCount, atMeCount, badgeLabel) =
+        when (conv) {
+            is FeishuConvTarget.RealGroup -> {
+                val g = conv.group
+                val latestBy =
+                    g.latest
+                        ?.by
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { raw ->
+                            "${feishuSafeAuthor(g.id, raw, aliasEnabled)}："
+                        }.orEmpty()
+                val rawBody = g.latest?.text?.takeIf { it.isNotBlank() } ?: g.desc.orEmpty().ifBlank { "群消息同步" }
+                val safeBody = DisguiseSanitizer.sanitizeSummaryForDisguise(rawBody, AppDisguiseMode.FEISHU)
+                ConvDisplay(
+                    title = conv.displayTitle,
+                    preview = "$latestBy$safeBody",
+                    timeText = FeishuDisguiseHelpers.formatConvTime(conv.sortTs),
+                    unread = g.unread,
+                    atMe = g.atMe,
+                    tagLabel = "部门",
+                )
             }
-            val prefix = if (!latestAuthor.isNullOrBlank()) "$latestAuthor：" else ""
-            val fallbackTs = conv.sortTs.takeIf { it > 0L } ?: runCatching {
-                LocalDate.parse(d.day).atTime(18, 0).toEpochSecond(java.time.ZoneOffset.ofHours(8))
-            }.getOrDefault(0L)
-            ConvDisplay(
-                title = conv.title,
-                preview = "$prefix$safeBody",
-                timeText = FeishuDisguiseHelpers.formatConvTime(fallbackTs),
-                unread = d.unseen,
-                atMe = 0,
-                tagLabel = null,
-            )
+            is FeishuConvTarget.RealDm -> {
+                val dm = conv.dm
+                val rawBody = dm.lastBody?.takeIf { it.isNotBlank() } ?: "[消息]"
+                val safeBody = DisguiseSanitizer.sanitizeSummaryForDisguise(rawBody, AppDisguiseMode.FEISHU)
+                ConvDisplay(
+                    title = conv.displayTitle,
+                    preview = safeBody,
+                    timeText = FeishuDisguiseHelpers.formatConvTime(conv.sortTs),
+                    unread = dm.unread,
+                    atMe = 0,
+                    tagLabel = null,
+                )
+            }
+            is FeishuConvTarget.DayWorkGroup -> {
+                val d = conv.dayEntry
+                val latestAuthor = d.latest?.by?.let { feishuSafeAuthor(d.latest.id, it, aliasEnabled) }
+                val rawText = d.latest?.text?.takeIf { it.isNotBlank() }
+                val safeBody =
+                    if (rawText != null) {
+                        val cleaned = DisguiseSanitizer.sanitizeSummaryForDisguise(rawText, AppDisguiseMode.FEISHU).trim()
+                        cleaned.ifBlank { "[图片]" }
+                    } else {
+                        "[图片]"
+                    }
+                val prefix = if (!latestAuthor.isNullOrBlank()) "$latestAuthor：" else ""
+                val fallbackTs =
+                    conv.sortTs.takeIf { it > 0L } ?: runCatching {
+                        LocalDate.parse(d.day).atTime(18, 0).toEpochSecond(java.time.ZoneOffset.ofHours(8))
+                    }.getOrDefault(0L)
+                ConvDisplay(
+                    title = conv.title,
+                    preview = "$prefix$safeBody",
+                    timeText = FeishuDisguiseHelpers.formatConvTime(fallbackTs),
+                    unread = d.unseen,
+                    atMe = 0,
+                    tagLabel = null,
+                )
+            }
+            is FeishuConvTarget.TagTopic -> {
+                ConvDisplay(
+                    title = "#${conv.tag}",
+                    preview = "${conv.count} 条话题记录",
+                    timeText = "",
+                    unread = 0,
+                    atMe = 0,
+                    tagLabel = "话题",
+                )
+            }
         }
-        is FeishuConvTarget.TagTopic -> {
-            ConvDisplay(
-                title = "#${conv.tag}",
-                preview = "${conv.count} 条话题记录",
-                timeText = "",
-                unread = 0,
-                atMe = 0,
-                tagLabel = "话题",
-            )
-        }
-    }
 
     val avatarBg = remember(title) { FeishuDisguiseHelpers.imColor(title) }
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -1334,10 +1414,11 @@ private fun FeishuConversationRow(
             when (conv) {
                 is FeishuConvTarget.RealDm -> {
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
-                            .background(avatarBg),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                                .background(avatarBg),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -1348,12 +1429,13 @@ private fun FeishuConversationRow(
                         )
                     }
                     Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(fc.onlineGreen)
-                            .border(1.5.dp, fc.card, CircleShape),
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(fc.onlineGreen)
+                                .border(1.5.dp, fc.card, CircleShape),
                     )
                 }
 
@@ -1375,10 +1457,11 @@ private fun FeishuConversationRow(
 
                 is FeishuConvTarget.TagTopic -> {
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(fc.reactionMineBg),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(fc.reactionMineBg),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(Icons.Rounded.Tag, contentDescription = null, tint = fc.blue, modifier = Modifier.size(20.dp))
@@ -1395,9 +1478,10 @@ private fun FeishuConversationRow(
                     horizontalPadding = if (unreadCount < 10) 0.dp else 4.5.dp,
                     borderWidth = 1.5.dp,
                     borderColor = fc.card,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 5.dp, y = (-4).dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 5.dp, y = (-4).dp),
                 )
             }
         }
@@ -1511,48 +1595,53 @@ private fun FeishuContactsTab(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(fc.bg),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(fc.bg),
     ) {
         Surface(color = fc.card, modifier = Modifier.fillMaxWidth()) {
             Column {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .padding(horizontal = 16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("通讯录", color = fc.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                        .height(36.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(fc.surfaceMuted)
-                        .padding(horizontal = 10.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                            .height(36.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(fc.surfaceMuted)
+                            .padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
                     Icon(Icons.Rounded.Search, contentDescription = null, tint = fc.muted, modifier = Modifier.size(17.dp))
                     var contactSearchFocused by remember { mutableStateOf(false) }
-                    val contactSearchStyle = forHappyInputTextStyle(
-                        color = fc.text,
-                        fontSize = 13.5.sp,
-                        lineHeight = 19.5.sp,
-                    )
+                    val contactSearchStyle =
+                        forHappyInputTextStyle(
+                            color = fc.text,
+                            fontSize = 13.5.sp,
+                            lineHeight = 19.5.sp,
+                        )
                     BasicTextField(
                         value = query,
                         onValueChange = { query = it },
                         singleLine = true,
                         textStyle = contactSearchStyle,
                         cursorBrush = SolidColor(fc.blue),
-                        modifier = Modifier
-                            .weight(1f)
-                            .onFocusChanged { contactSearchFocused = it.isFocused },
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .onFocusChanged { contactSearchFocused = it.isFocused },
                         decorationBox = { innerTextField ->
                             ForHappyCaretAlignedBox(
                                 isEmpty = query.isEmpty(),
@@ -1580,9 +1669,10 @@ private fun FeishuContactsTab(
 
         if (me == null) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
@@ -1593,9 +1683,10 @@ private fun FeishuContactsTab(
                     Surface(
                         color = fc.blue,
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(onClick = onRequireLogin),
+                        modifier =
+                            Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(onClick = onRequireLogin),
                     ) {
                         Text("立即登录", color = Color.White, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
                     }
@@ -1605,9 +1696,10 @@ private fun FeishuContactsTab(
         }
 
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(fc.card),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(fc.card),
         ) {
             if (query.isNotBlank()) {
                 item {
@@ -1622,21 +1714,22 @@ private fun FeishuContactsTab(
                     val name = feishuSafeAuthor(user.id, user.displayName, aliasEnabled)
                     val color = FeishuDisguiseHelpers.imColor(name)
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                val existingDm = dmThreads.firstOrNull { it.peerId == user.id }
-                                if (existingDm != null) onOpenDmThread(existingDm) else onStartNewDmUser(user)
-                            }
-                            .padding(horizontal = 16.dp, vertical = 11.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    val existingDm = dmThreads.firstOrNull { it.peerId == user.id }
+                                    if (existingDm != null) onOpenDmThread(existingDm) else onStartNewDmUser(user)
+                                }.padding(horizontal = 16.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(color),
+                            modifier =
+                                Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(color),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(FeishuDisguiseHelpers.avatarChars(name).take(1), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -1664,18 +1757,20 @@ private fun FeishuContactsTab(
                     val name = feishuSafeAuthor(dm.peerId, dm.peerName ?: dm.peerUsername, aliasEnabled)
                     val color = FeishuDisguiseHelpers.imColor(name)
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpenDmThread(dm) }
-                            .padding(horizontal = 16.dp, vertical = 11.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenDmThread(dm) }
+                                .padding(horizontal = 16.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(color),
+                            modifier =
+                                Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(color),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(FeishuDisguiseHelpers.avatarChars(name).take(1), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -1702,10 +1797,11 @@ private fun FeishuContactsTab(
                 items(groups, key = { "grp_${it.id}" }) { g ->
                     val alias = DisguiseSanitizer.resolveFeishuGroupAlias(g.id, g.name, customAliases)
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onOpenGroup(g) }
-                            .padding(horizontal = 16.dp, vertical = 11.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenGroup(g) }
+                                .padding(horizontal = 16.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -1741,25 +1837,28 @@ private fun FeishuMeTab(
     onLoggedOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val displayName = if (me == null) {
-        "点击登录企业账号"
-    } else {
-        feishuSafeAuthor(me.id, me.displayName, aliasEnabled)
-    }
+    val displayName =
+        if (me == null) {
+            "点击登录企业账号"
+        } else {
+            feishuSafeAuthor(me.id, me.displayName, aliasEnabled)
+        }
 
     LazyColumn(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(fc.bg),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(fc.bg),
         contentPadding = PaddingValues(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
             Surface(
                 color = fc.card,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = me == null) { onRequireLogin() },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = me == null) { onRequireLogin() },
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
@@ -1771,10 +1870,11 @@ private fun FeishuMeTab(
                     ) {
                         Box(modifier = Modifier.size(58.dp)) {
                             Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(CircleShape)
-                                    .background(fc.blue),
+                                modifier =
+                                    Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape)
+                                        .background(fc.blue),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
@@ -1786,12 +1886,13 @@ private fun FeishuMeTab(
                             }
                             if (me != null) {
                                 Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .size(14.dp)
-                                        .clip(CircleShape)
-                                        .background(fc.onlineGreen)
-                                        .border(2.dp, fc.card, CircleShape),
+                                    modifier =
+                                        Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .size(14.dp)
+                                            .clip(CircleShape)
+                                            .background(fc.onlineGreen)
+                                            .border(2.dp, fc.card, CircleShape),
                                 )
                             }
                         }
@@ -1822,10 +1923,11 @@ private fun FeishuMeTab(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Box(
-                                    modifier = Modifier
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(fc.onlineGreen),
+                                    modifier =
+                                        Modifier
+                                            .size(7.dp)
+                                            .clip(CircleShape)
+                                            .background(fc.onlineGreen),
                                 )
                                 Text("在线 · 正常接收工作通知", color = fc.subText, fontSize = 12.sp)
                             }
@@ -1839,10 +1941,11 @@ private fun FeishuMeTab(
             Surface(color = fc.card, modifier = Modifier.fillMaxWidth()) {
                 Column {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onToggleBlurAll(!blurAllEnabled) }
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onToggleBlurAll(!blurAllEnabled) }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -1878,19 +1981,21 @@ private fun FeishuMeTab(
             item {
                 Surface(
                     color = fc.card,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            scope.launch {
-                                api.logout()
-                                onLoggedOut()
-                            }
-                        },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                scope.launch {
+                                    api.logout()
+                                    onLoggedOut()
+                                }
+                            },
                 ) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 15.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 15.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text("退出当前账号", color = fc.unreadRed, fontSize = 15.sp, fontWeight = FontWeight.Medium)
@@ -1910,10 +2015,11 @@ private fun FeishuMeMenuRow(
     onClick: () -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -1968,12 +2074,13 @@ private fun FeishuWorkGroupDetailScreen(
     fun reloadMessages() {
         scope.launch {
             loading = true
-            val list = api.fetchMemes(
-                limit = 40,
-                day = dayFilter,
-                tag = tagFilter,
-                sort = "new",
-            )
+            val list =
+                api.fetchMemes(
+                    limit = 40,
+                    day = dayFilter,
+                    tag = tagFilter,
+                    sort = "new",
+                )
             seenTracker?.ingestFetchedMemes(list)
             messages = list
             loading = false
@@ -1986,7 +2093,11 @@ private fun FeishuWorkGroupDetailScreen(
 
     // Re-blur images whose rows scrolled off screen when configured
     val visibleKeys by remember {
-        derivedStateOf { listState.layoutInfo.visibleItemsInfo.map { it.key }.toSet() }
+        derivedStateOf {
+            listState.layoutInfo.visibleItemsInfo
+                .map { it.key }
+                .toSet()
+        }
     }
     LaunchedEffect(visibleKeys, privacyConfig.autoReblurOnScrollOff) {
         if (privacyConfig.autoReblurOnScrollOff && unblurredIds.isNotEmpty()) {
@@ -1997,15 +2108,16 @@ private fun FeishuWorkGroupDetailScreen(
         }
     }
 
-    val pickVisualMediaLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(12),
-    ) { uris ->
-        if (uris.isEmpty()) return@rememberLauncherForActivityResult
-        scope.launch {
-            val added = uris.mapNotNull { uri -> ComposeMediaStager.stageUri(context, uri) }
-            stagedItems.addAll(added.take(12 - stagedItems.size))
+    val pickVisualMediaLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickMultipleVisualMedia(12),
+        ) { uris ->
+            if (uris.isEmpty()) return@rememberLauncherForActivityResult
+            scope.launch {
+                val added = uris.mapNotNull { uri -> ComposeMediaStager.stageUri(context, uri) }
+                stagedItems.addAll(added.take(12 - stagedItems.size))
+            }
         }
-    }
 
     BackHandler(enabled = threadRootMeme == null && maskEditorIndex == null) {
         onBack()
@@ -2036,9 +2148,10 @@ private fun FeishuWorkGroupDetailScreen(
                 }
             },
             onMemeCommentAdded = { memeId, newCount ->
-                messages = messages.map { m ->
-                    if (m.id == memeId) m.copy(comments = newCount, commentCount = newCount) else m
-                }
+                messages =
+                    messages.map { m ->
+                        if (m.id == memeId) m.copy(comments = newCount, commentCount = newCount) else m
+                    }
             },
             onClose = { threadRootMeme = null },
         )
@@ -2056,41 +2169,45 @@ private fun FeishuWorkGroupDetailScreen(
     }
 
     val density = LocalDensity.current
-    val memberCount = remember(title, dayFilter) {
-        FeishuDisguiseHelpers.imGroupMemberCount("${dayFilter.orEmpty()}_$title")
-    }
+    val memberCount =
+        remember(title, dayFilter) {
+            FeishuDisguiseHelpers.imGroupMemberCount("${dayFilter.orEmpty()}_$title")
+        }
     var showGroupSearch by remember { mutableStateOf(false) }
     var groupSearchQuery by remember { mutableStateOf("") }
     var showGroupMenu by remember { mutableStateOf(false) }
     var unseenOnlyFilter by remember { mutableStateOf(false) }
 
-    val displayedMessages = remember(messages, groupSearchQuery, unseenOnlyFilter, seenTracker) {
-        val q = groupSearchQuery.trim()
-        messages.filter { meme ->
-            if (unseenOnlyFilter && seenTracker?.isSeen(meme.id, meme.seenAt) == true) return@filter false
-            if (q.isBlank()) return@filter true
-            val body = feishuMemeOptionalText(meme).orEmpty()
-            val author = feishuSafeAuthor(meme.authorId ?: meme.id, meme.authorName ?: meme.authorUsername, privacyConfig.feishuMemberAliasEnabled)
-            body.contains(q, ignoreCase = true) ||
-                author.contains(q, ignoreCase = true) ||
-                meme.tags.any { it.contains(q, ignoreCase = true) }
+    val displayedMessages =
+        remember(messages, groupSearchQuery, unseenOnlyFilter, seenTracker) {
+            val q = groupSearchQuery.trim()
+            messages.filter { meme ->
+                if (unseenOnlyFilter && seenTracker?.isSeen(meme.id, meme.seenAt) == true) return@filter false
+                if (q.isBlank()) return@filter true
+                val body = feishuMemeOptionalText(meme).orEmpty()
+                val author = feishuSafeAuthor(meme.authorId ?: meme.id, meme.authorName ?: meme.authorUsername, privacyConfig.feishuMemberAliasEnabled)
+                body.contains(q, ignoreCase = true) ||
+                    author.contains(q, ignoreCase = true) ||
+                    meme.tags.any { it.contains(q, ignoreCase = true) }
+            }
         }
-    }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(fc.bg)
-            .statusBarsPadding(),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(fc.bg)
+                .statusBarsPadding(),
     ) {
         // Authentic Feishu 7.x Android Group Chat Top Bar
         Surface(color = fc.card, modifier = Modifier.fillMaxWidth()) {
             Column {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .padding(horizontal = 4.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
@@ -2193,32 +2310,35 @@ private fun FeishuWorkGroupDetailScreen(
                 }
                 if (showGroupSearch) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                            .height(34.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(fc.surfaceMuted)
-                            .padding(horizontal = 10.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(fc.surfaceMuted)
+                                .padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(Icons.Rounded.Search, contentDescription = null, tint = fc.muted, modifier = Modifier.size(16.dp))
                         var groupSearchFocused by remember { mutableStateOf(false) }
-                        val groupSearchStyle = forHappyInputTextStyle(
-                            color = fc.text,
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp,
-                        )
+                        val groupSearchStyle =
+                            forHappyInputTextStyle(
+                                color = fc.text,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp,
+                            )
                         BasicTextField(
                             value = groupSearchQuery,
                             onValueChange = { groupSearchQuery = it },
                             singleLine = true,
                             textStyle = groupSearchStyle,
                             cursorBrush = SolidColor(fc.blue),
-                            modifier = Modifier
-                                .weight(1f)
-                                .onFocusChanged { groupSearchFocused = it.isFocused },
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .onFocusChanged { groupSearchFocused = it.isFocused },
                             decorationBox = { innerTextField ->
                                 ForHappyCaretAlignedBox(
                                     isEmpty = groupSearchQuery.isEmpty(),
@@ -2250,22 +2370,24 @@ private fun FeishuWorkGroupDetailScreen(
 
         LazyColumn(
             state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .onGloballyPositioned { coords ->
-                    val b = coords.boundsInWindow()
-                    feedViewportRect = RectF(b.left, b.top, b.right, b.bottom)
-                },
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .onGloballyPositioned { coords ->
+                        val b = coords.boundsInWindow()
+                        feedViewportRect = RectF(b.left, b.top, b.right, b.bottom)
+                    },
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (!dayFilter.isNullOrBlank()) {
                 item(key = "day_sep") {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 2.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 2.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -2280,9 +2402,10 @@ private fun FeishuWorkGroupDetailScreen(
             if (loading && displayedMessages.isEmpty()) {
                 item(key = "loading") {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(32.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator(color = fc.blue, strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
@@ -2291,9 +2414,10 @@ private fun FeishuWorkGroupDetailScreen(
             } else if (displayedMessages.isEmpty()) {
                 item(key = "empty") {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(32.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -2306,11 +2430,12 @@ private fun FeishuWorkGroupDetailScreen(
             }
 
             items(displayedMessages, key = { it.id }) { meme ->
-                val authorName = feishuSafeAuthor(
-                    meme.authorId ?: meme.id,
-                    meme.authorName ?: meme.authorUsername,
-                    privacyConfig.feishuMemberAliasEnabled,
-                )
+                val authorName =
+                    feishuSafeAuthor(
+                        meme.authorId ?: meme.id,
+                        meme.authorName ?: meme.authorUsername,
+                        privacyConfig.feishuMemberAliasEnabled,
+                    )
                 val avatarColor = FeishuDisguiseHelpers.imColor(authorName)
                 val commentTotal = maxOf(meme.comments, meme.commentCount)
                 val boosts = meme.replyList.ifEmpty { meme.replies }
@@ -2335,54 +2460,57 @@ private fun FeishuWorkGroupDetailScreen(
                     )
                 }
 
-                val bubbleShape = RoundedCornerShape(
-                    topStart = 2.dp,
-                    topEnd = 10.dp,
-                    bottomEnd = 10.dp,
-                    bottomStart = 10.dp,
-                )
+                val bubbleShape =
+                    RoundedCornerShape(
+                        topStart = 2.dp,
+                        topEnd = 10.dp,
+                        bottomEnd = 10.dp,
+                        bottomStart = 10.dp,
+                    )
 
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .offset { IntOffset(dragX.roundToInt(), 0) }
-                        .pointerInput(meme.id, rightEdgeGuardPx, quoteTriggerPx) {
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                if (down.position.x > size.width - rightEdgeGuardPx) {
-                                    return@awaitEachGesture
-                                }
-                                val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
-                                    if (over < 0f) change.consume()
-                                }
-                                if (slop != null) {
-                                    dragX = 0f
-                                    horizontalDrag(slop.id) { change ->
-                                        val dx = change.positionChange().x
-                                        dragX = (dragX + dx).coerceIn(-quoteTriggerPx * 1.4f, 0f)
-                                        change.consume()
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .offset { IntOffset(dragX.roundToInt(), 0) }
+                            .pointerInput(meme.id, rightEdgeGuardPx, quoteTriggerPx) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    if (down.position.x > size.width - rightEdgeGuardPx) {
+                                        return@awaitEachGesture
                                     }
-                                    if (dragX <= -quoteTriggerPx) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        quotedMeme = meme
+                                    val slop =
+                                        awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                                            if (over < 0f) change.consume()
+                                        }
+                                    if (slop != null) {
+                                        dragX = 0f
+                                        horizontalDrag(slop.id) { change ->
+                                            val dx = change.positionChange().x
+                                            dragX = (dragX + dx).coerceIn(-quoteTriggerPx * 1.4f, 0f)
+                                            change.consume()
+                                        }
+                                        if (dragX <= -quoteTriggerPx) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            quotedMeme = meme
+                                        }
+                                        dragX = 0f
                                     }
-                                    dragX = 0f
                                 }
-                            }
-                        }
-                        .onGloballyPositioned { coords ->
-                            val b = coords.boundsInWindow()
-                            itemTopPx = b.top
-                            itemBottomPx = b.bottom
-                        },
+                            }.onGloballyPositioned { coords ->
+                                val b = coords.boundsInWindow()
+                                itemTopPx = b.top
+                                itemBottomPx = b.bottom
+                            },
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(avatarColor),
+                        modifier =
+                            Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(avatarColor),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -2425,9 +2553,10 @@ private fun FeishuWorkGroupDetailScreen(
                                 imageVector = Icons.Rounded.MoreHoriz,
                                 contentDescription = "消息操作",
                                 tint = fc.muted.copy(alpha = 0.6f),
-                                modifier = Modifier
-                                    .size(15.dp)
-                                    .clickable { actionSheetMeme = meme },
+                                modifier =
+                                    Modifier
+                                        .size(15.dp)
+                                        .clickable { actionSheetMeme = meme },
                             )
                         }
 
@@ -2436,13 +2565,14 @@ private fun FeishuWorkGroupDetailScreen(
                         // 2) Text or Rich-Post (Text + Media) -> compact borderless Feishu bubble
                         if (msgText == null && hasMedia) {
                             Box(
-                                modifier = Modifier.combinedClickable(
-                                    onClick = {},
-                                    onLongClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        actionSheetMeme = meme
-                                    },
-                                ),
+                                modifier =
+                                    Modifier.combinedClickable(
+                                        onClick = {},
+                                        onLongClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            actionSheetMeme = meme
+                                        },
+                                    ),
                             ) {
                                 DisguiseMediaStrip(
                                     meme = meme,
@@ -2460,21 +2590,22 @@ private fun FeishuWorkGroupDetailScreen(
                             Surface(
                                 color = fc.peerBubble,
                                 shape = bubbleShape,
-                                modifier = Modifier.combinedClickable(
-                                    onClick = {},
-                                    onDoubleClick = {
-                                        scope.launch {
-                                            val updated = api.reactToMeme(meme.id, "👍")
-                                            if (updated != null) {
-                                                messages = messages.map { if (it.id == updated.id) updated else it }
+                                modifier =
+                                    Modifier.combinedClickable(
+                                        onClick = {},
+                                        onDoubleClick = {
+                                            scope.launch {
+                                                val updated = api.reactToMeme(meme.id, "👍")
+                                                if (updated != null) {
+                                                    messages = messages.map { if (it.id == updated.id) updated else it }
+                                                }
                                             }
-                                        }
-                                    },
-                                    onLongClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        actionSheetMeme = meme
-                                    },
-                                ),
+                                        },
+                                        onLongClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            actionSheetMeme = meme
+                                        },
+                                    ),
                             ) {
                                 Column(
                                     modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
@@ -2537,16 +2668,17 @@ private fun FeishuWorkGroupDetailScreen(
                                         color = if (reaction.mine) fc.reactionMineBg else fc.reactionBg,
                                         shape = RoundedCornerShape(999.dp),
                                         border = if (reaction.mine) BorderStroke(0.8.dp, fc.blue.copy(alpha = 0.65f)) else null,
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(999.dp))
-                                            .clickable {
-                                                scope.launch {
-                                                    val updated = api.reactToMeme(meme.id, reaction.emoji)
-                                                    if (updated != null) {
-                                                        messages = messages.map { if (it.id == updated.id) updated else it }
+                                        modifier =
+                                            Modifier
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .clickable {
+                                                    scope.launch {
+                                                        val updated = api.reactToMeme(meme.id, reaction.emoji)
+                                                        if (updated != null) {
+                                                            messages = messages.map { if (it.id == updated.id) updated else it }
+                                                        }
                                                     }
-                                                }
-                                            },
+                                                },
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.5.dp),
@@ -2568,19 +2700,20 @@ private fun FeishuWorkGroupDetailScreen(
                                     Surface(
                                         color = fc.reactionBg,
                                         shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(999.dp))
-                                            .clickable {
-                                                scope.launch {
-                                                    api.putMemeQuickReply(meme.id, reply.text).onSuccess { updated ->
-                                                        if (updated != null) {
-                                                            messages = messages.map { if (it.id == updated.id) updated else it }
-                                                        } else {
-                                                            reloadMessages()
+                                        modifier =
+                                            Modifier
+                                                .clip(RoundedCornerShape(999.dp))
+                                                .clickable {
+                                                    scope.launch {
+                                                        api.putMemeQuickReply(meme.id, reply.text).onSuccess { updated ->
+                                                            if (updated != null) {
+                                                                messages = messages.map { if (it.id == updated.id) updated else it }
+                                                            } else {
+                                                                reloadMessages()
+                                                            }
                                                         }
                                                     }
-                                                }
-                                            },
+                                                },
                                     ) {
                                         Text(
                                             text = cleanReply + if (reply.n > 1) " · ${reply.n}" else "",
@@ -2596,19 +2729,21 @@ private fun FeishuWorkGroupDetailScreen(
                         // Authentic Feishu Thread Bar (`| 💬 N 条回复 ›`)
                         if (commentTotal > 0) {
                             Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .clickable { threadRootMeme = meme }
-                                    .padding(vertical = 2.dp, horizontal = 2.dp),
+                                modifier =
+                                    Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable { threadRootMeme = meme }
+                                        .padding(vertical = 2.dp, horizontal = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
                                 Box(
-                                    modifier = Modifier
-                                        .width(2.dp)
-                                        .height(13.dp)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(fc.blue.copy(alpha = 0.78f)),
+                                    modifier =
+                                        Modifier
+                                            .width(2.dp)
+                                            .height(13.dp)
+                                            .clip(RoundedCornerShape(2.dp))
+                                            .background(fc.blue.copy(alpha = 0.78f)),
                                 )
                                 Icon(
                                     imageVector = Icons.Rounded.ChatBubbleOutline,
@@ -2676,24 +2811,26 @@ private fun FeishuWorkGroupDetailScreen(
                             inputText = ""
                             quotedMeme = null
                             showEmojiDrawer = false
-                            messages = messages.map { m ->
-                                if (m.id == quote.id) m.copy(comments = m.comments + 1, commentCount = m.commentCount + 1) else m
-                            }
+                            messages =
+                                messages.map { m ->
+                                    if (m.id == quote.id) m.copy(comments = m.comments + 1, commentCount = m.commentCount + 1) else m
+                                }
                             onNotify("已发送话题回复")
                         } else {
                             onNotify("发送失败，请确认账号已登录")
                         }
                     } else {
-                        val res = disguiseUploadAndPublish(
-                            context = context,
-                            api = api,
-                            text = draft,
-                            stagedItems = stagedSnapshot,
-                            mergeAll = mergeAll,
-                            spoiler = spoilerFlag,
-                            tags = tags,
-                            fallbackTitlePrefix = "工作同步截图",
-                        )
+                        val res =
+                            disguiseUploadAndPublish(
+                                context = context,
+                                api = api,
+                                text = draft,
+                                stagedItems = stagedSnapshot,
+                                mergeAll = mergeAll,
+                                spoiler = spoilerFlag,
+                                tags = tags,
+                                fallbackTitlePrefix = "工作同步截图",
+                            )
                         sending = false
                         res.fold(
                             onSuccess = {
@@ -2748,9 +2885,10 @@ private fun FeishuWorkGroupDetailScreen(
             onToggleFav = {
                 scope.launch {
                     if (api.toggleFav(sheetMeme.id, sheetMeme.faved)) {
-                        messages = messages.map {
-                            if (it.id == sheetMeme.id) it.copy(faved = !sheetMeme.faved) else it
-                        }
+                        messages =
+                            messages.map {
+                                if (it.id == sheetMeme.id) it.copy(faved = !sheetMeme.faved) else it
+                            }
                     }
                 }
             },
@@ -2828,18 +2966,20 @@ private fun FeishuRealChatShell(
     BackHandler(onBack = onBack)
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(fc.bg)
-            .statusBarsPadding(),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(fc.bg)
+                .statusBarsPadding(),
     ) {
         Surface(color = fc.card, modifier = Modifier.fillMaxWidth()) {
             Column {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .padding(horizontal = 4.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
@@ -2900,10 +3040,11 @@ private fun FeishuRealChatShell(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Box(
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .clip(CircleShape)
-                                    .background(avatarColor),
+                                modifier =
+                                    Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(avatarColor),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
@@ -2927,10 +3068,11 @@ private fun FeishuRealChatShell(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     Box(
-                                        modifier = Modifier
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(fc.onlineGreen),
+                                        modifier =
+                                            Modifier
+                                                .size(6.dp)
+                                                .clip(CircleShape)
+                                                .background(fc.onlineGreen),
                                     )
                                     Text(subtitle, color = fc.muted, fontSize = 10.5.sp)
                                 }
@@ -2954,9 +3096,10 @@ private fun FeishuRealChatShell(
         }
 
         Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
         ) {
             ChatScreen(
                 api = api,

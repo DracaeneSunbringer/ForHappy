@@ -59,26 +59,20 @@ enum DialedSender {
     H1(H1Conn),
 }
 
+#[derive(Default)]
 struct HostBucket {
     h2: Vec<Arc<H2Conn>>,
     h1: Vec<H1Conn>,
 }
 
-impl Default for HostBucket {
-    fn default() -> Self {
-        Self {
-            h2: Vec::new(),
-            h1: Vec::new(),
-        }
-    }
-}
+type InflightDialMap = HashMap<PoolKey, watch::Receiver<Option<Result<(), String>>>>;
 
 pub struct UpstreamPool {
     edge_pin: Arc<EdgePin>,
     selector: Arc<EdgeSelector>,
     external_dns: Arc<ExternalDnsCache>,
     buckets: Mutex<HashMap<PoolKey, HostBucket>>,
-    inflight_dials: Mutex<HashMap<PoolKey, watch::Receiver<Option<Result<(), String>>>>>,
+    inflight_dials: Mutex<InflightDialMap>,
     generation: AtomicU64,
     last_wall_tick: Mutex<SystemTime>,
 }
@@ -113,7 +107,8 @@ impl UpstreamPool {
         self.generation.fetch_add(1, Ordering::Release);
         let mut buckets = self.buckets.lock();
         buckets.clear();
-        self.selector.push_log(format!("pool: invalidated all connections ({reason})"));
+        self.selector
+            .push_log(format!("pool: invalidated all connections ({reason})"));
     }
 
     fn current_epoch(&self) -> u64 {
@@ -273,7 +268,9 @@ impl UpstreamPool {
         let epoch = self.current_epoch();
         let mut buckets = self.buckets.lock();
         let bucket = buckets.get_mut(key)?;
-        bucket.h2.retain(|c| c.epoch == epoch && !c.sender.is_closed());
+        bucket
+            .h2
+            .retain(|c| c.epoch == epoch && !c.sender.is_closed());
         if let Some(best_h2) = bucket
             .h2
             .iter()
@@ -329,25 +326,23 @@ impl UpstreamPool {
                 let _ = tx.send(Some(res.as_ref().map(|_| ()).map_err(|e| e.clone())));
                 res
             }
-            Role::Follower(mut rx) => {
-                loop {
-                    let current = rx.borrow().clone();
-                    if let Some(outcome) = current {
-                        match outcome {
-                            Ok(()) => {
-                                if let Some(c) = self.pick_pooled(key) {
-                                    return Ok(c);
-                                }
-                                return self.dial_single(key).await;
+            Role::Follower(mut rx) => loop {
+                let current = rx.borrow().clone();
+                if let Some(outcome) = current {
+                    match outcome {
+                        Ok(()) => {
+                            if let Some(c) = self.pick_pooled(key) {
+                                return Ok(c);
                             }
-                            Err(e) => return Err(e),
+                            return self.dial_single(key).await;
                         }
-                    }
-                    if rx.changed().await.is_err() {
-                        return self.dial_single(key).await;
+                        Err(e) => return Err(e),
                     }
                 }
-            }
+                if rx.changed().await.is_err() {
+                    return self.dial_single(key).await;
+                }
+            },
         }
     }
 
@@ -361,10 +356,7 @@ impl UpstreamPool {
             host: target_host.to_ascii_lowercase(),
             port: target_port,
         };
-        let is_safe_retry = matches!(
-            *req.method(),
-            Method::GET | Method::HEAD | Method::OPTIONS
-        );
+        let is_safe_retry = matches!(*req.method(), Method::GET | Method::HEAD | Method::OPTIONS);
         let (parts, body) = req.into_parts();
         let req_uri_str = parts
             .uri
@@ -386,10 +378,9 @@ impl UpstreamPool {
 
             match sender {
                 DialedSender::H2(h2) => {
-                    let mut builder = Request::builder().method(parts.method.clone()).uri(format!(
-                        "https://{}{}",
-                        key.host, req_uri_str
-                    ));
+                    let mut builder = Request::builder()
+                        .method(parts.method.clone())
+                        .uri(format!("https://{}{}", key.host, req_uri_str));
                     for (name, val) in &parts.headers {
                         if !is_hop_by_hop(name.as_str()) && name != http::header::HOST {
                             builder = builder.header(name, val);

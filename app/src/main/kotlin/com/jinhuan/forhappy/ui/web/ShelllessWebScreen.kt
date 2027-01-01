@@ -29,9 +29,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -98,7 +96,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.jinhuan.forhappy.core.chat.ChatRichTextParser
 import com.jinhuan.forhappy.core.chat.ChatSessionController
-import com.jinhuan.forhappy.core.model.ChatOpenSessionRequest
 import com.jinhuan.forhappy.core.model.ForHappyJson
 import com.jinhuan.forhappy.core.model.MeUser
 import com.jinhuan.forhappy.core.model.NovelExcerptSpec
@@ -158,30 +155,36 @@ fun ShelllessWebScreen(
     val scope = rememberCoroutineScope()
 
     val cleanRoute = remember(route) { route.trim() }
-    val actionTag = remember(cleanRoute) {
-        cleanRoute.substringAfter('#', "").takeIf { it.startsWith("fh-") }
-    }
-    val targetUrl = remember(cleanRoute) {
-        if (cleanRoute.startsWith("http")) cleanRoute else "https://52dmeme.com${if (cleanRoute.startsWith("/")) cleanRoute else "/$cleanRoute"}"
-    }
+    val actionTag =
+        remember(cleanRoute) {
+            cleanRoute.substringAfter('#', "").takeIf { it.startsWith("fh-") }
+        }
+    val targetUrl =
+        remember(cleanRoute) {
+            if (cleanRoute.startsWith("http")) cleanRoute else "https://52dmeme.com${if (cleanRoute.startsWith("/")) cleanRoute else "/$cleanRoute"}"
+        }
 
     var currentWebUrl by remember(targetUrl) { mutableStateOf(targetUrl) }
     val parsedUri = remember(currentWebUrl) { runCatching { Uri.parse(currentWebUrl) }.getOrNull() }
-    val effectivePath = remember(parsedUri) {
-        val p = parsedUri?.path?.ifBlank { "/" } ?: "/"
-        if (p.length > 1) p.trimEnd('/') else p
-    }
-    val isModalHostPage = remember(effectivePath, actionTag) {
-        effectivePath == "/me" && actionTag != null
-    }
-    val isPetsCanvas = remember(effectivePath) {
-        effectivePath == "/pets" || effectivePath.startsWith("/pets/")
-    }
-    val isNovelReader = remember(effectivePath) {
-        effectivePath.startsWith("/novels/") &&
-            !effectivePath.startsWith("/novels/studio") &&
-            effectivePath.removePrefix("/novels/").trim('/').isNotEmpty()
-    }
+    val effectivePath =
+        remember(parsedUri) {
+            val p = parsedUri?.path?.ifBlank { "/" } ?: "/"
+            if (p.length > 1) p.trimEnd('/') else p
+        }
+    val isModalHostPage =
+        remember(effectivePath, actionTag) {
+            effectivePath == "/me" && actionTag != null
+        }
+    val isPetsCanvas =
+        remember(effectivePath) {
+            effectivePath == "/pets" || effectivePath.startsWith("/pets/")
+        }
+    val isNovelReader =
+        remember(effectivePath) {
+            effectivePath.startsWith("/novels/") &&
+                !effectivePath.startsWith("/novels/studio") &&
+                effectivePath.removePrefix("/novels/").trim('/').isNotEmpty()
+        }
 
     val latestOnExit by rememberUpdatedState(onExit)
     val latestOnJumpToGroupChat by rememberUpdatedState(onJumpToGroupChat)
@@ -270,17 +273,19 @@ fun ShelllessWebScreen(
     }
 
     DisposableEffect(lifecycleOwner, pausedOverlay) {
-        val observer = LifecycleEventObserver { _, event ->
-            val wv = webViewRef
-            when (event) {
-                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> pauseWebMediaAndTimers(wv)
-                Lifecycle.Event.ON_RESUME -> if (!pausedOverlay) {
-                    wv?.onResume()
-                    wv?.resumeTimers()
+        val observer =
+            LifecycleEventObserver { _, event ->
+                val wv = webViewRef
+                when (event) {
+                    Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> pauseWebMediaAndTimers(wv)
+                    Lifecycle.Event.ON_RESUME ->
+                        if (!pausedOverlay) {
+                            wv?.onResume()
+                            wv?.resumeTimers()
+                        }
+                    else -> Unit
                 }
-                else -> Unit
             }
-        }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
@@ -290,99 +295,114 @@ fun ShelllessWebScreen(
         }
     }
 
-    val statusBarTopDp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding().value.toInt()
-    val navBarBotDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().value.toInt()
+    val statusBarTopDp =
+        WindowInsets.statusBars
+            .asPaddingValues()
+            .calculateTopPadding()
+            .value
+            .toInt()
+    val navBarBotDp =
+        WindowInsets.navigationBars
+            .asPaddingValues()
+            .calculateBottomPadding()
+            .value
+            .toInt()
 
-    val shelllessCss = remember(isPetsCanvas, isModalHostPage, floatingCapsule, showCompactBar, isNovelReader, statusBarTopDp, navBarBotDp) {
-        val modalHideCss = if (isModalHostPage) {
-            "#main{opacity:0!important;pointer-events:none!important;max-height:100dvh!important;overflow:hidden!important;} dialog.ic-dialog,dialog.tr-dialog{max-height:calc(100dvh - ${statusBarTopDp + 16}px)!important;}"
-        } else {
-            ""
-        }
-        if (isPetsCanvas) {
-            ".topbar,.mobile-nav,.site-footer,.pet-dock,header.site-header{display:none!important;} html,body,#main{margin:0!important;padding:0!important;width:100%!important;height:100dvh!important;min-height:100%!important;max-width:none!important;overflow:hidden!important;} $modalHideCss"
-        } else {
-            val topPadPx = when {
-                floatingCapsule -> statusBarTopDp + 44
-                !showCompactBar -> statusBarTopDp + 8
-                else -> 4
+    val shelllessCss =
+        remember(isPetsCanvas, isModalHostPage, floatingCapsule, showCompactBar, isNovelReader, statusBarTopDp, navBarBotDp) {
+            val modalHideCss =
+                if (isModalHostPage) {
+                    "#main{opacity:0!important;pointer-events:none!important;max-height:100dvh!important;overflow:hidden!important;} dialog.ic-dialog,dialog.tr-dialog{max-height:calc(100dvh - ${statusBarTopDp + 16}px)!important;}"
+                } else {
+                    ""
+                }
+            if (isPetsCanvas) {
+                ".topbar,.mobile-nav,.site-footer,.pet-dock,header.site-header{display:none!important;} html,body,#main{margin:0!important;padding:0!important;width:100%!important;height:100dvh!important;min-height:100%!important;max-width:none!important;overflow:hidden!important;} $modalHideCss"
+            } else {
+                val topPadPx =
+                    when {
+                        floatingCapsule -> statusBarTopDp + 44
+                        !showCompactBar -> statusBarTopDp + 8
+                        else -> 4
+                    }
+                val botPadPx = if (isNovelReader) 10 else navBarBotDp + 12
+                ".topbar,.mobile-nav,.site-footer,.pet-dock,header.site-header{display:none!important;} html,body{min-height:100dvh!important;} body{padding-top:${topPadPx}px!important;padding-bottom:${botPadPx}px!important;box-sizing:border-box!important;} $modalHideCss"
             }
-            val botPadPx = if (isNovelReader) 10 else navBarBotDp + 12
-            ".topbar,.mobile-nav,.site-footer,.pet-dock,header.site-header{display:none!important;} html,body{min-height:100dvh!important;} body{padding-top:${topPadPx}px!important;padding-bottom:${botPadPx}px!important;box-sizing:border-box!important;} $modalHideCss"
         }
-    }
 
-    val headInjectionHtml = remember(shelllessCss) {
-        """
-        <style id="forhappy-shellless-css">$shelllessCss</style>
-        <script>
-        (function(){
-          if(window.__fhBridgeInstalled) return;
-          window.__fhBridgeInstalled = true;
-          var pending = {};
-          var seq = 0;
-          window.__fhResolve = function(id, jsonStr){
-            var cb = pending[id];
-            if(!cb) return;
-            delete pending[id];
-            try{
-              var res = JSON.parse(jsonStr);
-              cb.resolve(new Response(res.body || '', {
-                status: res.status || 200,
-                headers: { 'content-type': res.contentType || 'application/json' }
-              }));
-            }catch(err){ cb.reject(err); }
-          };
-          var origFetch = window.fetch.bind(window);
-          window.fetch = function(input, init){
-            try{
-              var url = typeof input === 'string' ? input : (input && input.url) || '';
-              var abs = new URL(url, location.href);
-              var method = ((init && init.method) || (typeof input === 'object' && input && input.method) || 'GET').toUpperCase();
-              var isFormOrBlob = (typeof FormData !== 'undefined' && init && init.body instanceof FormData) ||
-                                 (typeof Blob !== 'undefined' && init && init.body instanceof Blob);
-              if((abs.hostname === '52dmeme.com' || abs.hostname === 'cc.52dmeme.com' || abs.hostname === 'img.52dmeme.com') &&
-                 method !== 'GET' && method !== 'HEAD' && !isFormOrBlob && window.ForHappyWebBridge){
-                var id = String(++seq);
-                var bodyStr = null;
-                if(init && init.body != null){
-                  bodyStr = typeof init.body === 'string' ? init.body :
-                    (init.body instanceof URLSearchParams ? init.body.toString() : String(init.body));
-                }
-                var ct = 'application/json';
-                var hdr = (init && init.headers) || (typeof input === 'object' && input && input.headers);
-                if(hdr){
-                  if(typeof hdr.get === 'function'){ ct = hdr.get('content-type') || hdr.get('Content-Type') || ct; }
-                  else{ ct = hdr['content-type'] || hdr['Content-Type'] || ct; }
-                }
-                return new Promise(function(resolve, reject){
-                  pending[id] = { resolve: resolve, reject: reject };
-                  window.ForHappyWebBridge.requestAsync(id, method, abs.href, ct, bodyStr || '');
-                });
+    val headInjectionHtml =
+        remember(shelllessCss) {
+            """
+            <style id="forhappy-shellless-css">$shelllessCss</style>
+            <script>
+            (function(){
+              if(window.__fhBridgeInstalled) return;
+              window.__fhBridgeInstalled = true;
+              var pending = {};
+              var seq = 0;
+              window.__fhResolve = function(id, jsonStr){
+                var cb = pending[id];
+                if(!cb) return;
+                delete pending[id];
+                try{
+                  var res = JSON.parse(jsonStr);
+                  cb.resolve(new Response(res.body || '', {
+                    status: res.status || 200,
+                    headers: { 'content-type': res.contentType || 'application/json' }
+                  }));
+                }catch(err){ cb.reject(err); }
+              };
+              var origFetch = window.fetch.bind(window);
+              window.fetch = function(input, init){
+                try{
+                  var url = typeof input === 'string' ? input : (input && input.url) || '';
+                  var abs = new URL(url, location.href);
+                  var method = ((init && init.method) || (typeof input === 'object' && input && input.method) || 'GET').toUpperCase();
+                  var isFormOrBlob = (typeof FormData !== 'undefined' && init && init.body instanceof FormData) ||
+                                     (typeof Blob !== 'undefined' && init && init.body instanceof Blob);
+                  if((abs.hostname === '52dmeme.com' || abs.hostname === 'cc.52dmeme.com' || abs.hostname === 'img.52dmeme.com') &&
+                     method !== 'GET' && method !== 'HEAD' && !isFormOrBlob && window.ForHappyWebBridge){
+                    var id = String(++seq);
+                    var bodyStr = null;
+                    if(init && init.body != null){
+                      bodyStr = typeof init.body === 'string' ? init.body :
+                        (init.body instanceof URLSearchParams ? init.body.toString() : String(init.body));
+                    }
+                    var ct = 'application/json';
+                    var hdr = (init && init.headers) || (typeof input === 'object' && input && input.headers);
+                    if(hdr){
+                      if(typeof hdr.get === 'function'){ ct = hdr.get('content-type') || hdr.get('Content-Type') || ct; }
+                      else{ ct = hdr['content-type'] || hdr['Content-Type'] || ct; }
+                    }
+                    return new Promise(function(resolve, reject){
+                      pending[id] = { resolve: resolve, reject: reject };
+                      window.ForHappyWebBridge.requestAsync(id, method, abs.href, ct, bodyStr || '');
+                    });
+                  }
+                }catch(e){}
+                return origFetch(input, init);
+              };
+            })();
+            </script>
+            """.trimIndent()
+        }
+
+    val injectFallbackScript =
+        remember(shelllessCss) {
+            val quotedCss = JSONObject.quote(shelllessCss)
+            """
+            (function(){
+              var st=document.getElementById('forhappy-shellless-css');
+              if(!st){
+                st=document.createElement('style');
+                st.id='forhappy-shellless-css';
+                (document.head||document.documentElement).appendChild(st);
               }
-            }catch(e){}
-            return origFetch(input, init);
-          };
-        })();
-        </script>
-        """.trimIndent()
-    }
-
-    val injectFallbackScript = remember(shelllessCss) {
-        val quotedCss = JSONObject.quote(shelllessCss)
-        """
-        (function(){
-          var st=document.getElementById('forhappy-shellless-css');
-          if(!st){
-            st=document.createElement('style');
-            st.id='forhappy-shellless-css';
-            (document.head||document.documentElement).appendChild(st);
-          }
-          st.textContent=$quotedCss;
-          setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 80);
-        })();
-        """.trimIndent()
-    }
+              st.textContent=$quotedCss;
+              setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 80);
+            })();
+            """.trimIndent()
+        }
 
     val latestHeadInjectionHtml by rememberUpdatedState(headInjectionHtml)
     val latestInjectFallbackScript by rememberUpdatedState(injectFallbackScript)
@@ -402,7 +422,8 @@ fun ShelllessWebScreen(
             return
         }
         val wv = webViewRef ?: return
-        val script = """
+        val script =
+            """
             (function(){
               try {
                 var sel = (window.getSelection && window.getSelection().toString() || '').trim();
@@ -424,40 +445,44 @@ fun ShelllessWebScreen(
                 return JSON.stringify({bookId:bookId,chapter:ch,theme:theme,title:bookTitle,chapterTitle:chTitle,excerpt:sel});
               } catch(e) { return ''; }
             })();
-        """.trimIndent()
+            """.trimIndent()
         wv.evaluateJavascript(script) { rawResult ->
-            val unquoted = runCatching {
-                val decoded = JSONObject("{\"v\":$rawResult}").optString("v")
-                JSONObject(decoded)
-            }.getOrNull()
+            val unquoted =
+                runCatching {
+                    val decoded = JSONObject("{\"v\":$rawResult}").optString("v")
+                    JSONObject(decoded)
+                }.getOrNull()
             val excerpt = unquoted?.optString("excerpt")?.trim().orEmpty()
             if (excerpt.isBlank()) {
                 statusNotice = "请先在正文中长按选中一段文字再点击摘录"
             } else {
-                pendingExcerpt = NovelExcerptSpec(
-                    bookId = unquoted?.optString("bookId").orEmpty().ifBlank { "novel" },
-                    chapter = (unquoted?.optInt("chapter", 1) ?: 1).coerceAtLeast(1),
-                    theme = unquoted?.optString("theme").orEmpty().ifBlank { "paper" },
-                    title = unquoted?.optString("title").orEmpty().ifBlank { "站内书房" },
-                    chapterTitle = unquoted?.optString("chapterTitle").orEmpty().ifBlank { "第 1 章" },
-                    excerpt = excerpt,
-                )
+                pendingExcerpt =
+                    NovelExcerptSpec(
+                        bookId = unquoted?.optString("bookId").orEmpty().ifBlank { "novel" },
+                        chapter = (unquoted?.optInt("chapter", 1) ?: 1).coerceAtLeast(1),
+                        theme = unquoted?.optString("theme").orEmpty().ifBlank { "paper" },
+                        title = unquoted?.optString("title").orEmpty().ifBlank { "站内书房" },
+                        chapterTitle = unquoted?.optString("chapterTitle").orEmpty().ifBlank { "第 1 章" },
+                        excerpt = excerpt,
+                    )
             }
         }
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(palette.bg),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(palette.bg),
     ) {
         if (showCompactBar && !floatingCapsule) {
             Surface(color = palette.surface, tonalElevation = 0.dp) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -504,10 +529,11 @@ fun ShelllessWebScreen(
                     CookieSyncBridge.pushJarToWebView(cookieJar)
                     CookieManager.getInstance().setAcceptCookie(true)
                     WebView(ctx).apply {
-                        layoutParams = ViewGroup.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                        )
+                        layoutParams =
+                            ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                            )
                         if (isPetsCanvas) {
                             addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
                                 val w = v.width
@@ -538,14 +564,21 @@ fun ShelllessWebScreen(
                         addJavascriptInterface(
                             object {
                                 @JavascriptInterface
-                                fun requestAsync(reqId: String, method: String, url: String, contentType: String, body: String) {
+                                fun requestAsync(
+                                    reqId: String,
+                                    method: String,
+                                    url: String,
+                                    contentType: String,
+                                    body: String,
+                                ) {
                                     scope.launch {
-                                        val res = assetCache.executeBridgedMutation(
-                                            method = method,
-                                            urlString = url,
-                                            contentType = contentType,
-                                            bodyText = body,
-                                        )
+                                        val res =
+                                            assetCache.executeBridgedMutation(
+                                                method = method,
+                                                urlString = url,
+                                                contentType = contentType,
+                                                bodyText = body,
+                                            )
                                         val payloadJson = ForHappyJson.encodeToString(res)
                                         val quotedId = JSONObject.quote(reqId)
                                         val quotedPayload = JSONObject.quote(payloadJson)
@@ -563,146 +596,162 @@ fun ShelllessWebScreen(
                             "ForHappyWebBridge",
                         )
 
-                        webChromeClient = object : WebChromeClient() {
-                            override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                                progress = newProgress
-                                isLoading = newProgress < 100
-                            }
-
-                            override fun onConsoleMessage(cm: ConsoleMessage?): Boolean {
-                                if (cm != null) {
-                                    Log.d("ForHappyWeb", "[${cm.messageLevel()}] ${cm.sourceId()}:${cm.lineNumber()} ${cm.message()}")
-                                }
-                                return true
-                            }
-                        }
-                        webViewClient = object : WebViewClient() {
-                            override fun shouldInterceptRequest(
-                                view: WebView?,
-                                request: WebResourceRequest,
-                            ): WebResourceResponse? {
-                                return assetCache.interceptShelllessGet(
-                                    request = request,
-                                    htmlHeadInjection = if (request.isForMainFrame) latestHeadInjectionHtml else null,
-                                )
-                            }
-
-                            override fun shouldOverrideUrlLoading(
-                                view: WebView?,
-                                request: WebResourceRequest,
-                            ): Boolean {
-                                if (!request.isForMainFrame) return false
-                                val uri = request.url ?: return false
-                                val scheme = uri.scheme?.lowercase().orEmpty()
-                                val host = uri.host?.lowercase().orEmpty()
-                                val path = (uri.path?.ifBlank { "/" } ?: "/").let {
-                                    if (it.length > 1) it.trimEnd('/') else it
+                        webChromeClient =
+                            object : WebChromeClient() {
+                                override fun onProgressChanged(
+                                    view: WebView?,
+                                    newProgress: Int,
+                                ) {
+                                    progress = newProgress
+                                    isLoading = newProgress < 100
                                 }
 
-                                if (scheme != "http" && scheme != "https") {
-                                    StealthExemptionGate.markInternalJump()
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                        )
+                                override fun onConsoleMessage(cm: ConsoleMessage?): Boolean {
+                                    if (cm != null) {
+                                        Log.d("ForHappyWeb", "[${cm.messageLevel()}] ${cm.sourceId()}:${cm.lineNumber()} ${cm.message()}")
                                     }
                                     return true
                                 }
+                            }
+                        webViewClient =
+                            object : WebViewClient() {
+                                override fun shouldInterceptRequest(
+                                    view: WebView?,
+                                    request: WebResourceRequest,
+                                ): WebResourceResponse? =
+                                    assetCache.interceptShelllessGet(
+                                        request = request,
+                                        htmlHeadInjection = if (request.isForMainFrame) latestHeadInjectionHtml else null,
+                                    )
 
-                                if (host.isNotBlank() && host != "52dmeme.com" && !host.endsWith(".52dmeme.com")) {
-                                    StealthExemptionGate.markInternalJump()
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                        )
-                                    }
-                                    return true
-                                }
+                                override fun shouldOverrideUrlLoading(
+                                    view: WebView?,
+                                    request: WebResourceRequest,
+                                ): Boolean {
+                                    if (!request.isForMainFrame) return false
+                                    val uri = request.url ?: return false
+                                    val scheme = uri.scheme?.lowercase().orEmpty()
+                                    val host = uri.host?.lowercase().orEmpty()
+                                    val path =
+                                        (uri.path?.ifBlank { "/" } ?: "/").let {
+                                            if (it.length > 1) it.trimEnd('/') else it
+                                        }
 
-                                when {
-                                    path == "/" -> {
-                                        latestOnExit?.invoke()
+                                    if (scheme != "http" && scheme != "https") {
+                                        StealthExemptionGate.markInternalJump()
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                            )
+                                        }
                                         return true
                                     }
-                                    path == "/valley" || path == "/pet-isle" -> {
-                                        view?.loadUrl("https://52dmeme.com/pets")
+
+                                    if (host.isNotBlank() && host != "52dmeme.com" && !host.endsWith(".52dmeme.com")) {
+                                        StealthExemptionGate.markInternalJump()
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                            )
+                                        }
                                         return true
                                     }
-                                    path == "/leaderboard" || path == "/wealth-rank" -> {
-                                        val handler = latestOnOpenWealthRank
-                                        if (handler != null) {
-                                            handler.invoke()
-                                            latestOnExit?.invoke()
-                                            return true
-                                        }
-                                    }
-                                    path.startsWith("/u/") -> {
-                                        val username = Uri.decode(path.removePrefix("/u/")).trim()
-                                        val handler = latestOnNavigateToAuthor
-                                        if (username.isNotBlank() && handler != null) {
-                                            handler.invoke(username)
-                                            latestOnExit?.invoke()
-                                            return true
-                                        }
-                                    }
-                                    path.startsWith("/m/") -> {
-                                        val memeId = path.removePrefix("/m/").substringBefore('/').toLongOrNull()
-                                        val handler = latestOnNavigateToMeme
-                                        if (memeId != null && handler != null) {
-                                            handler.invoke(memeId)
-                                            latestOnExit?.invoke()
-                                            return true
-                                        }
-                                    }
-                                    path.startsWith("/t/") -> {
-                                        val tag = Uri.decode(path.removePrefix("/t/")).trim()
-                                        val handler = latestOnNavigateToTag
-                                        if (tag.isNotBlank() && handler != null) {
-                                            handler.invoke(tag)
-                                            latestOnExit?.invoke()
-                                            return true
-                                        }
-                                    }
-                                    path == "/chat" || path.startsWith("/chat/") -> {
-                                        val gid = path.removePrefix("/chat").trim('/').toLongOrNull() ?: 1L
-                                        val handler = latestOnJumpToGroupChat
-                                        if (handler != null) {
-                                            handler.invoke(gid)
-                                            return true
-                                        }
-                                    }
-                                }
-                                return false
-                            }
 
-                            override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
-                                if (!url.isNullOrBlank()) {
-                                    currentWebUrl = url
+                                    when {
+                                        path == "/" -> {
+                                            latestOnExit?.invoke()
+                                            return true
+                                        }
+                                        path == "/valley" || path == "/pet-isle" -> {
+                                            view?.loadUrl("https://52dmeme.com/pets")
+                                            return true
+                                        }
+                                        path == "/leaderboard" || path == "/wealth-rank" -> {
+                                            val handler = latestOnOpenWealthRank
+                                            if (handler != null) {
+                                                handler.invoke()
+                                                latestOnExit?.invoke()
+                                                return true
+                                            }
+                                        }
+                                        path.startsWith("/u/") -> {
+                                            val username = Uri.decode(path.removePrefix("/u/")).trim()
+                                            val handler = latestOnNavigateToAuthor
+                                            if (username.isNotBlank() && handler != null) {
+                                                handler.invoke(username)
+                                                latestOnExit?.invoke()
+                                                return true
+                                            }
+                                        }
+                                        path.startsWith("/m/") -> {
+                                            val memeId = path.removePrefix("/m/").substringBefore('/').toLongOrNull()
+                                            val handler = latestOnNavigateToMeme
+                                            if (memeId != null && handler != null) {
+                                                handler.invoke(memeId)
+                                                latestOnExit?.invoke()
+                                                return true
+                                            }
+                                        }
+                                        path.startsWith("/t/") -> {
+                                            val tag = Uri.decode(path.removePrefix("/t/")).trim()
+                                            val handler = latestOnNavigateToTag
+                                            if (tag.isNotBlank() && handler != null) {
+                                                handler.invoke(tag)
+                                                latestOnExit?.invoke()
+                                                return true
+                                            }
+                                        }
+                                        path == "/chat" || path.startsWith("/chat/") -> {
+                                            val gid = path.removePrefix("/chat").trim('/').toLongOrNull() ?: 1L
+                                            val handler = latestOnJumpToGroupChat
+                                            if (handler != null) {
+                                                handler.invoke(gid)
+                                                return true
+                                            }
+                                        }
+                                    }
+                                    return false
                                 }
-                                canGoBack = view?.canGoBack() == true
-                            }
 
-                            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                                isLoading = true
-                                if (!url.isNullOrBlank()) {
-                                    currentWebUrl = url
+                                override fun doUpdateVisitedHistory(
+                                    view: WebView?,
+                                    url: String?,
+                                    isReload: Boolean,
+                                ) {
+                                    if (!url.isNullOrBlank()) {
+                                        currentWebUrl = url
+                                    }
+                                    canGoBack = view?.canGoBack() == true
                                 }
-                                canGoBack = view?.canGoBack() == true
-                            }
 
-                            override fun onPageFinished(view: WebView?, url: String?) {
-                                isLoading = false
-                                if (!url.isNullOrBlank()) {
-                                    currentWebUrl = url
+                                override fun onPageStarted(
+                                    view: WebView?,
+                                    url: String?,
+                                    favicon: Bitmap?,
+                                ) {
+                                    isLoading = true
+                                    if (!url.isNullOrBlank()) {
+                                        currentWebUrl = url
+                                    }
+                                    canGoBack = view?.canGoBack() == true
                                 }
-                                canGoBack = view?.canGoBack() == true
-                                view?.evaluateJavascript(latestInjectFallbackScript, null)
-                                buildShelllessActionScript(actionTag)?.let { script ->
-                                    view?.evaluateJavascript(script, null)
+
+                                override fun onPageFinished(
+                                    view: WebView?,
+                                    url: String?,
+                                ) {
+                                    isLoading = false
+                                    if (!url.isNullOrBlank()) {
+                                        currentWebUrl = url
+                                    }
+                                    canGoBack = view?.canGoBack() == true
+                                    view?.evaluateJavascript(latestInjectFallbackScript, null)
+                                    buildShelllessActionScript(actionTag)?.let { script ->
+                                        view?.evaluateJavascript(script, null)
+                                    }
+                                    onCookiesSynced?.invoke()
                                 }
-                                onCookiesSynced?.invoke()
                             }
-                        }
                         loadUrl(targetUrl)
                         webViewRef = this
                     }
@@ -718,23 +767,23 @@ fun ShelllessWebScreen(
             if (floatingCapsule) {
                 if (!capsuleVisible) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .height(28.dp)
-                            .align(Alignment.TopCenter)
-                            .pointerInput(Unit) {
-                                detectVerticalDragGestures { _, dragAmount ->
-                                    if (dragAmount > 12f) {
-                                        capsuleVisible = true
-                                        lastInteractMs = System.currentTimeMillis()
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .height(28.dp)
+                                .align(Alignment.TopCenter)
+                                .pointerInput(Unit) {
+                                    detectVerticalDragGestures { _, dragAmount ->
+                                        if (dragAmount > 12f) {
+                                            capsuleVisible = true
+                                            lastInteractMs = System.currentTimeMillis()
+                                        }
                                     }
-                                }
-                            }
-                            .clickable {
-                                capsuleVisible = true
-                                lastInteractMs = System.currentTimeMillis()
-                            },
+                                }.clickable {
+                                    capsuleVisible = true
+                                    lastInteractMs = System.currentTimeMillis()
+                                },
                     )
                 }
 
@@ -742,10 +791,11 @@ fun ShelllessWebScreen(
                     visible = capsuleVisible,
                     enter = fadeIn(),
                     exit = fadeOut(),
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .statusBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .statusBarsPadding()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Surface(
                         color = palette.surface.copy(alpha = 0.88f),
@@ -837,8 +887,11 @@ fun ShelllessWebScreen(
                                             text = { Text("💬 打开群聊抽屉") },
                                             onClick = {
                                                 showOverflowMenu = false
-                                                if (api != null && chatController != null) showNovelChatDrawer = true
-                                                else onOpenChatDrawer?.invoke()
+                                                if (api != null && chatController != null) {
+                                                    showNovelChatDrawer = true
+                                                } else {
+                                                    onOpenChatDrawer?.invoke()
+                                                }
                                             },
                                         )
                                     }
@@ -856,10 +909,11 @@ fun ShelllessWebScreen(
                 Column(modifier = Modifier.navigationBarsPadding()) {
                     HorizontalDivider(color = palette.line.copy(alpha = 0.7f))
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp)
-                            .padding(horizontal = 10.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(44.dp)
+                                .padding(horizontal = 10.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -867,8 +921,11 @@ fun ShelllessWebScreen(
                             icon = Icons.AutoMirrored.Rounded.Chat,
                             label = "群聊",
                             onClick = {
-                                if (api != null && chatController != null) showNovelChatDrawer = true
-                                else onOpenChatDrawer?.invoke()
+                                if (api != null && chatController != null) {
+                                    showNovelChatDrawer = true
+                                } else {
+                                    onOpenChatDrawer?.invoke()
+                                }
                             },
                         )
                         NovelCollabBarButton(
@@ -902,10 +959,11 @@ fun ShelllessWebScreen(
             dragHandle = null,
         ) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.68f)
-                    .navigationBarsPadding(),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(0.68f)
+                        .navigationBarsPadding(),
             ) {
                 ChatScreen(
                     api = api,
@@ -939,10 +997,11 @@ fun ShelllessWebScreen(
                 dragHandle = null,
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text("分享书房摘录卡", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -999,13 +1058,14 @@ fun ShelllessWebScreen(
                                     val wire = ChatRichTextParser.serializeNovelExcerpt(spec.copy(excerpt = editableExcerpt.trim()))
                                     val res = api.sendChatMessage(selectedGroupId, wire, replyToId = null, retry = false)
                                     sending = false
-                                    res.onSuccess {
-                                        pendingExcerpt = null
-                                        statusNotice = "摘录已发送到群聊"
-                                        onJumpToGroupChat?.invoke(selectedGroupId)
-                                    }.onFailure { err ->
-                                        statusNotice = err.message ?: "发送摘录失败"
-                                    }
+                                    res
+                                        .onSuccess {
+                                            pendingExcerpt = null
+                                            statusNotice = "摘录已发送到群聊"
+                                            onJumpToGroupChat?.invoke(selectedGroupId)
+                                        }.onFailure { err ->
+                                            statusNotice = err.message ?: "发送摘录失败"
+                                        }
                                 }
                             },
                             modifier = Modifier.weight(1f),
@@ -1029,10 +1089,11 @@ private fun NovelCollabBarButton(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .clickable { onClick() }
+                .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
         Icon(icon, contentDescription = label, tint = palette.primary, modifier = Modifier.size(16.dp))
         Text(label, color = palette.text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
@@ -1127,5 +1188,5 @@ private fun buildShelllessActionScript(actionTag: String?): String? {
             }, 120);
           }
         })();
-    """.trimIndent()
+        """.trimIndent()
 }

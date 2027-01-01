@@ -80,13 +80,14 @@ class SeenTracker(
 
     fun bindUserBlocking(userId: Long?) {
         val targetUid = userId?.takeIf { it > 0L } ?: 0L
-        val shouldFlush = kotlinx.coroutines.runBlocking {
-            stateMutex.withLock {
-                ensureGuestLoadedLocked()
-                restoreOrSwitchUserLocked(targetUid)
-                ownerUid > 0L && pendingQueue.isNotEmpty()
+        val shouldFlush =
+            kotlinx.coroutines.runBlocking {
+                stateMutex.withLock {
+                    ensureGuestLoadedLocked()
+                    restoreOrSwitchUserLocked(targetUid)
+                    ownerUid > 0L && pendingQueue.isNotEmpty()
+                }
             }
-        }
         if (shouldFlush) {
             scope.launch { flushNow() }
         }
@@ -148,14 +149,15 @@ class SeenTracker(
         }
     }
 
-    fun isSeen(memeId: Long, itemSeenAt: Long? = null): Boolean {
+    fun isSeen(
+        memeId: Long,
+        itemSeenAt: Long? = null,
+    ): Boolean {
         if (itemSeenAt != null && itemSeenAt > 0L) return true
         return _seenIds.value.contains(memeId)
     }
 
-    fun guestSeenSnapshot(): List<Long> {
-        return if (ownerUid <= 0L) _seenIds.value.toList() else emptyList()
-    }
+    fun guestSeenSnapshot(): List<Long> = if (ownerUid <= 0L) _seenIds.value.toList() else emptyList()
 
     fun markSeen(
         memeId: Long,
@@ -213,8 +215,9 @@ class SeenTracker(
 
             restoreOrSwitchUserLocked(ownerUid)
             val alreadySeen = (existingSeenAt != null && existingSeenAt > 0L) || knownIds.contains(memeId)
-            val alreadyDaily = (existingSeenAt != null && existingSeenAt > 0L && dayOfUtc8(existingSeenAt) == today) ||
-                dailyIds.contains(memeId)
+            val alreadyDaily =
+                (existingSeenAt != null && existingSeenAt > 0L && dayOfUtc8(existingSeenAt) == today) ||
+                    dailyIds.contains(memeId)
             if (!alreadySeen) {
                 sessionFirstSeenIds.add(memeId)
             }
@@ -248,48 +251,53 @@ class SeenTracker(
 
     private fun scheduleDebouncedFlush() {
         flushJob?.cancel()
-        flushJob = scope.launch {
-            delay(FLUSH_DEBOUNCE_MS)
-            flushNow()
-        }
+        flushJob =
+            scope.launch {
+                delay(FLUSH_DEBOUNCE_MS)
+                flushNow()
+            }
     }
 
     private fun scheduleRetryFlush() {
         if (retryJob?.isActive == true) return
-        retryJob = scope.launch {
-            delay(RETRY_DELAY_MS)
-            flushNow()
-        }
+        retryJob =
+            scope.launch {
+                delay(RETRY_DELAY_MS)
+                flushNow()
+            }
     }
 
     suspend fun flushNow(): Boolean {
         flushJob?.cancel()
         return flushMutex.withLock {
             while (true) {
-                val (uid, batch) = stateMutex.withLock {
-                    if (ownerUid <= 0L || pendingQueue.isEmpty()) {
-                        return@withLock (ownerUid to emptyList())
+                val (uid, batch) =
+                    stateMutex.withLock {
+                        if (ownerUid <= 0L || pendingQueue.isEmpty()) {
+                            return@withLock (ownerUid to emptyList())
+                        }
+                        ownerUid to pendingQueue.entries.take(MAX_BATCH_SIZE).map { it.key to it.value }
                     }
-                    ownerUid to pendingQueue.entries.take(MAX_BATCH_SIZE).map { it.key to it.value }
-                }
                 if (uid <= 0L || batch.isEmpty()) return@withLock true
-                val ok = runCatching {
-                    sendVisitsFn(batch.map { it.second }, uid)
-                }.getOrDefault(false)
+                val ok =
+                    runCatching {
+                        sendVisitsFn(batch.map { it.second }, uid)
+                    }.getOrDefault(false)
                 if (!ok) {
                     scheduleRetryFlush()
                     return@withLock false
                 }
-                val done = stateMutex.withLock {
-                    if (ownerUid != uid) return@withLock true
-                    for ((key, visit) in batch) {
-                        if (pendingQueue[key] == visit) {
-                            pendingQueue.remove(key)
+                val done =
+                    stateMutex.withLock {
+                        if (ownerUid != uid) return@withLock true
+                        for ((key, visit) in batch) {
+                            if (pendingQueue[key] == visit) {
+                                pendingQueue.remove(key)
+                            }
                         }
+                        savePendingLocked()
+                        pendingQueue.isEmpty()
                     }
-                    savePendingLocked()
-                    pendingQueue.isEmpty()
-                }
                 _flushRevision.value += 1
                 if (done) return@withLock true
             }
@@ -427,14 +435,17 @@ class SeenTracker(
         fun forDatabase(
             db: ForHappyDatabase,
             sendVisitsFn: suspend (List<SeenVisitEntry>, Long) -> Boolean,
-        ): SeenTracker = SeenTracker(
-            kvGet = db::getKvBlocking,
-            kvPut = db::putKvBlocking,
-            sendVisitsFn = sendVisitsFn,
-        )
+        ): SeenTracker =
+            SeenTracker(
+                kvGet = db::getKvBlocking,
+                kvPut = db::putKvBlocking,
+                sendVisitsFn = sendVisitsFn,
+            )
 
         private fun seenPendingKey(uid: Long): String = "seen-pending:$uid"
+
         private fun seenDailyKey(uid: Long): String = "seen-day:$uid"
+
         private fun seenKnownKey(uid: Long): String = "seen-known:$uid"
 
         fun dayOfUtc8(epochSec: Long): String {

@@ -20,12 +20,10 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /**
  * Authoritative chat bubble, boost frame, title typography & safe-CSS cosmetic engine
@@ -105,7 +103,11 @@ sealed interface CssTimingFn {
             return sampleBezier(u, y1, y2).coerceIn(-0.5f, 1.5f)
         }
 
-        private fun sampleBezier(u: Float, p1: Float, p2: Float): Float {
+        private fun sampleBezier(
+            u: Float,
+            p1: Float,
+            p2: Float,
+        ): Float {
             val inv = 1f - u
             return 3f * inv * inv * u * p1 + 3f * inv * u * u * p2 + u * u * u
         }
@@ -147,11 +149,12 @@ data class CssAnimSpec(
     val iterationCount: Float = Float.POSITIVE_INFINITY,
 ) {
     val cyclePeriodMs: Long
-        get() = when {
-            durationMs <= 0L -> 0L
-            direction == CssAnimDirection.ALTERNATE || direction == CssAnimDirection.ALTERNATE_REVERSE -> durationMs * 2L
-            else -> durationMs
-        }
+        get() =
+            when {
+                durationMs <= 0L -> 0L
+                direction == CssAnimDirection.ALTERNATE || direction == CssAnimDirection.ALTERNATE_REVERSE -> durationMs * 2L
+                else -> durationMs
+            }
 
     fun directedFracAt(elapsedMs: Long): Float {
         if (durationMs <= 0L) return 0f
@@ -163,22 +166,24 @@ data class CssAnimSpec(
         if (!iterationCount.isInfinite() && totalCycles >= iterationCount.toDouble()) {
             val completed = kotlin.math.ceil(iterationCount.toDouble()).toLong() - 1L
             val lastFrac = (iterationCount - completed.toFloat()).coerceIn(0f, 1f)
-            val forward = when (direction) {
-                CssAnimDirection.NORMAL -> true
-                CssAnimDirection.REVERSE -> false
-                CssAnimDirection.ALTERNATE -> (completed % 2L) == 0L
-                CssAnimDirection.ALTERNATE_REVERSE -> (completed % 2L) != 0L
-            }
+            val forward =
+                when (direction) {
+                    CssAnimDirection.NORMAL -> true
+                    CssAnimDirection.REVERSE -> false
+                    CssAnimDirection.ALTERNATE -> (completed % 2L) == 0L
+                    CssAnimDirection.ALTERNATE_REVERSE -> (completed % 2L) != 0L
+                }
             return if (forward) lastFrac else (1f - lastFrac)
         }
         val cycleIdx = floor(totalCycles).toLong()
         val frac = (totalCycles - cycleIdx).toFloat().coerceIn(0f, 0.999999f)
-        val forward = when (direction) {
-            CssAnimDirection.NORMAL -> true
-            CssAnimDirection.REVERSE -> false
-            CssAnimDirection.ALTERNATE -> (cycleIdx % 2L) == 0L
-            CssAnimDirection.ALTERNATE_REVERSE -> (cycleIdx % 2L) != 0L
-        }
+        val forward =
+            when (direction) {
+                CssAnimDirection.NORMAL -> true
+                CssAnimDirection.REVERSE -> false
+                CssAnimDirection.ALTERNATE -> (cycleIdx % 2L) == 0L
+                CssAnimDirection.ALTERNATE_REVERSE -> (cycleIdx % 2L) != 0L
+            }
         return if (forward) frac else (1f - frac)
     }
 
@@ -350,7 +355,9 @@ sealed interface BubbleShapeKind {
         val bottomStartDp: Float = 15f,
     ) : BubbleShapeKind
 
-    data class CutCyber(val cutDp: Float = 10f) : BubbleShapeKind
+    data class CutCyber(
+        val cutDp: Float = 10f,
+    ) : BubbleShapeKind
 }
 
 data class NineSliceSpec(
@@ -422,28 +429,57 @@ data class BubblePseudoLayer(
 
 sealed interface BubbleOrnament {
     data object None : BubbleOrnament
+
     data object PresetJelly : BubbleOrnament
+
     data object PresetPuff : BubbleOrnament
+
     data object PresetPaw : BubbleOrnament
+
     data object PresetGalaxy : BubbleOrnament
+
     data object PresetBit : BubbleOrnament
+
     data object PresetPetal : BubbleOrnament
+
     data object PresetBoba : BubbleOrnament
+
     data object PresetCyber : BubbleOrnament
+
     data object PresetPrism : BubbleOrnament
+
     data object PresetMint : BubbleOrnament
+
     data object PresetBunny : BubbleOrnament
+
     data object PresetLemon : BubbleOrnament
+
     data object PresetLaowu : BubbleOrnament
+
     data object PresetCandyStripes : BubbleOrnament
+
     data object PresetPaperLines : BubbleOrnament
+
     data object PresetSakura : BubbleOrnament
+
     data object PresetNightStars : BubbleOrnament
+
     data object PresetAurora : BubbleOrnament
+
     data object PresetYinlu : BubbleOrnament
-    data class ShiguangBook(val level: Int) : BubbleOrnament
-    data class PersonalV1Mascot(val svgUrl: String) : BubbleOrnament
-    data class PersonalV2Mascot(val webpUrl: String) : BubbleOrnament
+
+    data class ShiguangBook(
+        val level: Int,
+    ) : BubbleOrnament
+
+    data class PersonalV1Mascot(
+        val svgUrl: String,
+    ) : BubbleOrnament
+
+    data class PersonalV2Mascot(
+        val webpUrl: String,
+    ) : BubbleOrnament
+
     data class RaffleChickengun(
         val webpUrl: String,
         val sizeDp: Float,
@@ -451,9 +487,21 @@ sealed interface BubbleOrnament {
         val cgFire: Boolean = true,
         val stage: Int = 1,
     ) : BubbleOrnament
-    data class RaffleRailcannon(val cannonUrl: String, val stage: Int) : BubbleOrnament
-    data class RaffleWhalebuddy(val personUrl: String, val stage: Int) : BubbleOrnament
-    data class Owner52(val skinIndex: Int, val isBVariant: Boolean) : BubbleOrnament
+
+    data class RaffleRailcannon(
+        val cannonUrl: String,
+        val stage: Int,
+    ) : BubbleOrnament
+
+    data class RaffleWhalebuddy(
+        val personUrl: String,
+        val stage: Int,
+    ) : BubbleOrnament
+
+    data class Owner52(
+        val skinIndex: Int,
+        val isBVariant: Boolean,
+    ) : BubbleOrnament
 }
 
 data class ResolvedChatBubbleStyle(
@@ -496,255 +544,256 @@ data class ResolvedChatBubbleStyle(
 )
 
 object ChatBubbleCosmetics {
-
     private const val ORIGIN = "https://52dmeme.com"
 
-    val OFFICIAL_PALETTES: Map<String, OfficialPaletteSpec> = mapOf(
-        "serene" to OfficialPaletteSpec("#28786f", "#eefbf4", "#91cbb7", "#bedfc9", listOf(18f, 18f, 7f, 18f)),
-        "gentleman" to OfficialPaletteSpec("#ac315b", "#fff0f4", "#ec9aad", "#ffc1ca", listOf(17f, 7f, 17f, 7f)),
-        "coder" to OfficialPaletteSpec("#316652", "#e9f7ec", "#70a487", "#b5ddbe", listOf(4f, 4f, 4f, 4f)),
-        "banana" to OfficialPaletteSpec("#856022", "#fff8d9", "#dcb962", "#efb9d6", listOf(7f, 20f, 20f, 7f)),
-        "peach" to OfficialPaletteSpec("#a75258", "#fff1e9", "#e7a69a", "#f9b9be", listOf(20f, 20f, 12f, 12f)),
-        "oracle" to OfficialPaletteSpec("#65528f", "#f1efff", "#aa9acb", "#a8cfed", listOf(10f, 3f, 10f, 3f)),
-        "whale" to OfficialPaletteSpec("#286986", "#eaf8ff", "#8cbed8", "#a4d9eb", listOf(20f, 20f, 20f, 5f)),
-        "diver" to OfficialPaletteSpec("#9edcd6", "#183f4b", "#467f89", "#295f6c", listOf(13f, 13f, 5f, 5f)),
-        "reborn" to OfficialPaletteSpec("#9d452f", "#fff3dc", "#d98a65", "#f5cf7e", listOf(5f, 15f, 5f, 15f)),
-    )
+    val OFFICIAL_PALETTES: Map<String, OfficialPaletteSpec> =
+        mapOf(
+            "serene" to OfficialPaletteSpec("#28786f", "#eefbf4", "#91cbb7", "#bedfc9", listOf(18f, 18f, 7f, 18f)),
+            "gentleman" to OfficialPaletteSpec("#ac315b", "#fff0f4", "#ec9aad", "#ffc1ca", listOf(17f, 7f, 17f, 7f)),
+            "coder" to OfficialPaletteSpec("#316652", "#e9f7ec", "#70a487", "#b5ddbe", listOf(4f, 4f, 4f, 4f)),
+            "banana" to OfficialPaletteSpec("#856022", "#fff8d9", "#dcb962", "#efb9d6", listOf(7f, 20f, 20f, 7f)),
+            "peach" to OfficialPaletteSpec("#a75258", "#fff1e9", "#e7a69a", "#f9b9be", listOf(20f, 20f, 12f, 12f)),
+            "oracle" to OfficialPaletteSpec("#65528f", "#f1efff", "#aa9acb", "#a8cfed", listOf(10f, 3f, 10f, 3f)),
+            "whale" to OfficialPaletteSpec("#286986", "#eaf8ff", "#8cbed8", "#a4d9eb", listOf(20f, 20f, 20f, 5f)),
+            "diver" to OfficialPaletteSpec("#9edcd6", "#183f4b", "#467f89", "#295f6c", listOf(13f, 13f, 5f, 5f)),
+            "reborn" to OfficialPaletteSpec("#9d452f", "#fff3dc", "#d98a65", "#f5cf7e", listOf(5f, 15f, 5f, 15f)),
+        )
 
-    val PERSONAL_V1_PALETTES: Map<String, PersonalV1PaletteSpec> = mapOf(
-        "p001" to PersonalV1PaletteSpec("#4b6a9b", "#dceaff", "#f1b6cd"),
-        "p002" to PersonalV1PaletteSpec("#367a78", "#e0f2e9", "#f2bc72"),
-        "p003" to PersonalV1PaletteSpec("#65528c", "#e9e3fa", "#efc97c"),
-        "p004" to PersonalV1PaletteSpec("#7653a0", "#efe3ff", "#e9accc"),
-        "p005" to PersonalV1PaletteSpec("#965638", "#fff0dc", "#e79f65"),
-        "p006" to PersonalV1PaletteSpec("#3d668c", "#deeff7", "#e4a879"),
-        "p007" to PersonalV1PaletteSpec("#386e94", "#e3f4ff", "#91c9db"),
-        "p008" to PersonalV1PaletteSpec("#507f73", "#e5f5ed", "#bca6d8"),
-        "p009" to PersonalV1PaletteSpec("#396c80", "#e3f3f2", "#b6c8ed"),
-        "p010" to PersonalV1PaletteSpec("#86643e", "#fff2d9", "#c69b72"),
-        "p011" to PersonalV1PaletteSpec("#4b6a9b", "#dceaff", "#f1b6cd"),
-        "p012" to PersonalV1PaletteSpec("#765aa4", "#f6edff", "#e4bc64"),
-        "p013" to PersonalV1PaletteSpec("#52577d", "#eeedf8", "#e9aa62"),
-        "p014" to PersonalV1PaletteSpec("#537a43", "#eff6cd", "#e4cc67"),
-        "p015" to PersonalV1PaletteSpec("#407c88", "#e3f4f4", "#e7a390"),
-        "p016" to PersonalV1PaletteSpec("#526a82", "#eaf0f8", "#d6ac72"),
-        "p017" to PersonalV1PaletteSpec("#985248", "#fff0e4", "#cf8f70"),
-        "p018" to PersonalV1PaletteSpec("#86672c", "#fff8db", "#97cbd1"),
-        "p019" to PersonalV1PaletteSpec("#477952", "#e5f3dc", "#c9bd72"),
-        "p020" to PersonalV1PaletteSpec("#486c79", "#e6f5f5", "#87b6bc"),
-        "p021" to PersonalV1PaletteSpec("#9b6637", "#fff0dd", "#b7a5d6"),
-        "p022" to PersonalV1PaletteSpec("#6e5a97", "#eee7f7", "#dcbf78"),
-        "p023" to PersonalV1PaletteSpec("#71859b", "#eff8ff", "#c2b7df"),
-        "p024" to PersonalV1PaletteSpec("#5b558d", "#eae8ff", "#8abbd7"),
-        "p025" to PersonalV1PaletteSpec("#60778c", "#edf2f8", "#cbd5a4"),
-        "p026" to PersonalV1PaletteSpec("#9b666c", "#fff0ed", "#a6bcd5"),
-        "p027" to PersonalV1PaletteSpec("#5d7b65", "#eaf2df", "#dfcb7b"),
-        "p028" to PersonalV1PaletteSpec("#826240", "#fbefdf", "#91a8bd"),
-        "p029" to PersonalV1PaletteSpec("#5d7b45", "#edf5d9", "#de9f82"),
-        "p030" to PersonalV1PaletteSpec("#3c7b82", "#e0f4f2", "#e9aa96"),
-        "p031" to PersonalV1PaletteSpec("#826c37", "#fbf4d8", "#b9ce87"),
-        "p032" to PersonalV1PaletteSpec("#406e9c", "#e7f3ff", "#eac774"),
-        "p033" to PersonalV1PaletteSpec("#626184", "#f1f0fc", "#c4afdb"),
-        "p034" to PersonalV1PaletteSpec("#8a6253", "#fff0e0", "#dcbd6c"),
-        "p035" to PersonalV1PaletteSpec("#3b7a72", "#def3e8", "#f1b3a1"),
-        "p036" to PersonalV1PaletteSpec("#4f6791", "#e7f0fd", "#a5d3c5"),
-        "p037" to PersonalV1PaletteSpec("#85534f", "#f6e6e3", "#acb8bd"),
-        "p038" to PersonalV1PaletteSpec("#535f91", "#eaeffc", "#bad1e8"),
-        "p039" to PersonalV1PaletteSpec("#658361", "#edf7eb", "#e0b9ca"),
-        "p040" to PersonalV1PaletteSpec("#71549b", "#f0e6fd", "#c8b9df"),
-        "p041" to PersonalV1PaletteSpec("#87634d", "#faf0e4", "#a7ced7"),
-        "p042" to PersonalV1PaletteSpec("#8b633c", "#f8ecd8", "#cb9667"),
-        "p043" to PersonalV1PaletteSpec("#7f743e", "#fff8dd", "#9cbfd7"),
-        "p044" to PersonalV1PaletteSpec("#567e48", "#edf5df", "#d9c48f"),
-        "p045" to PersonalV1PaletteSpec("#8c6679", "#f8e8ed", "#bea28c"),
-        "p046" to PersonalV1PaletteSpec("#557f6e", "#edf7ed", "#dbb9cf"),
-        "p047" to PersonalV1PaletteSpec("#936648", "#fff2d9", "#dd9a83"),
-        "p048" to PersonalV1PaletteSpec("#816b51", "#f6eedf", "#bac998"),
-        "p049" to PersonalV1PaletteSpec("#776143", "#faf0d8", "#b8a2bf"),
-        "p050" to PersonalV1PaletteSpec("#8a684e", "#fff1dc", "#a1caca"),
-        "p051" to PersonalV1PaletteSpec("#826991", "#fff3df", "#c3a6d8"),
-        "p052" to PersonalV1PaletteSpec("#92585f", "#fae7e7", "#b4bfd6"),
-        "p053" to PersonalV1PaletteSpec("#64804b", "#eff5de", "#dfa974"),
-        "p054" to PersonalV1PaletteSpec("#527e87", "#edf8fa", "#add0d2"),
-        "p055" to PersonalV1PaletteSpec("#587277", "#eaf1f0", "#bba68d"),
-        "p056" to PersonalV1PaletteSpec("#5c80a0", "#eaf5ff", "#d4c6e8"),
-        "p057" to PersonalV1PaletteSpec("#4f898a", "#e5f6f1", "#b8cb95"),
-        "p058" to PersonalV1PaletteSpec("#7a719c", "#f1eefa", "#bfc7e5"),
-        "p059" to PersonalV1PaletteSpec("#98704e", "#fff1e2", "#a2b9d6"),
-    )
+    val PERSONAL_V1_PALETTES: Map<String, PersonalV1PaletteSpec> =
+        mapOf(
+            "p001" to PersonalV1PaletteSpec("#4b6a9b", "#dceaff", "#f1b6cd"),
+            "p002" to PersonalV1PaletteSpec("#367a78", "#e0f2e9", "#f2bc72"),
+            "p003" to PersonalV1PaletteSpec("#65528c", "#e9e3fa", "#efc97c"),
+            "p004" to PersonalV1PaletteSpec("#7653a0", "#efe3ff", "#e9accc"),
+            "p005" to PersonalV1PaletteSpec("#965638", "#fff0dc", "#e79f65"),
+            "p006" to PersonalV1PaletteSpec("#3d668c", "#deeff7", "#e4a879"),
+            "p007" to PersonalV1PaletteSpec("#386e94", "#e3f4ff", "#91c9db"),
+            "p008" to PersonalV1PaletteSpec("#507f73", "#e5f5ed", "#bca6d8"),
+            "p009" to PersonalV1PaletteSpec("#396c80", "#e3f3f2", "#b6c8ed"),
+            "p010" to PersonalV1PaletteSpec("#86643e", "#fff2d9", "#c69b72"),
+            "p011" to PersonalV1PaletteSpec("#4b6a9b", "#dceaff", "#f1b6cd"),
+            "p012" to PersonalV1PaletteSpec("#765aa4", "#f6edff", "#e4bc64"),
+            "p013" to PersonalV1PaletteSpec("#52577d", "#eeedf8", "#e9aa62"),
+            "p014" to PersonalV1PaletteSpec("#537a43", "#eff6cd", "#e4cc67"),
+            "p015" to PersonalV1PaletteSpec("#407c88", "#e3f4f4", "#e7a390"),
+            "p016" to PersonalV1PaletteSpec("#526a82", "#eaf0f8", "#d6ac72"),
+            "p017" to PersonalV1PaletteSpec("#985248", "#fff0e4", "#cf8f70"),
+            "p018" to PersonalV1PaletteSpec("#86672c", "#fff8db", "#97cbd1"),
+            "p019" to PersonalV1PaletteSpec("#477952", "#e5f3dc", "#c9bd72"),
+            "p020" to PersonalV1PaletteSpec("#486c79", "#e6f5f5", "#87b6bc"),
+            "p021" to PersonalV1PaletteSpec("#9b6637", "#fff0dd", "#b7a5d6"),
+            "p022" to PersonalV1PaletteSpec("#6e5a97", "#eee7f7", "#dcbf78"),
+            "p023" to PersonalV1PaletteSpec("#71859b", "#eff8ff", "#c2b7df"),
+            "p024" to PersonalV1PaletteSpec("#5b558d", "#eae8ff", "#8abbd7"),
+            "p025" to PersonalV1PaletteSpec("#60778c", "#edf2f8", "#cbd5a4"),
+            "p026" to PersonalV1PaletteSpec("#9b666c", "#fff0ed", "#a6bcd5"),
+            "p027" to PersonalV1PaletteSpec("#5d7b65", "#eaf2df", "#dfcb7b"),
+            "p028" to PersonalV1PaletteSpec("#826240", "#fbefdf", "#91a8bd"),
+            "p029" to PersonalV1PaletteSpec("#5d7b45", "#edf5d9", "#de9f82"),
+            "p030" to PersonalV1PaletteSpec("#3c7b82", "#e0f4f2", "#e9aa96"),
+            "p031" to PersonalV1PaletteSpec("#826c37", "#fbf4d8", "#b9ce87"),
+            "p032" to PersonalV1PaletteSpec("#406e9c", "#e7f3ff", "#eac774"),
+            "p033" to PersonalV1PaletteSpec("#626184", "#f1f0fc", "#c4afdb"),
+            "p034" to PersonalV1PaletteSpec("#8a6253", "#fff0e0", "#dcbd6c"),
+            "p035" to PersonalV1PaletteSpec("#3b7a72", "#def3e8", "#f1b3a1"),
+            "p036" to PersonalV1PaletteSpec("#4f6791", "#e7f0fd", "#a5d3c5"),
+            "p037" to PersonalV1PaletteSpec("#85534f", "#f6e6e3", "#acb8bd"),
+            "p038" to PersonalV1PaletteSpec("#535f91", "#eaeffc", "#bad1e8"),
+            "p039" to PersonalV1PaletteSpec("#658361", "#edf7eb", "#e0b9ca"),
+            "p040" to PersonalV1PaletteSpec("#71549b", "#f0e6fd", "#c8b9df"),
+            "p041" to PersonalV1PaletteSpec("#87634d", "#faf0e4", "#a7ced7"),
+            "p042" to PersonalV1PaletteSpec("#8b633c", "#f8ecd8", "#cb9667"),
+            "p043" to PersonalV1PaletteSpec("#7f743e", "#fff8dd", "#9cbfd7"),
+            "p044" to PersonalV1PaletteSpec("#567e48", "#edf5df", "#d9c48f"),
+            "p045" to PersonalV1PaletteSpec("#8c6679", "#f8e8ed", "#bea28c"),
+            "p046" to PersonalV1PaletteSpec("#557f6e", "#edf7ed", "#dbb9cf"),
+            "p047" to PersonalV1PaletteSpec("#936648", "#fff2d9", "#dd9a83"),
+            "p048" to PersonalV1PaletteSpec("#816b51", "#f6eedf", "#bac998"),
+            "p049" to PersonalV1PaletteSpec("#776143", "#faf0d8", "#b8a2bf"),
+            "p050" to PersonalV1PaletteSpec("#8a684e", "#fff1dc", "#a1caca"),
+            "p051" to PersonalV1PaletteSpec("#826991", "#fff3df", "#c3a6d8"),
+            "p052" to PersonalV1PaletteSpec("#92585f", "#fae7e7", "#b4bfd6"),
+            "p053" to PersonalV1PaletteSpec("#64804b", "#eff5de", "#dfa974"),
+            "p054" to PersonalV1PaletteSpec("#527e87", "#edf8fa", "#add0d2"),
+            "p055" to PersonalV1PaletteSpec("#587277", "#eaf1f0", "#bba68d"),
+            "p056" to PersonalV1PaletteSpec("#5c80a0", "#eaf5ff", "#d4c6e8"),
+            "p057" to PersonalV1PaletteSpec("#4f898a", "#e5f6f1", "#b8cb95"),
+            "p058" to PersonalV1PaletteSpec("#7a719c", "#f1eefa", "#bfc7e5"),
+            "p059" to PersonalV1PaletteSpec("#98704e", "#fff1e2", "#a2b9d6"),
+        )
 
-    val TITLE_SYMBOL_PATHS: Map<String, String> = mapOf(
-        "oldfarmer" to "M15 8C6 5 4 16 3 21c5-1 16-3 13-12ZM8 11l3 2m-5 3 3 1M15 8l1-6 3 4 3-2-1 5-5 1",
-        "newcomer" to "M12 21V11M12 14C3 15 3 6 3 6s9-1 9 8ZM12 11C12 3 21 3 21 3s1 8-9 8Z",
-        "mona" to "M12 18C2 17 3 10 3 10s6 0 9 8Zm0 0c10-1 9-8 9-8s-6 0-9 8ZM12 18C5 11 12 3 12 3s7 8 0 15ZM5 21h14",
-        "lace" to "M5 20c-5-4 0-9 4-7l4 3c6 1 8-5 4-8-3-2-5 2-2 3M5 17l5-2M8 20l4-3M17 8V4l4 1",
-        "giant" to "M7 3c-5 10 2 18 11 16C8 16 9 8 10 5L7 3ZM7 3l1-2",
-        "worship" to "M6 8c-3 9 5 14 13 10C9 17 9 12 10 8H6ZM5 3h9M4 6l-2 2M18 3l2 2",
-        "muscle" to "M3 17V9l3-3 4 2-2 4 3 1 2-3 5 1 3 4-2 5H7l-4-3ZM6 7l2-3",
-        "deepseek" to "M2 12c3-7 15-8 17-1l3-3v8l-3-2c-4 7-14 7-17-2ZM7 11h.1M12 6V3m-3 1 3-2 3 2",
-        "deepseekupgrade" to "M3 13c3-6 11-6 14-1l5-4v9l-5-3c-3 6-12 6-14-1ZM6 6l3-3 3 3 3-3 3 3M8 12h.1",
-        "maid" to "M12 10C5 1 0 8 4 14l8-4Zm0 0c7-9 12-2 8 4l-8-4ZM10 12l-3 9 5-3 5 3-3-9",
-        "whalepunch" to "M3 15c3-6 10-6 13-1l6-3v9l-6-3c-5 4-11 3-13-2ZM9 2 6 8h5l-2 5 8-8h-5l2-3",
-        "nightdevil" to "M6 8 3 3l1 10M18 8l3-5-1 10M4 11c2-7 14-7 16 0v3c0 8-16 8-16 0v-3ZM8 12l2 1m4 0 2-1M9 17q3 2 6 0",
-        "whalebuddy" to "M2 13c2-7 13-8 16-2l4-4v10l-4-3c-3 7-14 7-16-1ZM7 11h.1M10 4l2 2 2-2",
-        "gpt" to "M3 18c8 6 17-1 13-8l5 1-5-5 1-4-5 3-6-1 1 5-4 4 6-1-1 6M12 8h.1M10 15l5 3",
-        "claude" to "M12 10c-8-10-12 4-3 3-10 7 4 12 4 3 8 9 12-5 3-4 7-9-7-13-4-2ZM12 11v3M10 12h4",
-        "gemini" to "M7 3l2 5 5 2-5 2-2 5-2-5-4-2 4-2 2-5ZM17 10l2 4 4 2-4 2-2 4-2-4-4-2 4-2 2-4Z",
-        "whitedragon" to "M3 19 6 5l6 3 6-3 3 14-9-4-9 4ZM6 5 7 1l5 3 5-3 1 4M8 11l1 1m6 0 1-1",
-        "rascal" to "M4 9 2 4l6 2M16 6l6-2-2 5M4 10c2-5 14-5 16 0v6c-3 6-13 6-16 0v-6ZM7 12h3m4 0h3M8 17l8-2",
-        "weirdo" to "M4 5q8-4 16 0v11q-8 10-16 0V5ZM7 9h3m5-1 2 3M7 16q5-6 10 0",
-        "blacksilk" to "M4 22C1 10 10 2 21 2c0 10-8 18-17 20ZM4 22 17 6M6 15l8 1M9 10l8 1",
-        "loli" to "M8 11C0-2 12-1 10 10m4 0C12-1 24-2 16 11M5 16c0-9 14-9 14 0s-14 9-14 0ZM9 15h.1m6 0h.1",
-        "electric" to "M13 2 3 14h8l-1 8 11-13h-8l0-7Z",
-        "railcannon" to "M2 16 13 5l4 4L6 20l-4-4ZM10 20 19 11l3 3-9 9-3-3ZM3 17l3 3M11 21l2 2M15 3l3-1 4 5-1 3",
-        "chickengun" to "M2 14h12V9l7 2-3 5H8l-3 5H2l3-7ZM3 10h8M14 6l2-3M19 7l3-1",
-        "blade" to "M6 22 3 19l5-5 2 2-4 6ZM8 13C13 9 15 4 20 2c2 8-2 13-8 16l-4-5Z",
-        "spear" to "M3 22 15 10M14 11l-1-5 8-4-3 8-4 1ZM10 13l4 4",
-        "sword" to "M3 21 8 16M5 14l5 5M8 14 17 3l4-1-1 4-10 10",
-        "halberd" to "M5 22 18 2M12 7l-4 1 2 7 8 1 1-4M13 5l8 6M8 16l5 4",
-        "snow" to "M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4M18 19l-1-4 4-1",
-        "moon" to "M18 3C5-1-2 13 8 20c6 4 13 0 14-5C12 20 6 9 18 3Z",
-        "wind" to "M2 6h12c7 0 7-6 2-4M2 11h17c5 0 5 7 0 6M5 16h7c6 0 5 7 1 5",
-        "flower" to "M12 9c-7-11-13 3-4 3-10 7 4 13 4 4 7 10 13-4 4-4 9-7-5-13-4-3ZM12 17v6m0-2 5-2",
-        "sun" to "M8 8q4-4 8 0t0 8q-4 4-8 0T8 8ZM12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2",
-        "star" to "M12 2l3 6 7 1-5 5 1 8-6-4-6 4 1-8-5-5 7-1 3-6ZM12 8v5",
-        "cloud" to "M6 19C-1 17 1 9 7 10 7 2 19 2 19 11c7 1 5 8-1 8H6ZM7 22h9",
-    )
+    val TITLE_SYMBOL_PATHS: Map<String, String> =
+        mapOf(
+            "oldfarmer" to "M15 8C6 5 4 16 3 21c5-1 16-3 13-12ZM8 11l3 2m-5 3 3 1M15 8l1-6 3 4 3-2-1 5-5 1",
+            "newcomer" to "M12 21V11M12 14C3 15 3 6 3 6s9-1 9 8ZM12 11C12 3 21 3 21 3s1 8-9 8Z",
+            "mona" to "M12 18C2 17 3 10 3 10s6 0 9 8Zm0 0c10-1 9-8 9-8s-6 0-9 8ZM12 18C5 11 12 3 12 3s7 8 0 15ZM5 21h14",
+            "lace" to "M5 20c-5-4 0-9 4-7l4 3c6 1 8-5 4-8-3-2-5 2-2 3M5 17l5-2M8 20l4-3M17 8V4l4 1",
+            "giant" to "M7 3c-5 10 2 18 11 16C8 16 9 8 10 5L7 3ZM7 3l1-2",
+            "worship" to "M6 8c-3 9 5 14 13 10C9 17 9 12 10 8H6ZM5 3h9M4 6l-2 2M18 3l2 2",
+            "muscle" to "M3 17V9l3-3 4 2-2 4 3 1 2-3 5 1 3 4-2 5H7l-4-3ZM6 7l2-3",
+            "deepseek" to "M2 12c3-7 15-8 17-1l3-3v8l-3-2c-4 7-14 7-17-2ZM7 11h.1M12 6V3m-3 1 3-2 3 2",
+            "deepseekupgrade" to "M3 13c3-6 11-6 14-1l5-4v9l-5-3c-3 6-12 6-14-1ZM6 6l3-3 3 3 3-3 3 3M8 12h.1",
+            "maid" to "M12 10C5 1 0 8 4 14l8-4Zm0 0c7-9 12-2 8 4l-8-4ZM10 12l-3 9 5-3 5 3-3-9",
+            "whalepunch" to "M3 15c3-6 10-6 13-1l6-3v9l-6-3c-5 4-11 3-13-2ZM9 2 6 8h5l-2 5 8-8h-5l2-3",
+            "nightdevil" to "M6 8 3 3l1 10M18 8l3-5-1 10M4 11c2-7 14-7 16 0v3c0 8-16 8-16 0v-3ZM8 12l2 1m4 0 2-1M9 17q3 2 6 0",
+            "whalebuddy" to "M2 13c2-7 13-8 16-2l4-4v10l-4-3c-3 7-14 7-16-1ZM7 11h.1M10 4l2 2 2-2",
+            "gpt" to "M3 18c8 6 17-1 13-8l5 1-5-5 1-4-5 3-6-1 1 5-4 4 6-1-1 6M12 8h.1M10 15l5 3",
+            "claude" to "M12 10c-8-10-12 4-3 3-10 7 4 12 4 3 8 9 12-5 3-4 7-9-7-13-4-2ZM12 11v3M10 12h4",
+            "gemini" to "M7 3l2 5 5 2-5 2-2 5-2-5-4-2 4-2 2-5ZM17 10l2 4 4 2-4 2-2 4-2-4-4-2 4-2 2-4Z",
+            "whitedragon" to "M3 19 6 5l6 3 6-3 3 14-9-4-9 4ZM6 5 7 1l5 3 5-3 1 4M8 11l1 1m6 0 1-1",
+            "rascal" to "M4 9 2 4l6 2M16 6l6-2-2 5M4 10c2-5 14-5 16 0v6c-3 6-13 6-16 0v-6ZM7 12h3m4 0h3M8 17l8-2",
+            "weirdo" to "M4 5q8-4 16 0v11q-8 10-16 0V5ZM7 9h3m5-1 2 3M7 16q5-6 10 0",
+            "blacksilk" to "M4 22C1 10 10 2 21 2c0 10-8 18-17 20ZM4 22 17 6M6 15l8 1M9 10l8 1",
+            "loli" to "M8 11C0-2 12-1 10 10m4 0C12-1 24-2 16 11M5 16c0-9 14-9 14 0s-14 9-14 0ZM9 15h.1m6 0h.1",
+            "electric" to "M13 2 3 14h8l-1 8 11-13h-8l0-7Z",
+            "railcannon" to "M2 16 13 5l4 4L6 20l-4-4ZM10 20 19 11l3 3-9 9-3-3ZM3 17l3 3M11 21l2 2M15 3l3-1 4 5-1 3",
+            "chickengun" to "M2 14h12V9l7 2-3 5H8l-3 5H2l3-7ZM3 10h8M14 6l2-3M19 7l3-1",
+            "blade" to "M6 22 3 19l5-5 2 2-4 6ZM8 13C13 9 15 4 20 2c2 8-2 13-8 16l-4-5Z",
+            "spear" to "M3 22 15 10M14 11l-1-5 8-4-3 8-4 1ZM10 13l4 4",
+            "sword" to "M3 21 8 16M5 14l5 5M8 14 17 3l4-1-1 4-10 10",
+            "halberd" to "M5 22 18 2M12 7l-4 1 2 7 8 1 1-4M13 5l8 6M8 16l5 4",
+            "snow" to "M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4M18 19l-1-4 4-1",
+            "moon" to "M18 3C5-1-2 13 8 20c6 4 13 0 14-5C12 20 6 9 18 3Z",
+            "wind" to "M2 6h12c7 0 7-6 2-4M2 11h17c5 0 5 7 0 6M5 16h7c6 0 5 7 1 5",
+            "flower" to "M12 9c-7-11-13 3-4 3-10 7 4 13 4 4 7 10 13-4 4-4 9-7-5-13-4-3ZM12 17v6m0-2 5-2",
+            "sun" to "M8 8q4-4 8 0t0 8q-4 4-8 0T8 8ZM12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2",
+            "star" to "M12 2l3 6 7 1-5 5 1 8-6-4-6 4 1-8-5-5 7-1 3-6ZM12 8v5",
+            "cloud" to "M6 19C-1 17 1 9 7 10 7 2 19 2 19 11c7 1 5 8-1 8H6ZM7 22h9",
+        )
 
-    val PERSONAL_V2_ART_SPECS: Map<String, PersonalV2ArtSpec> = mapOf(
-        "pv2-p001-doodle" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
-        "pv2-p001-ssr" to PersonalV2ArtSpec(0.50f, 0.46f, 16f),
-        "pv2-p002-doodle" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
-        "pv2-p002-ssr" to PersonalV2ArtSpec(0.50f, 0.55f, 16f),
-        "pv2-p003-doodle" to PersonalV2ArtSpec(0.50f, 0.46f, 16f),
-        "pv2-p003-ssr" to PersonalV2ArtSpec(0.50f, 0.57f, 16f),
-        "pv2-p004-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p004-ssr" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p005-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p005-ssr" to PersonalV2ArtSpec(0.50f, 0.47f, 16f),
-        "pv2-p006-doodle" to PersonalV2ArtSpec(0.50f, 0.40f, 16f),
-        "pv2-p006-ssr" to PersonalV2ArtSpec(0.50f, 0.45f, 16f),
-        "pv2-p007-doodle" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
-        "pv2-p007-ssr" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
-        "pv2-p008-doodle" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
-        "pv2-p008-ssr" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p009-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p009-ssr" to PersonalV2ArtSpec(0.50f, 0.42f, 16f),
-        "pv2-p010-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p010-ssr" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
-        "pv2-p011-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p011-ssr" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
-        "pv2-p012-doodle" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
-        "pv2-p012-ssr" to PersonalV2ArtSpec(0.50f, 0.58f, 16f),
-        "pv2-p013-doodle" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
-        "pv2-p013-ssr" to PersonalV2ArtSpec(0.50f, 0.45f, 16f),
-        "pv2-p014-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p014-ssr" to PersonalV2ArtSpec(0.50f, 0.42f, 16f),
-        "pv2-p015-doodle" to PersonalV2ArtSpec(0.50f, 0.58f, 16f),
-        "pv2-p015-ssr" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
-        "pv2-p016-doodle" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
-        "pv2-p016-ssr" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
-        "pv2-p017-doodle" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
-        "pv2-p017-ssr" to PersonalV2ArtSpec(0.50f, 0.44f, 16f),
-        "pv2-p018-doodle" to PersonalV2ArtSpec(0.50f, 0.58f, 16f),
-        "pv2-p018-ssr" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
-        "pv2-p019-doodle" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
-        "pv2-p019-ssr" to PersonalV2ArtSpec(0.50f, 0.55f, 16f),
-        "pv2-p020-doodle" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
-        "pv2-p020-ssr" to PersonalV2ArtSpec(0.50f, 0.47f, 16f),
-        "pv2-p021-doodle" to PersonalV2ArtSpec(0.50f, 0.55f, 16f),
-        "pv2-p021-ssr" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p022-doodle" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
-        "pv2-p022-ssr" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
-        "pv2-p023-doodle" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
-        "pv2-p023-ssr" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
-        "pv2-p024-doodle" to PersonalV2ArtSpec(0.50f, 0.46f, 16f),
-        "pv2-p024-ssr" to PersonalV2ArtSpec(0.50f, 0.40f, 16f),
-        "pv2-p025-doodle" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
-        "pv2-p025-ssr" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p026-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p026-ssr" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
-        "pv2-p027-doodle" to PersonalV2ArtSpec(0.50f, 0.45f, 16f),
-        "pv2-p027-ssr" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
-        "pv2-p028-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p028-ssr" to PersonalV2ArtSpec(0.50f, 0.54f, 16f),
-        "pv2-p029-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p029-ssr" to PersonalV2ArtSpec(0.50f, 0.44f, 16f),
-        "pv2-p030-doodle" to PersonalV2ArtSpec(0.50f, 0.57f, 16f),
-        "pv2-p030-ssr" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
-        "pv2-p031-doodle" to PersonalV2ArtSpec(0.50f, 0.53f, 16f),
-        "pv2-p031-ssr" to PersonalV2ArtSpec(0.50f, 0.47f, 16f),
-        "pv2-p032-doodle" to PersonalV2ArtSpec(0.50f, 0.54f, 16f),
-        "pv2-p032-ssr" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
-        "pv2-p033-doodle" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
-        "pv2-p033-ssr" to PersonalV2ArtSpec(0.50f, 0.44f, 16f),
-        "pv2-p034-doodle" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
-        "pv2-p034-ssr" to PersonalV2ArtSpec(0.50f, 0.47f, 16f),
-        "pv2-p035-doodle" to PersonalV2ArtSpec(0.50f, 0.53f, 16f),
-        "pv2-p035-ssr" to PersonalV2ArtSpec(0.50f, 0.54f, 16f),
-        "pv2-p036-doodle" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
-        "pv2-p036-ssr" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
-        "pv2-p037-doodle" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
-        "pv2-p037-ssr" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
-        "pv2-p038-doodle" to PersonalV2ArtSpec(0.50f, 0.60f, 16f),
-        "pv2-p038-ssr" to PersonalV2ArtSpec(0.50f, 0.40f, 16f),
-        "pv2-p039-doodle" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
-        "pv2-p039-ssr" to PersonalV2ArtSpec(0.50f, 0.42f, 16f),
-        "pv2-p040-doodle" to PersonalV2ArtSpec(0.50f, 0.47f, 16f),
-        "pv2-p040-ssr" to PersonalV2ArtSpec(0.50f, 0.44f, 16f),
-        "pv2-p041-doodle" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
-        "pv2-p041-ssr" to PersonalV2ArtSpec(0.50f, 0.53f, 16f),
-        "pv2-p042-doodle" to PersonalV2ArtSpec(0.50f, 0.53f, 16f),
-        "pv2-p042-ssr" to PersonalV2ArtSpec(0.50f, 0.44f, 16f),
-        "pv2-p043-doodle" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
-        "pv2-p043-ssr" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
-        "pv2-p044-doodle" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
-        "pv2-p044-ssr" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p045-doodle" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
-        "pv2-p045-ssr" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
-        "pv2-p046-doodle" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
-        "pv2-p046-ssr" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
-        "pv2-p047-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p047-ssr" to PersonalV2ArtSpec(0.50f, 0.47f, 16f),
-        "pv2-p048-doodle" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
-        "pv2-p048-ssr" to PersonalV2ArtSpec(0.50f, 0.47f, 16f),
-        "pv2-p049-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
-        "pv2-p049-ssr" to PersonalV2ArtSpec(0.50f, 0.41f, 16f),
-        "pv2-p050-doodle" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
-        "pv2-p050-ssr" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
-        "pv2-p051-doodle" to PersonalV2ArtSpec(0.50f, 0.54f, 16f),
-        "pv2-p051-ssr" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
-        "pv2-p052-doodle" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
-        "pv2-p052-ssr" to PersonalV2ArtSpec(0.50f, 0.46f, 16f),
-        "pv2-p053-doodle" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
-        "pv2-p053-ssr" to PersonalV2ArtSpec(0.50f, 0.40f, 16f),
-        "pv2-p054-doodle" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
-        "pv2-p054-ssr" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
-        "pv2-p055-doodle" to PersonalV2ArtSpec(0.50f, 0.46f, 16f),
-        "pv2-p055-ssr" to PersonalV2ArtSpec(0.50f, 0.45f, 16f),
-        "pv2-p056-doodle" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
-        "pv2-p056-ssr" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
-        "pv2-p057-doodle" to PersonalV2ArtSpec(0.50f, 0.41f, 16f),
-        "pv2-p057-ssr" to PersonalV2ArtSpec(0.50f, 0.40f, 16f),
-        "pv2-p058-doodle" to PersonalV2ArtSpec(0.50f, 0.42f, 16f),
-        "pv2-p058-ssr" to PersonalV2ArtSpec(0.50f, 0.44f, 16f),
-        "pv2-p059-doodle" to PersonalV2ArtSpec(0.50f, 0.53f, 16f),
-        "pv2-p059-ssr" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
-    )
+    val PERSONAL_V2_ART_SPECS: Map<String, PersonalV2ArtSpec> =
+        mapOf(
+            "pv2-p001-doodle" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
+            "pv2-p001-ssr" to PersonalV2ArtSpec(0.50f, 0.46f, 16f),
+            "pv2-p002-doodle" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
+            "pv2-p002-ssr" to PersonalV2ArtSpec(0.50f, 0.55f, 16f),
+            "pv2-p003-doodle" to PersonalV2ArtSpec(0.50f, 0.46f, 16f),
+            "pv2-p003-ssr" to PersonalV2ArtSpec(0.50f, 0.57f, 16f),
+            "pv2-p004-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p004-ssr" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p005-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p005-ssr" to PersonalV2ArtSpec(0.50f, 0.47f, 16f),
+            "pv2-p006-doodle" to PersonalV2ArtSpec(0.50f, 0.40f, 16f),
+            "pv2-p006-ssr" to PersonalV2ArtSpec(0.50f, 0.45f, 16f),
+            "pv2-p007-doodle" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
+            "pv2-p007-ssr" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
+            "pv2-p008-doodle" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
+            "pv2-p008-ssr" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p009-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p009-ssr" to PersonalV2ArtSpec(0.50f, 0.42f, 16f),
+            "pv2-p010-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p010-ssr" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
+            "pv2-p011-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p011-ssr" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
+            "pv2-p012-doodle" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
+            "pv2-p012-ssr" to PersonalV2ArtSpec(0.50f, 0.58f, 16f),
+            "pv2-p013-doodle" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
+            "pv2-p013-ssr" to PersonalV2ArtSpec(0.50f, 0.45f, 16f),
+            "pv2-p014-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p014-ssr" to PersonalV2ArtSpec(0.50f, 0.42f, 16f),
+            "pv2-p015-doodle" to PersonalV2ArtSpec(0.50f, 0.58f, 16f),
+            "pv2-p015-ssr" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
+            "pv2-p016-doodle" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
+            "pv2-p016-ssr" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
+            "pv2-p017-doodle" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
+            "pv2-p017-ssr" to PersonalV2ArtSpec(0.50f, 0.44f, 16f),
+            "pv2-p018-doodle" to PersonalV2ArtSpec(0.50f, 0.58f, 16f),
+            "pv2-p018-ssr" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
+            "pv2-p019-doodle" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
+            "pv2-p019-ssr" to PersonalV2ArtSpec(0.50f, 0.55f, 16f),
+            "pv2-p020-doodle" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
+            "pv2-p020-ssr" to PersonalV2ArtSpec(0.50f, 0.47f, 16f),
+            "pv2-p021-doodle" to PersonalV2ArtSpec(0.50f, 0.55f, 16f),
+            "pv2-p021-ssr" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p022-doodle" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
+            "pv2-p022-ssr" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
+            "pv2-p023-doodle" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
+            "pv2-p023-ssr" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
+            "pv2-p024-doodle" to PersonalV2ArtSpec(0.50f, 0.46f, 16f),
+            "pv2-p024-ssr" to PersonalV2ArtSpec(0.50f, 0.40f, 16f),
+            "pv2-p025-doodle" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
+            "pv2-p025-ssr" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p026-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p026-ssr" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
+            "pv2-p027-doodle" to PersonalV2ArtSpec(0.50f, 0.45f, 16f),
+            "pv2-p027-ssr" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
+            "pv2-p028-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p028-ssr" to PersonalV2ArtSpec(0.50f, 0.54f, 16f),
+            "pv2-p029-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p029-ssr" to PersonalV2ArtSpec(0.50f, 0.44f, 16f),
+            "pv2-p030-doodle" to PersonalV2ArtSpec(0.50f, 0.57f, 16f),
+            "pv2-p030-ssr" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
+            "pv2-p031-doodle" to PersonalV2ArtSpec(0.50f, 0.53f, 16f),
+            "pv2-p031-ssr" to PersonalV2ArtSpec(0.50f, 0.47f, 16f),
+            "pv2-p032-doodle" to PersonalV2ArtSpec(0.50f, 0.54f, 16f),
+            "pv2-p032-ssr" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
+            "pv2-p033-doodle" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
+            "pv2-p033-ssr" to PersonalV2ArtSpec(0.50f, 0.44f, 16f),
+            "pv2-p034-doodle" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
+            "pv2-p034-ssr" to PersonalV2ArtSpec(0.50f, 0.47f, 16f),
+            "pv2-p035-doodle" to PersonalV2ArtSpec(0.50f, 0.53f, 16f),
+            "pv2-p035-ssr" to PersonalV2ArtSpec(0.50f, 0.54f, 16f),
+            "pv2-p036-doodle" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
+            "pv2-p036-ssr" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
+            "pv2-p037-doodle" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
+            "pv2-p037-ssr" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
+            "pv2-p038-doodle" to PersonalV2ArtSpec(0.50f, 0.60f, 16f),
+            "pv2-p038-ssr" to PersonalV2ArtSpec(0.50f, 0.40f, 16f),
+            "pv2-p039-doodle" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
+            "pv2-p039-ssr" to PersonalV2ArtSpec(0.50f, 0.42f, 16f),
+            "pv2-p040-doodle" to PersonalV2ArtSpec(0.50f, 0.47f, 16f),
+            "pv2-p040-ssr" to PersonalV2ArtSpec(0.50f, 0.44f, 16f),
+            "pv2-p041-doodle" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
+            "pv2-p041-ssr" to PersonalV2ArtSpec(0.50f, 0.53f, 16f),
+            "pv2-p042-doodle" to PersonalV2ArtSpec(0.50f, 0.53f, 16f),
+            "pv2-p042-ssr" to PersonalV2ArtSpec(0.50f, 0.44f, 16f),
+            "pv2-p043-doodle" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
+            "pv2-p043-ssr" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
+            "pv2-p044-doodle" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
+            "pv2-p044-ssr" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p045-doodle" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
+            "pv2-p045-ssr" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
+            "pv2-p046-doodle" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
+            "pv2-p046-ssr" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
+            "pv2-p047-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p047-ssr" to PersonalV2ArtSpec(0.50f, 0.47f, 16f),
+            "pv2-p048-doodle" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
+            "pv2-p048-ssr" to PersonalV2ArtSpec(0.50f, 0.47f, 16f),
+            "pv2-p049-doodle" to PersonalV2ArtSpec(0.50f, 0.50f, 16f),
+            "pv2-p049-ssr" to PersonalV2ArtSpec(0.50f, 0.41f, 16f),
+            "pv2-p050-doodle" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
+            "pv2-p050-ssr" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
+            "pv2-p051-doodle" to PersonalV2ArtSpec(0.50f, 0.54f, 16f),
+            "pv2-p051-ssr" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
+            "pv2-p052-doodle" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
+            "pv2-p052-ssr" to PersonalV2ArtSpec(0.50f, 0.46f, 16f),
+            "pv2-p053-doodle" to PersonalV2ArtSpec(0.50f, 0.56f, 16f),
+            "pv2-p053-ssr" to PersonalV2ArtSpec(0.50f, 0.40f, 16f),
+            "pv2-p054-doodle" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
+            "pv2-p054-ssr" to PersonalV2ArtSpec(0.50f, 0.48f, 16f),
+            "pv2-p055-doodle" to PersonalV2ArtSpec(0.50f, 0.46f, 16f),
+            "pv2-p055-ssr" to PersonalV2ArtSpec(0.50f, 0.45f, 16f),
+            "pv2-p056-doodle" to PersonalV2ArtSpec(0.50f, 0.49f, 16f),
+            "pv2-p056-ssr" to PersonalV2ArtSpec(0.50f, 0.51f, 16f),
+            "pv2-p057-doodle" to PersonalV2ArtSpec(0.50f, 0.41f, 16f),
+            "pv2-p057-ssr" to PersonalV2ArtSpec(0.50f, 0.40f, 16f),
+            "pv2-p058-doodle" to PersonalV2ArtSpec(0.50f, 0.42f, 16f),
+            "pv2-p058-ssr" to PersonalV2ArtSpec(0.50f, 0.44f, 16f),
+            "pv2-p059-doodle" to PersonalV2ArtSpec(0.50f, 0.53f, 16f),
+            "pv2-p059-ssr" to PersonalV2ArtSpec(0.50f, 0.52f, 16f),
+        )
 
     private val dynamicPersonalV2Art = ConcurrentHashMap<String, PersonalV2ArtSpec>()
     private val dynamicPersonalV1Palettes = ConcurrentHashMap<String, PersonalV1PaletteSpec>()
     private val dynamicTitleSymbolPaths = ConcurrentHashMap<String, String>()
 
-    fun resolvePersonalV2Art(id: String): PersonalV2ArtSpec =
-        dynamicPersonalV2Art[id] ?: PERSONAL_V2_ART_SPECS[id] ?: PersonalV2ArtSpec()
+    fun resolvePersonalV2Art(id: String): PersonalV2ArtSpec = dynamicPersonalV2Art[id] ?: PERSONAL_V2_ART_SPECS[id] ?: PersonalV2ArtSpec()
 
     fun resolvePersonalV1Palette(id: String): PersonalV1PaletteSpec =
         dynamicPersonalV1Palettes[id] ?: PERSONAL_V1_PALETTES[id]
-        ?: PersonalV1PaletteSpec("#367a78", "#e0f2e9", "#f2bc72")
+            ?: PersonalV1PaletteSpec("#367a78", "#e0f2e9", "#f2bc72")
 
-    fun resolveTitleSymbolPath(id: String): String =
-        dynamicTitleSymbolPaths[id] ?: TITLE_SYMBOL_PATHS[id] ?: TITLE_SYMBOL_PATHS.getValue("star")
+    fun resolveTitleSymbolPath(id: String): String = dynamicTitleSymbolPaths[id] ?: TITLE_SYMBOL_PATHS[id] ?: TITLE_SYMBOL_PATHS.getValue("star")
 
     fun parsePersonalV2ArtCss(cssText: String): Map<String, PersonalV2ArtSpec> {
         if (cssText.isBlank()) return emptyMap()
@@ -756,9 +805,28 @@ object ChatBubbleCosmetics {
         for (m in ruleRe.findAll(cssText)) {
             val id = m.groupValues[1]
             val body = m.groupValues[2]
-            val x = (xRe.find(body)?.groupValues?.get(1)?.toFloatOrNull() ?: 50f) / 100f
-            val y = (yRe.find(body)?.groupValues?.get(1)?.toFloatOrNull() ?: 50f) / 100f
-            val pad = padRe.find(body)?.groupValues?.get(1)?.toFloatOrNull() ?: 16f
+            val x =
+                (
+                    xRe
+                        .find(body)
+                        ?.groupValues
+                        ?.get(1)
+                        ?.toFloatOrNull() ?: 50f
+                ) / 100f
+            val y =
+                (
+                    yRe
+                        .find(body)
+                        ?.groupValues
+                        ?.get(1)
+                        ?.toFloatOrNull() ?: 50f
+                ) / 100f
+            val pad =
+                padRe
+                    .find(body)
+                    ?.groupValues
+                    ?.get(1)
+                    ?.toFloatOrNull() ?: 16f
             out[id] = PersonalV2ArtSpec(x, y, pad)
         }
         if (out.isNotEmpty()) {
@@ -815,86 +883,168 @@ object ChatBubbleCosmetics {
         if (symbolPaths.isNotEmpty()) dynamicTitleSymbolPaths.putAll(symbolPaths)
     }
 
-    val RAFFLE_BUBBLE_SLICES: Map<String, RaffleBubbleSliceSpec> = mapOf(
-        "gpt" to RaffleBubbleSliceSpec(
-            "/assets/raffle/collection/gpt-frame.webp", 220, 200, 70, 355, 0.2500f, 0.1429f,
-            isCollectionStyle = true,
-            borderTopDp = 27f, borderRightDp = 27f, borderBottomDp = 8f, borderLeftDp = 48f, inkHex = "#67528a",
-        ),
-        "claude" to RaffleBubbleSliceSpec("/assets/raffle/bubble-anime-v9/claude.webp", 35, 140, 20, 140, 0.2500f, 0.1429f),
-        "gemini" to RaffleBubbleSliceSpec(
-            "/assets/raffle/collection/gemini-frame.webp", 265, 175, 40, 505, 0.2500f, 0.1429f,
-            isCollectionStyle = true,
-            borderTopDp = 27f, borderRightDp = 21f, borderBottomDp = 8f, borderLeftDp = 60f, inkHex = "#624785",
-        ),
-        "deepseek" to RaffleBubbleSliceSpec("/assets/raffle/bubble-anime-v9/deepseek.webp", 35, 140, 20, 140, 0.2500f, 0.1429f),
-        "deepseekupgrade" to RaffleBubbleSliceSpec(
-            "/assets/raffle/collection/deepseekupgrade-frame.webp", 40, 145, 65, 145, 0.50f, 0.60f,
-            isCollectionStyle = true,
-            borderTopDp = 7.2f, borderRightDp = 14.4f, borderBottomDp = 8.64f, borderLeftDp = 14.4f, inkHex = "#203e70",
-        ),
-        "maid" to RaffleBubbleSliceSpec(
-            "/assets/raffle/collection/maid-frame.webp", 65, 160, 120, 160, 0.54f, 0.63f,
-            isCollectionStyle = true,
-            borderTopDp = 12f, borderRightDp = 22f, borderBottomDp = 14f, borderLeftDp = 22f, inkHex = "#29466c",
-        ),
-        "nightdevil" to RaffleBubbleSliceSpec(
-            "/assets/raffle/collection/nightdevil-frame.webp", 150, 210, 85, 210, 0.58f, 0.50f,
-            isCollectionStyle = true,
-            borderTopDp = 15f, borderRightDp = 26f, borderBottomDp = 13f, borderLeftDp = 26f, inkHex = "#513d66",
-        ),
-        "whitedragon" to RaffleBubbleSliceSpec(
-            "/assets/raffle/collection/whitedragon-frame.webp", 45, 160, 85, 160, 0.38f, 0.69f,
-            isCollectionStyle = true,
-            borderTopDp = 10f, borderRightDp = 26f, borderBottomDp = 18f, borderLeftDp = 26f, inkHex = "#705443",
-        ),
-        "newcomer" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/newcomer.webp", 64, 128, 61, 128, 0.5000f, 0.4766f),
-        "mona" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/mona.webp", 80, 128, 46, 128, 0.6250f, 0.3594f),
-        "lace" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/lace.webp", 69, 128, 56, 128, 0.5391f, 0.4375f),
-        "giant" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/giant.webp", 55, 128, 70, 128, 0.4297f, 0.5469f),
-        "worship" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/worship.webp", 57, 128, 69, 128, 0.4453f, 0.5391f),
-        "muscle" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/muscle.webp", 53, 128, 72, 128, 0.4141f, 0.5625f),
-        "whalepunch" to RaffleBubbleSliceSpec(
-            "/assets/raffle/collection/whalepunch-frame.webp", 88, 180, 100, 180, 0.54f, 0.54f,
-            isCollectionStyle = true,
-            borderTopDp = 14f, borderRightDp = 26f, borderBottomDp = 14f, borderLeftDp = 26f, inkHex = "#203d72",
-        ),
-        "railcannon" to RaffleBubbleSliceSpec("/assets/raffle/bubble-anime-v9/railcannon.webp", 62, 100, 62, 100, 0.6200f, 0.6200f),
-        "rascal" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/rascal.webp", 65, 128, 61, 128, 0.5078f, 0.4766f),
-        "weirdo" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/weirdo.webp", 64, 128, 62, 128, 0.5000f, 0.4844f),
-        "blacksilk" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/blacksilk.webp", 63, 128, 62, 128, 0.4922f, 0.4844f),
-        "loli" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/loli.webp", 75, 128, 50, 128, 0.5859f, 0.3906f),
-        "electric" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/electric.webp", 58, 128, 68, 128, 0.4531f, 0.5313f),
-        "snow" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/snow.webp", 66, 128, 60, 128, 0.5156f, 0.4688f),
-        "moon" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/moon.webp", 46, 128, 80, 128, 0.3594f, 0.6250f),
-        "cloud" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/cloud.webp", 72, 128, 53, 128, 0.5625f, 0.4141f),
-        "blade" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/blade.webp", 74, 128, 51, 128, 0.5781f, 0.3984f),
-        "spear" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/spear.webp", 71, 128, 54, 128, 0.5547f, 0.4219f),
-        "sword" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/sword.webp", 65, 128, 61, 128, 0.5078f, 0.4766f),
-        "halberd" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/halberd.webp", 68, 128, 57, 128, 0.5313f, 0.4453f),
-        "wind" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/wind.webp", 68, 128, 58, 128, 0.5313f, 0.4531f),
-        "flower" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/flower.webp", 50, 128, 75, 128, 0.3906f, 0.5859f),
-        "sun" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/sun.webp", 71, 128, 54, 128, 0.5547f, 0.4219f),
-        "star" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/star.webp", 58, 128, 67, 128, 0.4531f, 0.5234f),
-        "whalebuddy" to RaffleBubbleSliceSpec("/assets/raffle/whale-motion/body-still.webp", 66, 156, 16, 32, 0.72f, 0.35f, isCollectionStyle = true),
-    )
+    val RAFFLE_BUBBLE_SLICES: Map<String, RaffleBubbleSliceSpec> =
+        mapOf(
+            "gpt" to
+                RaffleBubbleSliceSpec(
+                    "/assets/raffle/collection/gpt-frame.webp",
+                    220,
+                    200,
+                    70,
+                    355,
+                    0.2500f,
+                    0.1429f,
+                    isCollectionStyle = true,
+                    borderTopDp = 27f,
+                    borderRightDp = 27f,
+                    borderBottomDp = 8f,
+                    borderLeftDp = 48f,
+                    inkHex = "#67528a",
+                ),
+            "claude" to RaffleBubbleSliceSpec("/assets/raffle/bubble-anime-v9/claude.webp", 35, 140, 20, 140, 0.2500f, 0.1429f),
+            "gemini" to
+                RaffleBubbleSliceSpec(
+                    "/assets/raffle/collection/gemini-frame.webp",
+                    265,
+                    175,
+                    40,
+                    505,
+                    0.2500f,
+                    0.1429f,
+                    isCollectionStyle = true,
+                    borderTopDp = 27f,
+                    borderRightDp = 21f,
+                    borderBottomDp = 8f,
+                    borderLeftDp = 60f,
+                    inkHex = "#624785",
+                ),
+            "deepseek" to RaffleBubbleSliceSpec("/assets/raffle/bubble-anime-v9/deepseek.webp", 35, 140, 20, 140, 0.2500f, 0.1429f),
+            "deepseekupgrade" to
+                RaffleBubbleSliceSpec(
+                    "/assets/raffle/collection/deepseekupgrade-frame.webp",
+                    40,
+                    145,
+                    65,
+                    145,
+                    0.50f,
+                    0.60f,
+                    isCollectionStyle = true,
+                    borderTopDp = 7.2f,
+                    borderRightDp = 14.4f,
+                    borderBottomDp = 8.64f,
+                    borderLeftDp = 14.4f,
+                    inkHex = "#203e70",
+                ),
+            "maid" to
+                RaffleBubbleSliceSpec(
+                    "/assets/raffle/collection/maid-frame.webp",
+                    65,
+                    160,
+                    120,
+                    160,
+                    0.54f,
+                    0.63f,
+                    isCollectionStyle = true,
+                    borderTopDp = 12f,
+                    borderRightDp = 22f,
+                    borderBottomDp = 14f,
+                    borderLeftDp = 22f,
+                    inkHex = "#29466c",
+                ),
+            "nightdevil" to
+                RaffleBubbleSliceSpec(
+                    "/assets/raffle/collection/nightdevil-frame.webp",
+                    150,
+                    210,
+                    85,
+                    210,
+                    0.58f,
+                    0.50f,
+                    isCollectionStyle = true,
+                    borderTopDp = 15f,
+                    borderRightDp = 26f,
+                    borderBottomDp = 13f,
+                    borderLeftDp = 26f,
+                    inkHex = "#513d66",
+                ),
+            "whitedragon" to
+                RaffleBubbleSliceSpec(
+                    "/assets/raffle/collection/whitedragon-frame.webp",
+                    45,
+                    160,
+                    85,
+                    160,
+                    0.38f,
+                    0.69f,
+                    isCollectionStyle = true,
+                    borderTopDp = 10f,
+                    borderRightDp = 26f,
+                    borderBottomDp = 18f,
+                    borderLeftDp = 26f,
+                    inkHex = "#705443",
+                ),
+            "newcomer" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/newcomer.webp", 64, 128, 61, 128, 0.5000f, 0.4766f),
+            "mona" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/mona.webp", 80, 128, 46, 128, 0.6250f, 0.3594f),
+            "lace" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/lace.webp", 69, 128, 56, 128, 0.5391f, 0.4375f),
+            "giant" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/giant.webp", 55, 128, 70, 128, 0.4297f, 0.5469f),
+            "worship" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/worship.webp", 57, 128, 69, 128, 0.4453f, 0.5391f),
+            "muscle" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/muscle.webp", 53, 128, 72, 128, 0.4141f, 0.5625f),
+            "whalepunch" to
+                RaffleBubbleSliceSpec(
+                    "/assets/raffle/collection/whalepunch-frame.webp",
+                    88,
+                    180,
+                    100,
+                    180,
+                    0.54f,
+                    0.54f,
+                    isCollectionStyle = true,
+                    borderTopDp = 14f,
+                    borderRightDp = 26f,
+                    borderBottomDp = 14f,
+                    borderLeftDp = 26f,
+                    inkHex = "#203d72",
+                ),
+            "railcannon" to RaffleBubbleSliceSpec("/assets/raffle/bubble-anime-v9/railcannon.webp", 62, 100, 62, 100, 0.6200f, 0.6200f),
+            "rascal" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/rascal.webp", 65, 128, 61, 128, 0.5078f, 0.4766f),
+            "weirdo" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/weirdo.webp", 64, 128, 62, 128, 0.5000f, 0.4844f),
+            "blacksilk" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/blacksilk.webp", 63, 128, 62, 128, 0.4922f, 0.4844f),
+            "loli" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/loli.webp", 75, 128, 50, 128, 0.5859f, 0.3906f),
+            "electric" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/electric.webp", 58, 128, 68, 128, 0.4531f, 0.5313f),
+            "snow" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/snow.webp", 66, 128, 60, 128, 0.5156f, 0.4688f),
+            "moon" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/moon.webp", 46, 128, 80, 128, 0.3594f, 0.6250f),
+            "cloud" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/cloud.webp", 72, 128, 53, 128, 0.5625f, 0.4141f),
+            "blade" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/blade.webp", 74, 128, 51, 128, 0.5781f, 0.3984f),
+            "spear" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/spear.webp", 71, 128, 54, 128, 0.5547f, 0.4219f),
+            "sword" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/sword.webp", 65, 128, 61, 128, 0.5078f, 0.4766f),
+            "halberd" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/halberd.webp", 68, 128, 57, 128, 0.5313f, 0.4453f),
+            "wind" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/wind.webp", 68, 128, 58, 128, 0.5313f, 0.4531f),
+            "flower" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/flower.webp", 50, 128, 75, 128, 0.3906f, 0.5859f),
+            "sun" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/sun.webp", 71, 128, 54, 128, 0.5547f, 0.4219f),
+            "star" to RaffleBubbleSliceSpec("/assets/raffle/bubble-growth-v8/star.webp", 58, 128, 67, 128, 0.4531f, 0.5234f),
+            "whalebuddy" to RaffleBubbleSliceSpec("/assets/raffle/whale-motion/body-still.webp", 66, 156, 16, 32, 0.72f, 0.35f, isCollectionStyle = true),
+        )
 
-    val RAFFLE_TITLE_BANNERS: Map<String, RaffleTitleBannerSpec> = mapOf(
-        "maid" to RaffleTitleBannerSpec("maid", "/assets/raffle/collection/maid-title.webp", 0.50f, 0.49f, "#29466c", 14f, 14f, 136f, 30f),
-        "whalepunch" to RaffleTitleBannerSpec("whalepunch", "/assets/raffle/title-layout-v2/whalepunch-title.webp", 0.50f, 0.55f, "#203d72", 14f, 14f, 136f, 30f),
-        "nightdevil" to RaffleTitleBannerSpec("nightdevil", "/assets/raffle/collection/nightdevil-title.webp", 0.50f, 0.47f, "#513d66", 14f, 14f, 136f, 30f),
-        "whalebuddy" to RaffleTitleBannerSpec("whalebuddy", "/assets/raffle/collection/whalebuddy-title.webp", 0.43f, 0.58f, "#305a89", 14f, 14f, 136f, 30f),
-        "gpt" to RaffleTitleBannerSpec("gpt", "/assets/raffle/collection/gpt-title.webp", 0.50f, 0.50f, "#67528a", 14f, 14f, 136f, 30f),
-        "gemini" to RaffleTitleBannerSpec("gemini", "/assets/raffle/collection/gemini-title.webp", 0.48f, 0.58f, "#624785", 14f, 14f, 148f, 30f),
-        "whitedragon" to RaffleTitleBannerSpec("whitedragon", "/assets/raffle/collection/whitedragon-title.webp", 0.50f, 0.46f, "#705443", 14f, 14f, 136f, 30f),
-        "deepseek" to RaffleTitleBannerSpec("deepseek", "/assets/raffle/v2/deepseek-title.webp", 0.49f, 0.58f, "#254f86", 14f, 14f, 0f, 26f),
-        "deepseekupgrade" to RaffleTitleBannerSpec("deepseekupgrade", "/assets/raffle/collection/deepseekupgrade-title.webp", 0.50f, 0.61f, "#203e70", 14f, 14f, 0f, 26f),
-        "mona" to RaffleTitleBannerSpec("mona", "/assets/raffle/mona-title.webp", 0.50f, 0.55f, "#4c4384", 14f, 14f, 0f, 26f),
-        "worship" to RaffleTitleBannerSpec("worship", "/assets/raffle/worship-title.webp", 0.59f, 0.53f, "#463778", 26f, 12f, 0f, 26f),
-        "muscle" to RaffleTitleBannerSpec("muscle", "/assets/raffle/muscle-frame.webp", 0.50f, 0.57f, "#674326", 14f, 14f, 0f, 26f),
-    )
+    val RAFFLE_TITLE_BANNERS: Map<String, RaffleTitleBannerSpec> =
+        mapOf(
+            "maid" to RaffleTitleBannerSpec("maid", "/assets/raffle/collection/maid-title.webp", 0.50f, 0.49f, "#29466c", 14f, 14f, 136f, 30f),
+            "whalepunch" to RaffleTitleBannerSpec("whalepunch", "/assets/raffle/title-layout-v2/whalepunch-title.webp", 0.50f, 0.55f, "#203d72", 14f, 14f, 136f, 30f),
+            "nightdevil" to RaffleTitleBannerSpec("nightdevil", "/assets/raffle/collection/nightdevil-title.webp", 0.50f, 0.47f, "#513d66", 14f, 14f, 136f, 30f),
+            "whalebuddy" to RaffleTitleBannerSpec("whalebuddy", "/assets/raffle/collection/whalebuddy-title.webp", 0.43f, 0.58f, "#305a89", 14f, 14f, 136f, 30f),
+            "gpt" to RaffleTitleBannerSpec("gpt", "/assets/raffle/collection/gpt-title.webp", 0.50f, 0.50f, "#67528a", 14f, 14f, 136f, 30f),
+            "gemini" to RaffleTitleBannerSpec("gemini", "/assets/raffle/collection/gemini-title.webp", 0.48f, 0.58f, "#624785", 14f, 14f, 148f, 30f),
+            "whitedragon" to RaffleTitleBannerSpec("whitedragon", "/assets/raffle/collection/whitedragon-title.webp", 0.50f, 0.46f, "#705443", 14f, 14f, 136f, 30f),
+            "deepseek" to RaffleTitleBannerSpec("deepseek", "/assets/raffle/v2/deepseek-title.webp", 0.49f, 0.58f, "#254f86", 14f, 14f, 0f, 26f),
+            "deepseekupgrade" to RaffleTitleBannerSpec("deepseekupgrade", "/assets/raffle/collection/deepseekupgrade-title.webp", 0.50f, 0.61f, "#203e70", 14f, 14f, 0f, 26f),
+            "mona" to RaffleTitleBannerSpec("mona", "/assets/raffle/mona-title.webp", 0.50f, 0.55f, "#4c4384", 14f, 14f, 0f, 26f),
+            "worship" to RaffleTitleBannerSpec("worship", "/assets/raffle/worship-title.webp", 0.59f, 0.53f, "#463778", 26f, 12f, 0f, 26f),
+            "muscle" to RaffleTitleBannerSpec("muscle", "/assets/raffle/muscle-frame.webp", 0.50f, 0.57f, "#674326", 14f, 14f, 0f, 26f),
+        )
 
-    fun ensureReadableNickColors(colors: List<Color>, isDarkTheme: Boolean): List<Color> {
+    fun ensureReadableNickColors(
+        colors: List<Color>,
+        isDarkTheme: Boolean,
+    ): List<Color> {
         if (!isDarkTheme || colors.isEmpty()) return colors
         return colors.map { c ->
             if (c != Color.Transparent && c.alpha > 0.1f && c.luminance() < 0.08f) {
@@ -919,58 +1069,63 @@ object ChatBubbleCosmetics {
         includeTimeline: Boolean,
     ): BubblePseudoLayer? {
         val hasShape = layer.shapeFillColor != null || layer.shapeBorderColor != null || layer.shadowDot != null
-        val mappedBgs = if (cssPrefix != null) {
-            layer.bgImagesBottomToTop.map { bg ->
-                BubbleBgImageSpec(
-                    sourceUrl = "$cssPrefix:${bg.urlIdx}",
-                    widthDp = bg.widthDp,
-                    widthFraction = bg.widthFraction,
-                    widthSubFromFullDp = bg.widthSubFromFullDp,
-                    heightDp = bg.heightDp,
-                    heightFraction = bg.heightFraction,
-                    alignCenterX = bg.alignCenterX,
-                    offsetXDp = bg.offsetXDp,
-                    offsetRightDp = bg.offsetRightDp,
-                    alignCenterY = bg.alignCenterY,
-                    offsetYDp = bg.offsetYDp,
-                    offsetBottomDp = bg.offsetBottomDp,
-                    scaleMode = bg.scaleMode,
+        val mappedBgs =
+            if (cssPrefix != null) {
+                layer.bgImagesBottomToTop.map { bg ->
+                    BubbleBgImageSpec(
+                        sourceUrl = "$cssPrefix:${bg.urlIdx}",
+                        widthDp = bg.widthDp,
+                        widthFraction = bg.widthFraction,
+                        widthSubFromFullDp = bg.widthSubFromFullDp,
+                        heightDp = bg.heightDp,
+                        heightFraction = bg.heightFraction,
+                        alignCenterX = bg.alignCenterX,
+                        offsetXDp = bg.offsetXDp,
+                        offsetRightDp = bg.offsetRightDp,
+                        alignCenterY = bg.alignCenterY,
+                        offsetYDp = bg.offsetYDp,
+                        offsetBottomDp = bg.offsetBottomDp,
+                        scaleMode = bg.scaleMode,
+                    )
+                }
+            } else {
+                emptyList()
+            }
+        val mappedNs =
+            layer.nineSlice?.let { ns ->
+                val nsSrc =
+                    when {
+                        ns.urlIdx == -1 -> parentFallbackUrl
+                        cssPrefix != null -> "$cssPrefix:${ns.urlIdx}"
+                        else -> null
+                    } ?: return@let null
+                NineSliceSpec(
+                    sourceUrl = nsSrc,
+                    sliceTop = ns.sliceTop,
+                    sliceRight = ns.sliceRight,
+                    sliceBottom = ns.sliceBottom,
+                    sliceLeft = ns.sliceLeft,
+                    isPercentSlice = ns.isPercentSlice,
+                    borderTopDp = ns.borderTopDp,
+                    borderRightDp = ns.borderRightDp,
+                    borderBottomDp = ns.borderBottomDp,
+                    borderLeftDp = ns.borderLeftDp,
+                    outsetTopDp = ns.outsetTopDp,
+                    outsetRightDp = ns.outsetRightDp,
+                    outsetBottomDp = ns.outsetBottomDp,
+                    outsetLeftDp = ns.outsetLeftDp,
                 )
             }
-        } else {
-            emptyList()
-        }
-        val mappedNs = layer.nineSlice?.let { ns ->
-            val nsSrc = when {
-                ns.urlIdx == -1 -> parentFallbackUrl
-                cssPrefix != null -> "$cssPrefix:${ns.urlIdx}"
-                else -> null
-            } ?: return@let null
-            NineSliceSpec(
-                sourceUrl = nsSrc,
-                sliceTop = ns.sliceTop,
-                sliceRight = ns.sliceRight,
-                sliceBottom = ns.sliceBottom,
-                sliceLeft = ns.sliceLeft,
-                isPercentSlice = ns.isPercentSlice,
-                borderTopDp = ns.borderTopDp,
-                borderRightDp = ns.borderRightDp,
-                borderBottomDp = ns.borderBottomDp,
-                borderLeftDp = ns.borderLeftDp,
-                outsetTopDp = ns.outsetTopDp,
-                outsetRightDp = ns.outsetRightDp,
-                outsetBottomDp = ns.outsetBottomDp,
-                outsetLeftDp = ns.outsetLeftDp,
-            )
-        }
-        val mappedTimeline = if (includeTimeline && layer.timelineFrames.isNotEmpty() && layer.timelinePeriodMs > 0L) {
-            val frames = layer.timelineFrames.mapNotNull { f ->
-                mapSingleParsedPseudoLayer(f, cssPrefix, parentFallbackUrl, includeTimeline = false)
+        val mappedTimeline =
+            if (includeTimeline && layer.timelineFrames.isNotEmpty() && layer.timelinePeriodMs > 0L) {
+                val frames =
+                    layer.timelineFrames.mapNotNull { f ->
+                        mapSingleParsedPseudoLayer(f, cssPrefix, parentFallbackUrl, includeTimeline = false)
+                    }
+                if (frames.isNotEmpty()) PseudoLayerTimeline(layer.timelinePeriodMs, frames) else null
+            } else {
+                null
             }
-            if (frames.isNotEmpty()) PseudoLayerTimeline(layer.timelinePeriodMs, frames) else null
-        } else {
-            null
-        }
         if (!hasShape && mappedBgs.isEmpty() && mappedNs == null && mappedTimeline == null) return null
         return BubblePseudoLayer(
             topDp = layer.topDp,
@@ -1007,9 +1162,10 @@ object ChatBubbleCosmetics {
         layers: List<ParsedPseudoLayer>,
         cssPrefix: String?,
         parentFallbackUrl: String? = null,
-    ): List<BubblePseudoLayer> = layers.mapNotNull { layer ->
-        mapSingleParsedPseudoLayer(layer, cssPrefix, parentFallbackUrl, includeTimeline = true)
-    }
+    ): List<BubblePseudoLayer> =
+        layers.mapNotNull { layer ->
+            mapSingleParsedPseudoLayer(layer, cssPrefix, parentFallbackUrl, includeTimeline = true)
+        }
 
     private fun buildTitleFrameParts(
         id: String,
@@ -1024,55 +1180,61 @@ object ChatBubbleCosmetics {
         val effSecHex = if (isDarkTheme) (dynTitle.darkSecondaryBgHex ?: dynTitle.secondaryBgHex ?: effBgHex) else (dynTitle.secondaryBgHex ?: effBgHex)
         val effTextHex = if (isDarkTheme) (dynTitle.darkTextHex ?: dynTitle.textHex) else dynTitle.textHex
         val effBorderHex = if (isDarkTheme) (dynTitle.darkBorderHex ?: dynTitle.borderHex) else dynTitle.borderHex
-        val baseSrc = when {
-            !dynTitle.hasNineSlice -> null
-            legacyDarkFallback -> "community-css-dark:$id:title:$titleCssSha:${dynTitle.baseUrlIdx}"
-            isDarkTheme && dynTitle.darkHasImageVariant -> "community-css:$id:title:$titleCssSha:${dynTitle.baseUrlIdx}"
-            titleImg != null && dynTitle.baseUrlIdx == 0 -> titleImg
-            else -> "community-css:$id:title:$titleCssSha:${dynTitle.baseUrlIdx}"
-        }
-        val nineSlice = if (dynTitle.hasNineSlice && baseSrc != null) {
-            NineSliceSpec(
-                sourceUrl = baseSrc,
-                sliceTop = dynTitle.sliceTop,
-                sliceRight = dynTitle.sliceRight,
-                sliceBottom = dynTitle.sliceBottom,
-                sliceLeft = dynTitle.sliceLeft,
-                isPercentSlice = dynTitle.isPercentSlice,
-                borderTopDp = dynTitle.borderImgTopDp,
-                borderRightDp = dynTitle.borderImgRightDp,
-                borderBottomDp = dynTitle.borderImgBottomDp,
-                borderLeftDp = dynTitle.borderImgLeftDp,
-                outsetTopDp = dynTitle.outsetTopDp,
-                outsetRightDp = dynTitle.outsetRightDp,
-                outsetBottomDp = dynTitle.outsetBottomDp,
-                outsetLeftDp = dynTitle.outsetLeftDp,
-            )
-        } else {
-            null
-        }
+        val baseSrc =
+            when {
+                !dynTitle.hasNineSlice -> null
+                legacyDarkFallback -> "community-css-dark:$id:title:$titleCssSha:${dynTitle.baseUrlIdx}"
+                isDarkTheme && dynTitle.darkHasImageVariant -> "community-css:$id:title:$titleCssSha:${dynTitle.baseUrlIdx}"
+                titleImg != null && dynTitle.baseUrlIdx == 0 -> titleImg
+                else -> "community-css:$id:title:$titleCssSha:${dynTitle.baseUrlIdx}"
+            }
+        val nineSlice =
+            if (dynTitle.hasNineSlice && baseSrc != null) {
+                NineSliceSpec(
+                    sourceUrl = baseSrc,
+                    sliceTop = dynTitle.sliceTop,
+                    sliceRight = dynTitle.sliceRight,
+                    sliceBottom = dynTitle.sliceBottom,
+                    sliceLeft = dynTitle.sliceLeft,
+                    isPercentSlice = dynTitle.isPercentSlice,
+                    borderTopDp = dynTitle.borderImgTopDp,
+                    borderRightDp = dynTitle.borderImgRightDp,
+                    borderBottomDp = dynTitle.borderImgBottomDp,
+                    borderLeftDp = dynTitle.borderImgLeftDp,
+                    outsetTopDp = dynTitle.outsetTopDp,
+                    outsetRightDp = dynTitle.outsetRightDp,
+                    outsetBottomDp = dynTitle.outsetBottomDp,
+                    outsetLeftDp = dynTitle.outsetLeftDp,
+                )
+            } else {
+                null
+            }
         val lightCssPrefix = titleCssSha?.let { "community-css:$id:title:$it" }
-        val parentFallbackUrl = titleImg ?: if (dynTitle.hasBaseImageUrl && lightCssPrefix != null) {
-            "$lightCssPrefix:${dynTitle.baseUrlIdx}"
-        } else {
-            null
-        }
-        val mappedPseudo = dynTitle.pseudoLayers.mapNotNull { layer ->
-            mapSingleParsedPseudoLayer(layer, lightCssPrefix, parentFallbackUrl, includeTimeline = includeTimeline)
-        }
-        val bgColorsList = if (dynTitle.hasNineSlice) {
-            emptyList()
-        } else if (dynTitle.fillMode == "grad") {
-            listOf(parseHexColorPure(effBgHex), parseHexColorPure(effSecHex))
-        } else {
-            val c = parseHexColorPure(effBgHex)
-            if (c != Color.Transparent) listOf(c) else emptyList()
-        }
+        val parentFallbackUrl =
+            titleImg ?: if (dynTitle.hasBaseImageUrl && lightCssPrefix != null) {
+                "$lightCssPrefix:${dynTitle.baseUrlIdx}"
+            } else {
+                null
+            }
+        val mappedPseudo =
+            dynTitle.pseudoLayers.mapNotNull { layer ->
+                mapSingleParsedPseudoLayer(layer, lightCssPrefix, parentFallbackUrl, includeTimeline = includeTimeline)
+            }
+        val bgColorsList =
+            if (dynTitle.hasNineSlice) {
+                emptyList()
+            } else if (dynTitle.fillMode == "grad") {
+                listOf(parseHexColorPure(effBgHex), parseHexColorPure(effSecHex))
+            } else {
+                val c = parseHexColorPure(effBgHex)
+                if (c != Color.Transparent) listOf(c) else emptyList()
+            }
         val borderGrad = if (dynTitle.hasNineSlice) null else dynTitle.borderGradientColors
-        val effBorderCol = when {
-            dynTitle.hasNineSlice || borderGrad != null -> Color.Transparent
-            else -> parseHexColorPure(effBorderHex)
-        }
+        val effBorderCol =
+            when {
+                dynTitle.hasNineSlice || borderGrad != null -> Color.Transparent
+                else -> parseHexColorPure(effBorderHex)
+            }
         return TitleTimelineFrame(
             bgColors = bgColorsList,
             bgAngleDeg = dynTitle.bgAngleDeg,
@@ -1095,26 +1257,29 @@ object ChatBubbleCosmetics {
         val titleImg = skin?.titleImgSha?.let { "$ORIGIN/api/community-skins/image/$it" }
         val titleCssSha = skin?.titleCssSha
         val themeKey = if (isDarkTheme) "dark" else "light"
-        val dynTitle = titleCssSha?.takeIf { it.isNotBlank() }?.let { sha ->
-            dynamicParsedTitles["$sha:$themeKey"] ?: dynamicParsedTitles[sha]
-        }
+        val dynTitle =
+            titleCssSha?.takeIf { it.isNotBlank() }?.let { sha ->
+                dynamicParsedTitles["$sha:$themeKey"] ?: dynamicParsedTitles[sha]
+            }
         if (dynTitle != null) {
-            val legacyDarkFallback = isDarkTheme &&
-                dynTitle.darkHasImageVariant &&
-                !dynamicParsedTitles.containsKey("$titleCssSha:dark")
+            val legacyDarkFallback =
+                isDarkTheme &&
+                    dynTitle.darkHasImageVariant &&
+                    !dynamicParsedTitles.containsKey("$titleCssSha:dark")
             val effBgHex = if (isDarkTheme) (dynTitle.darkBgHex ?: dynTitle.bgHex) else dynTitle.bgHex
             val effSecHex = if (isDarkTheme) (dynTitle.darkSecondaryBgHex ?: dynTitle.secondaryBgHex ?: effBgHex) else (dynTitle.secondaryBgHex ?: effBgHex)
             val effTextHex = if (isDarkTheme) (dynTitle.darkTextHex ?: dynTitle.textHex) else dynTitle.textHex
             val effBorderHex = if (isDarkTheme) (dynTitle.darkBorderHex ?: dynTitle.borderHex) else dynTitle.borderHex
-            val baseFrame = buildTitleFrameParts(
-                id = id,
-                titleImg = titleImg,
-                titleCssSha = titleCssSha,
-                dynTitle = dynTitle,
-                isDarkTheme = isDarkTheme,
-                legacyDarkFallback = legacyDarkFallback,
-                includeTimeline = true,
-            )
+            val baseFrame =
+                buildTitleFrameParts(
+                    id = id,
+                    titleImg = titleImg,
+                    titleCssSha = titleCssSha,
+                    dynTitle = dynTitle,
+                    isDarkTheme = isDarkTheme,
+                    legacyDarkFallback = legacyDarkFallback,
+                    includeTimeline = true,
+                )
             var topRes = 0f
             var endRes = 0f
             var botRes = 0f
@@ -1131,54 +1296,58 @@ object ChatBubbleCosmetics {
                     botRes = max(botRes, ns.outsetBottomDp)
                 }
             }
-            val mappedTimeline = if (dynTitle.timelineFrames.isNotEmpty() && dynTitle.timelinePeriodMs > 0L) {
-                CommunityTitleTimeline(
-                    periodMs = dynTitle.timelinePeriodMs,
-                    frames = dynTitle.timelineFrames.map { f ->
-                        buildTitleFrameParts(
-                            id = id,
-                            titleImg = titleImg,
-                            titleCssSha = titleCssSha,
-                            dynTitle = f,
-                            isDarkTheme = isDarkTheme,
-                            legacyDarkFallback = legacyDarkFallback,
-                            includeTimeline = false,
-                        )
-                    },
+            val mappedTimeline =
+                if (dynTitle.timelineFrames.isNotEmpty() && dynTitle.timelinePeriodMs > 0L) {
+                    CommunityTitleTimeline(
+                        periodMs = dynTitle.timelinePeriodMs,
+                        frames =
+                            dynTitle.timelineFrames.map { f ->
+                                buildTitleFrameParts(
+                                    id = id,
+                                    titleImg = titleImg,
+                                    titleCssSha = titleCssSha,
+                                    dynTitle = f,
+                                    isDarkTheme = isDarkTheme,
+                                    legacyDarkFallback = legacyDarkFallback,
+                                    includeTimeline = false,
+                                )
+                            },
+                    )
+                } else {
+                    null
+                }
+            val renderSpec =
+                CommunityTitleRenderSpec(
+                    fixedHeightDp = dynTitle.fixedHeightDp,
+                    minHeightDp = dynTitle.minHeightDp,
+                    padTopDp = dynTitle.padTopDp,
+                    padRightDp = dynTitle.padRightDp,
+                    padBottomDp = dynTitle.padBottomDp,
+                    padLeftDp = dynTitle.padLeftDp,
+                    startOverflowReserveDp = startRes,
+                    endOverflowReserveDp = endRes,
+                    topOverflowReserveDp = topRes,
+                    bottomOverflowReserveDp = botRes,
+                    bgColors = baseFrame.bgColors,
+                    bgAngleDeg = baseFrame.bgAngleDeg,
+                    borderColor = baseFrame.borderColor,
+                    borderWidthDp =
+                        when {
+                            dynTitle.hasNineSlice -> 0f
+                            baseFrame.borderGradientColors != null -> dynTitle.borderWidthDp.coerceAtLeast(1.2f)
+                            else -> dynTitle.borderWidthDp
+                        },
+                    cornerRadiiDp = dynTitle.cornerRadiiDp ?: listOf(999f, 999f, 999f, 999f),
+                    textColor = baseFrame.textColor,
+                    fontWeight = dynTitle.fontWeight,
+                    letterSpacingSp = dynTitle.letterSpacingSp,
+                    textShadowColor = if (isDarkTheme && dynTitle.hasNineSlice) Color(0xC818081E) else null,
+                    nineSliceSpec = baseFrame.nineSliceSpec,
+                    pseudoLayers = baseFrame.pseudoLayers,
+                    borderGradientColors = baseFrame.borderGradientColors,
+                    visualAnim = dynTitle.visualAnim,
+                    animationTimeline = mappedTimeline,
                 )
-            } else {
-                null
-            }
-            val renderSpec = CommunityTitleRenderSpec(
-                fixedHeightDp = dynTitle.fixedHeightDp,
-                minHeightDp = dynTitle.minHeightDp,
-                padTopDp = dynTitle.padTopDp,
-                padRightDp = dynTitle.padRightDp,
-                padBottomDp = dynTitle.padBottomDp,
-                padLeftDp = dynTitle.padLeftDp,
-                startOverflowReserveDp = startRes,
-                endOverflowReserveDp = endRes,
-                topOverflowReserveDp = topRes,
-                bottomOverflowReserveDp = botRes,
-                bgColors = baseFrame.bgColors,
-                bgAngleDeg = baseFrame.bgAngleDeg,
-                borderColor = baseFrame.borderColor,
-                borderWidthDp = when {
-                    dynTitle.hasNineSlice -> 0f
-                    baseFrame.borderGradientColors != null -> dynTitle.borderWidthDp.coerceAtLeast(1.2f)
-                    else -> dynTitle.borderWidthDp
-                },
-                cornerRadiiDp = dynTitle.cornerRadiiDp ?: listOf(999f, 999f, 999f, 999f),
-                textColor = baseFrame.textColor,
-                fontWeight = dynTitle.fontWeight,
-                letterSpacingSp = dynTitle.letterSpacingSp,
-                textShadowColor = if (isDarkTheme && dynTitle.hasNineSlice) Color(0xC818081E) else null,
-                nineSliceSpec = baseFrame.nineSliceSpec,
-                pseudoLayers = baseFrame.pseudoLayers,
-                borderGradientColors = baseFrame.borderGradientColors,
-                visualAnim = dynTitle.visualAnim,
-                animationTimeline = mappedTimeline,
-            )
             return ResolvedTitleChip(
                 key = "community:$id",
                 label = dynTitle.overrideLabel?.takeIf { it.isNotBlank() } ?: label,
@@ -1201,11 +1370,12 @@ object ChatBubbleCosmetics {
             )
         }
 
-        val missingDynamicCss = when {
-            skin == null -> if (id != "aurora-preset" && BadgeAndCosmeticRegistry.isValidCommunitySlug(id)) "catalog:$id" else null
-            !titleCssSha.isNullOrBlank() -> "$id:title:$titleCssSha"
-            else -> null
-        }
+        val missingDynamicCss =
+            when {
+                skin == null -> if (id != "aurora-preset" && BadgeAndCosmeticRegistry.isValidCommunitySlug(id)) "catalog:$id" else null
+                !titleCssSha.isNullOrBlank() -> "$id:title:$titleCssSha"
+                else -> null
+            }
 
         val titleSlice = skin?.titleSlice
         if (titleImg != null && titleSlice != null) {
@@ -1219,25 +1389,27 @@ object ChatBubbleCosmetics {
             val bLeft = (sLeft * 0.5f).coerceIn(8f, 20f)
             val bgHex = if (isDarkTheme) "#273244" else "#EEF2F6"
             val fgHex = if (isDarkTheme) "#F1F5F9" else "#334155"
-            val renderSpec = CommunityTitleRenderSpec(
-                minHeightDp = 22f,
-                padTopDp = bTop.coerceIn(2f, 6f),
-                padRightDp = bRight.coerceIn(8f, 16f),
-                padBottomDp = bBottom.coerceIn(2f, 6f),
-                padLeftDp = bLeft.coerceIn(8f, 16f),
-                textColor = parseHexColorPure(fgHex),
-                nineSliceSpec = NineSliceSpec(
-                    sourceUrl = titleImg,
-                    sliceTop = sTop,
-                    sliceRight = sRight,
-                    sliceBottom = sBottom,
-                    sliceLeft = sLeft,
-                    borderTopDp = bTop,
-                    borderRightDp = bRight,
-                    borderBottomDp = bBottom,
-                    borderLeftDp = bLeft,
-                ),
-            )
+            val renderSpec =
+                CommunityTitleRenderSpec(
+                    minHeightDp = 22f,
+                    padTopDp = bTop.coerceIn(2f, 6f),
+                    padRightDp = bRight.coerceIn(8f, 16f),
+                    padBottomDp = bBottom.coerceIn(2f, 6f),
+                    padLeftDp = bLeft.coerceIn(8f, 16f),
+                    textColor = parseHexColorPure(fgHex),
+                    nineSliceSpec =
+                        NineSliceSpec(
+                            sourceUrl = titleImg,
+                            sliceTop = sTop,
+                            sliceRight = sRight,
+                            sliceBottom = sBottom,
+                            sliceLeft = sLeft,
+                            borderTopDp = bTop,
+                            borderRightDp = bRight,
+                            borderBottomDp = bBottom,
+                            borderLeftDp = bLeft,
+                        ),
+                )
             return ResolvedTitleChip(
                 key = "community:$id",
                 label = label,
@@ -1279,8 +1451,9 @@ object ChatBubbleCosmetics {
         val themeKey = if (isDarkTheme) "dark" else "light"
         val parsed = dynamicParsedBadges["$cssSha:$themeKey"] ?: dynamicParsedBadges[cssSha] ?: return null
         val lightPrefix = "community-css:$id:badge:$cssSha"
-        val parentFallback = imgSha?.let { "$ORIGIN/api/community-skins/image/$it" }
-            ?: if (parsed.hasBaseImage) "$lightPrefix:${parsed.baseUrlIdx}" else null
+        val parentFallback =
+            imgSha?.let { "$ORIGIN/api/community-skins/image/$it" }
+                ?: if (parsed.hasBaseImage) "$lightPrefix:${parsed.baseUrlIdx}" else null
         val mappedPseudo = mapParsedPseudoLayers(parsed.pseudoLayers, lightPrefix, parentFallbackUrl = parentFallback)
         var topRes = 0f
         var rightRes = 0f
@@ -1292,26 +1465,30 @@ object ChatBubbleCosmetics {
             layer.bottomDp?.takeIf { it < 0f }?.let { bottomRes = max(bottomRes, -it) }
             layer.leftDp?.takeIf { it < 0f }?.let { leftRes = max(leftRes, -it) }
         }
-        val mappedTimeline = if (parsed.timelineFrames.isNotEmpty() && parsed.timelinePeriodMs > 0L) {
-            CommunityBadgeTimeline(
-                periodMs = parsed.timelinePeriodMs,
-                frames = parsed.timelineFrames.map { f ->
-                    val fFallback = imgSha?.let { "$ORIGIN/api/community-skins/image/$it" }
-                        ?: if (f.hasBaseImage) "$lightPrefix:${f.baseUrlIdx}" else null
-                    BadgeTimelineFrame(
-                        baseUrlIdx = f.baseUrlIdx,
-                        spriteCol = f.spriteCol,
-                        spriteRow = f.spriteRow,
-                        pseudoLayers = f.pseudoLayers.mapNotNull { l ->
-                            mapSingleParsedPseudoLayer(l, lightPrefix, fFallback, includeTimeline = false)
+        val mappedTimeline =
+            if (parsed.timelineFrames.isNotEmpty() && parsed.timelinePeriodMs > 0L) {
+                CommunityBadgeTimeline(
+                    periodMs = parsed.timelinePeriodMs,
+                    frames =
+                        parsed.timelineFrames.map { f ->
+                            val fFallback =
+                                imgSha?.let { "$ORIGIN/api/community-skins/image/$it" }
+                                    ?: if (f.hasBaseImage) "$lightPrefix:${f.baseUrlIdx}" else null
+                            BadgeTimelineFrame(
+                                baseUrlIdx = f.baseUrlIdx,
+                                spriteCol = f.spriteCol,
+                                spriteRow = f.spriteRow,
+                                pseudoLayers =
+                                    f.pseudoLayers.mapNotNull { l ->
+                                        mapSingleParsedPseudoLayer(l, lightPrefix, fFallback, includeTimeline = false)
+                                    },
+                                opacity = f.opacity,
+                            )
                         },
-                        opacity = f.opacity,
-                    )
-                },
-            )
-        } else {
-            null
-        }
+                )
+            } else {
+                null
+            }
         return CommunityBadgeRenderSpec(
             widthDp = parsed.widthDp,
             heightDp = parsed.heightDp,
@@ -1333,9 +1510,10 @@ object ChatBubbleCosmetics {
         )
     }
 
-    private val CSS_URL_TOKEN_RE = Regex(
-        """url\(\s*(?:"([^"]+)"|'([^']+)'|([^'")\s]+))\s*\)""",
-    )
+    private val CSS_URL_TOKEN_RE =
+        Regex(
+            """url\(\s*(?:"([^"]+)"|'([^']+)'|([^'")\s]+))\s*\)""",
+        )
 
     data class ParsedPseudoBgImage(
         val urlIdx: Int,
@@ -1618,13 +1796,21 @@ object ChatBubbleCosmetics {
                 when {
                     p == "from" -> out.add(0f)
                     p == "to" -> out.add(100f)
-                    p.endsWith("%") -> p.removeSuffix("%").trim().toFloatOrNull()?.let { out.add(it) }
+                    p.endsWith("%") ->
+                        p
+                            .removeSuffix("%")
+                            .trim()
+                            .toFloatOrNull()
+                            ?.let { out.add(it) }
                 }
             }
             return out
         }
 
-        fun scanBlocks(src: String, onBlock: (String, String) -> Unit) {
+        fun scanBlocks(
+            src: String,
+            onBlock: (String, String) -> Unit,
+        ) {
             val clean = src.trimStart('\uFEFF')
             val len = clean.length
             var i = 0
@@ -1691,22 +1877,25 @@ object ChatBubbleCosmetics {
         fun shouldIncludeMedia(mediaHeader: String): Boolean {
             val low = mediaHeader.lowercase()
             if (low.contains("prefers-reduced-motion") && low.contains("reduce")) return false
-            val minWidthPx = Regex("""min-width\s*:\s*(\d+(?:\.\d+)?)\s*(px|r?em)?""")
-                .findAll(low)
-                .mapNotNull { m ->
-                    val v = m.groupValues[1].toFloatOrNull() ?: return@mapNotNull null
-                    when (m.groupValues[2].lowercase()) {
-                        "rem" -> v * 16f
-                        "em" -> v * 15f
-                        else -> v
-                    }
-                }
-                .maxOrNull()
+            val minWidthPx =
+                Regex("""min-width\s*:\s*(\d+(?:\.\d+)?)\s*(px|r?em)?""")
+                    .findAll(low)
+                    .mapNotNull { m ->
+                        val v = m.groupValues[1].toFloatOrNull() ?: return@mapNotNull null
+                        when (m.groupValues[2].lowercase()) {
+                            "rem" -> v * 16f
+                            "em" -> v * 15f
+                            else -> v
+                        }
+                    }.maxOrNull()
             if (minWidthPx != null && minWidthPx > 600f) return false
             return true
         }
 
-        fun parseKeyframesBody(kfName: String, kfBody: String) {
+        fun parseKeyframesBody(
+            kfName: String,
+            kfBody: String,
+        ) {
             val tightMap = LinkedHashMap<String, Pair<Float, String>>()
             val broadMap = LinkedHashMap<String, Pair<Float, String>>()
             val fullStops = ArrayList<Pair<Float, String>>()
@@ -1756,8 +1945,12 @@ object ChatBubbleCosmetics {
                     when {
                         low.startsWith("@property") -> {
                             val propName = Regex("""--[a-zA-Z0-9_-]+""").find(selector)?.value
-                            val initVal = Regex("""initial-value\s*:\s*([^;}]+)""", RegexOption.IGNORE_CASE)
-                                .find(body)?.groupValues?.get(1)?.trim()
+                            val initVal =
+                                Regex("""initial-value\s*:\s*([^;}]+)""", RegexOption.IGNORE_CASE)
+                                    .find(body)
+                                    ?.groupValues
+                                    ?.get(1)
+                                    ?.trim()
                             if (!propName.isNullOrBlank() && !initVal.isNullOrBlank()) {
                                 initialVars[propName] = initVal
                             }
@@ -1768,9 +1961,10 @@ object ChatBubbleCosmetics {
                             }
                         }
                         low.startsWith("@keyframes") || low.startsWith("@-webkit-keyframes") -> {
-                            val kfName = selector
-                                .replace(Regex("""^@(?:-\w+-)?keyframes\s+""", RegexOption.IGNORE_CASE), "")
-                                .trim()
+                            val kfName =
+                                selector
+                                    .replace(Regex("""^@(?:-\w+-)?keyframes\s+""", RegexOption.IGNORE_CASE), "")
+                                    .trim()
                             if (kfName.isNotEmpty()) {
                                 parseKeyframesBody(kfName, body)
                             }
@@ -1817,9 +2011,13 @@ object ChatBubbleCosmetics {
      * and `fill="url(%23id)"`, preferring active rule blocks (`::before` / `::after` included) and falling
      * back to `@keyframes` if no rule URLs exist.
      */
-    fun extractCssImageUrls(cssText: String, preferDark: Boolean = false): List<String> {
+    fun extractCssImageUrls(
+        cssText: String,
+        preferDark: Boolean = false,
+    ): List<String> {
         val cleaned = cssText.replace(CSS_COMMENT_RE, "")
         val ast = stripCssAtBlocks(cleaned)
+
         fun collectFromRules(target: List<Pair<String, String>>): List<String> {
             val out = ArrayList<String>()
             for ((_, body) in target) {
@@ -1831,14 +2029,16 @@ object ChatBubbleCosmetics {
             return out
         }
         val darkSelRe = Regex("""data-theme\s*=\s*["']?dark["']?""", RegexOption.IGNORE_CASE)
-        val darkRules = ast.rules.filter { (sel, _) ->
-            val low = sel.lowercase()
-            !low.contains(":not([data-theme") && darkSelRe.containsMatchIn(low)
-        }
-        val lightRules = ast.rules.filter { (sel, _) ->
-            val low = sel.lowercase()
-            low.contains(":not([data-theme") || !darkSelRe.containsMatchIn(low)
-        }
+        val darkRules =
+            ast.rules.filter { (sel, _) ->
+                val low = sel.lowercase()
+                !low.contains(":not([data-theme") && darkSelRe.containsMatchIn(low)
+            }
+        val lightRules =
+            ast.rules.filter { (sel, _) ->
+                val low = sel.lowercase()
+                low.contains(":not([data-theme") || !darkSelRe.containsMatchIn(low)
+            }
         val primary = if (preferDark && darkRules.isNotEmpty()) collectFromRules(darkRules) else collectFromRules(lightRules)
         if (primary.isNotEmpty()) return primary
         if (preferDark) {
@@ -1857,7 +2057,10 @@ object ChatBubbleCosmetics {
         return kfOut
     }
 
-    private fun resolveCssVars(raw: String, vars: Map<String, String>): String {
+    private fun resolveCssVars(
+        raw: String,
+        vars: Map<String, String>,
+    ): String {
         if (!raw.contains("var(", ignoreCase = true) || vars.isEmpty()) return raw
         var cur = raw
         val varPropRe = Regex("""^--[a-zA-Z0-9_-]+$""")
@@ -1908,13 +2111,14 @@ object ChatBubbleCosmetics {
                 val propName = (if (commaPos >= 0) cur.substring(idx + 4, commaPos) else cur.substring(idx + 4, innerEnd)).trim()
                 val fallback = if (commaPos >= 0) cur.substring(commaPos + 1, innerEnd).trim() else null
                 val resolvedVal = if (varPropRe.matches(propName)) vars[propName] else null
-                val replacement = when {
-                    !resolvedVal.isNullOrBlank() &&
-                        !resolvedVal.equals("initial", ignoreCase = true) &&
-                        !resolvedVal.equals("unset", ignoreCase = true) -> resolvedVal
-                    !fallback.isNullOrEmpty() -> fallback
-                    else -> null
-                }
+                val replacement =
+                    when {
+                        !resolvedVal.isNullOrBlank() &&
+                            !resolvedVal.equals("initial", ignoreCase = true) &&
+                            !resolvedVal.equals("unset", ignoreCase = true) -> resolvedVal
+                        !fallback.isNullOrEmpty() -> fallback
+                        else -> null
+                    }
                 if (replacement != null && replacement != cur.substring(idx, j)) {
                     sb.append(replacement)
                     changed = true
@@ -1953,7 +2157,11 @@ object ChatBubbleCosmetics {
     }
 
     private enum class CssMathUnit { NONE, PX, PCT }
-    private data class CssMathVal(val value: Float, val unit: CssMathUnit)
+
+    private data class CssMathVal(
+        val value: Float,
+        val unit: CssMathUnit,
+    )
 
     private fun formatCssMathNumber(v: Float): String {
         val clean = if (kotlin.math.abs(v) < 1e-4f) 0f else v
@@ -1965,7 +2173,10 @@ object ChatBubbleCosmetics {
         }
     }
 
-    private fun evalCssMathTokens(raw: String, emPx: Float = 15f): String {
+    private fun evalCssMathTokens(
+        raw: String,
+        emPx: Float = 15f,
+    ): String {
         val lowerCheck = raw.lowercase()
         if (!lowerCheck.contains("calc(") &&
             !lowerCheck.contains("clamp(") &&
@@ -1980,11 +2191,13 @@ object ChatBubbleCosmetics {
             val s = evalCssMathTokens(expr.trim(), emPx).trim()
             if (s.isEmpty() || s.contains("var(", ignoreCase = true)) return null
             var pos = 0
+
             fun skipWs() {
                 while (pos < s.length && s[pos].isWhitespace()) pos++
             }
 
             var parseExpression: () -> CssMathVal? = { null }
+
             fun parsePrimary(): CssMathVal? {
                 skipWs()
                 if (pos >= s.length) return null
@@ -2035,16 +2248,17 @@ object ChatBubbleCosmetics {
                     if (op != '*' && op != '/') break
                     pos++
                     val right = parseUnary() ?: return null
-                    left = if (op == '*') {
-                        when {
-                            left.unit == CssMathUnit.NONE -> CssMathVal(left.value * right.value, right.unit)
-                            right.unit == CssMathUnit.NONE -> CssMathVal(left.value * right.value, left.unit)
-                            else -> return null
+                    left =
+                        if (op == '*') {
+                            when {
+                                left.unit == CssMathUnit.NONE -> CssMathVal(left.value * right.value, right.unit)
+                                right.unit == CssMathUnit.NONE -> CssMathVal(left.value * right.value, left.unit)
+                                else -> return null
+                            }
+                        } else {
+                            if (right.unit != CssMathUnit.NONE || kotlin.math.abs(right.value) < 1e-6f) return null
+                            CssMathVal(left.value / right.value, left.unit)
                         }
-                    } else {
-                        if (right.unit != CssMathUnit.NONE || kotlin.math.abs(right.value) < 1e-6f) return null
-                        CssMathVal(left.value / right.value, left.unit)
-                    }
                 }
                 return left
             }
@@ -2063,15 +2277,16 @@ object ChatBubbleCosmetics {
                         break
                     }
                     val signR = if (op == '-') -right.value else right.value
-                    val resUnit = when {
-                        left.unit == right.unit -> left.unit
-                        left.unit == CssMathUnit.NONE && kotlin.math.abs(left.value) < 1e-5f -> right.unit
-                        right.unit == CssMathUnit.NONE && kotlin.math.abs(right.value) < 1e-5f -> left.unit
-                        else -> {
-                            left = null
-                            break
+                    val resUnit =
+                        when {
+                            left.unit == right.unit -> left.unit
+                            left.unit == CssMathUnit.NONE && kotlin.math.abs(left.value) < 1e-5f -> right.unit
+                            right.unit == CssMathUnit.NONE && kotlin.math.abs(right.value) < 1e-5f -> left.unit
+                            else -> {
+                                left = null
+                                break
+                            }
                         }
-                    }
                     left = CssMathVal(left.value + signR, resUnit)
                 }
                 left
@@ -2145,72 +2360,81 @@ object ChatBubbleCosmetics {
                 break
             }
             val inner = raw.substring(openParen + 1, j - 1)
-            val evaluated: String? = when (matchedName) {
-                "calc" -> evalSingleMathExpr(inner)?.let(::formatMathVal)
-                "min", "max" -> {
-                    val args = splitTopLevel(inner, onWhitespace = false).map { evalCssMathTokens(it, emPx) }
-                    val vals = args.map { evalSingleMathExpr(it) }
-                    if (vals.all { it != null } && vals.isNotEmpty()) {
-                        val nonNull = vals.filterNotNull()
-                        val targetUnit = nonNull.firstOrNull { it.unit != CssMathUnit.NONE }?.unit ?: CssMathUnit.NONE
-                        val allCompatible = nonNull.all { it.unit == targetUnit || (it.unit == CssMathUnit.NONE && (targetUnit == CssMathUnit.NONE || kotlin.math.abs(it.value) < 1e-5f)) }
-                        if (allCompatible) {
-                            val agg = if (matchedName == "min") nonNull.minOf { it.value } else nonNull.maxOf { it.value }
-                            formatMathVal(CssMathVal(agg, targetUnit))
+            val evaluated: String? =
+                when (matchedName) {
+                    "calc" -> evalSingleMathExpr(inner)?.let(::formatMathVal)
+                    "min", "max" -> {
+                        val args = splitTopLevel(inner, onWhitespace = false).map { evalCssMathTokens(it, emPx) }
+                        val vals = args.map { evalSingleMathExpr(it) }
+                        if (vals.all { it != null } && vals.isNotEmpty()) {
+                            val nonNull = vals.filterNotNull()
+                            val targetUnit = nonNull.firstOrNull { it.unit != CssMathUnit.NONE }?.unit ?: CssMathUnit.NONE
+                            val allCompatible = nonNull.all { it.unit == targetUnit || (it.unit == CssMathUnit.NONE && (targetUnit == CssMathUnit.NONE || kotlin.math.abs(it.value) < 1e-5f)) }
+                            if (allCompatible) {
+                                val agg = if (matchedName == "min") nonNull.minOf { it.value } else nonNull.maxOf { it.value }
+                                formatMathVal(CssMathVal(agg, targetUnit))
+                            } else {
+                                "$matchedName(${args.joinToString(", ")})"
+                            }
                         } else {
                             "$matchedName(${args.joinToString(", ")})"
                         }
-                    } else {
-                        "$matchedName(${args.joinToString(", ")})"
                     }
-                }
-                "clamp" -> {
-                    val args = splitTopLevel(inner, onWhitespace = false).map { evalCssMathTokens(it, emPx) }
-                    val vals = args.map { evalSingleMathExpr(it) }
-                    if (vals.size == 3 && vals.all { it != null }) {
-                        val nonNull = vals.filterNotNull()
-                        val targetUnit = nonNull.firstOrNull { it.unit != CssMathUnit.NONE }?.unit ?: CssMathUnit.NONE
-                        val allCompatible = nonNull.all { it.unit == targetUnit || (it.unit == CssMathUnit.NONE && (targetUnit == CssMathUnit.NONE || kotlin.math.abs(it.value) < 1e-5f)) }
-                        if (allCompatible) {
-                            val clamped = kotlin.math.max(nonNull[0].value, kotlin.math.min(nonNull[1].value, nonNull[2].value))
-                            formatMathVal(CssMathVal(clamped, targetUnit))
+                    "clamp" -> {
+                        val args = splitTopLevel(inner, onWhitespace = false).map { evalCssMathTokens(it, emPx) }
+                        val vals = args.map { evalSingleMathExpr(it) }
+                        if (vals.size == 3 && vals.all { it != null }) {
+                            val nonNull = vals.filterNotNull()
+                            val targetUnit = nonNull.firstOrNull { it.unit != CssMathUnit.NONE }?.unit ?: CssMathUnit.NONE
+                            val allCompatible = nonNull.all { it.unit == targetUnit || (it.unit == CssMathUnit.NONE && (targetUnit == CssMathUnit.NONE || kotlin.math.abs(it.value) < 1e-5f)) }
+                            if (allCompatible) {
+                                val clamped = kotlin.math.max(nonNull[0].value, kotlin.math.min(nonNull[1].value, nonNull[2].value))
+                                formatMathVal(CssMathVal(clamped, targetUnit))
+                            } else {
+                                "clamp(${args.joinToString(", ")})"
+                            }
                         } else {
                             "clamp(${args.joinToString(", ")})"
                         }
-                    } else {
-                        "clamp(${args.joinToString(", ")})"
                     }
-                }
-                "round" -> {
-                    val rawArgs = splitTopLevel(inner, onWhitespace = false).map { evalCssMathTokens(it, emPx) }
-                    val strategies = setOf("nearest", "up", "down", "to-zero")
-                    val firstLower = rawArgs.firstOrNull()?.trim()?.lowercase()
-                    val (strategy, valIdx) = if (firstLower in strategies && rawArgs.size >= 2) firstLower!! to 1 else "nearest" to 0
-                    val valueExpr = rawArgs.getOrNull(valIdx)?.let(::evalSingleMathExpr)
-                    val stepExpr = rawArgs.getOrNull(valIdx + 1)?.let(::evalSingleMathExpr)
-                    if (valueExpr != null) {
-                        val stepVal = stepExpr?.value ?: 1f
-                        if (kotlin.math.abs(stepVal) > 1e-6f && (stepExpr == null || stepExpr.unit == CssMathUnit.NONE || stepExpr.unit == valueExpr.unit)) {
-                            val q = valueExpr.value / stepVal
-                            val roundedQ = when (strategy) {
-                                "up" -> kotlin.math.ceil(q)
-                                "down" -> kotlin.math.floor(q)
-                                "to-zero" -> kotlin.math.truncate(q)
-                                else -> kotlin.math.round(q)
+                    "round" -> {
+                        val rawArgs = splitTopLevel(inner, onWhitespace = false).map { evalCssMathTokens(it, emPx) }
+                        val strategies = setOf("nearest", "up", "down", "to-zero")
+                        val firstLower = rawArgs.firstOrNull()?.trim()?.lowercase()
+                        val (strategy, valIdx) = if (firstLower in strategies && rawArgs.size >= 2) firstLower!! to 1 else "nearest" to 0
+                        val valueExpr = rawArgs.getOrNull(valIdx)?.let(::evalSingleMathExpr)
+                        val stepExpr = rawArgs.getOrNull(valIdx + 1)?.let(::evalSingleMathExpr)
+                        if (valueExpr != null) {
+                            val stepVal = stepExpr?.value ?: 1f
+                            if (kotlin.math.abs(stepVal) > 1e-6f && (stepExpr == null || stepExpr.unit == CssMathUnit.NONE || stepExpr.unit == valueExpr.unit)) {
+                                val q = valueExpr.value / stepVal
+                                val roundedQ =
+                                    when (strategy) {
+                                        "up" -> kotlin.math.ceil(q)
+                                        "down" -> kotlin.math.floor(q)
+                                        "to-zero" -> kotlin.math.truncate(q)
+                                        else -> kotlin.math.round(q)
+                                    }
+                                formatMathVal(CssMathVal(roundedQ * stepVal, valueExpr.unit))
+                            } else {
+                                null
                             }
-                            formatMathVal(CssMathVal(roundedQ * stepVal, valueExpr.unit))
-                        } else null
-                    } else null
+                        } else {
+                            null
+                        }
+                    }
+                    else -> null
                 }
-                else -> null
-            }
             sb.append(evaluated ?: raw.substring(matchIdx, j))
             i = j
         }
         return sb.toString()
     }
 
-    private fun parseLengthWithParentCap(raw: String, emPx: Float = 15f): Pair<Float?, Boolean> {
+    private fun parseLengthWithParentCap(
+        raw: String,
+        emPx: Float = 15f,
+    ): Pair<Float?, Boolean> {
         val evaluated = evalCssMathTokens(raw.replace("!important", "", ignoreCase = true).trim(), emPx)
         val minMatch = Regex("""^\s*min\((.*)\)\s*$""", RegexOption.IGNORE_CASE).matchEntire(evaluated)
         if (minMatch != null) {
@@ -2258,28 +2482,39 @@ object ChatBubbleCosmetics {
         val outset: List<Float>? = null,
     )
 
-    private fun parseBorderImageShorthand(raw: String, emPx: Float = 15f): ParsedBorderImageShorthand {
+    private fun parseBorderImageShorthand(
+        raw: String,
+        emPx: Float = 15f,
+    ): ParsedBorderImageShorthand {
         val cleaned = evalCssMathTokens(raw.replace("!important", "", ignoreCase = true).trim(), emPx)
         if (cleaned.equals("none", ignoreCase = true)) return ParsedBorderImageShorthand(clear = true)
         if (cleaned.equals("inherit", ignoreCase = true)) return ParsedBorderImageShorthand(inheritSource = true)
         val sections = splitTopLevelByChar(cleaned, '/')
         val sec0 = sections.getOrNull(0).orEmpty()
-        val urlIdx = Regex("""__URL_(\d+)__""").find(sec0)?.groupValues?.get(1)?.toIntOrNull()
+        val urlIdx =
+            Regex("""__URL_(\d+)__""")
+                .find(sec0)
+                ?.groupValues
+                ?.get(1)
+                ?.toIntOrNull()
         val inheritSource = Regex("""\binherit\b""", RegexOption.IGNORE_CASE).containsMatchIn(sec0)
         val clear = urlIdx == null && !inheritSource && Regex("""\bnone\b""", RegexOption.IGNORE_CASE).containsMatchIn(sec0)
         val hasFill = Regex("""\bfill\b""", RegexOption.IGNORE_CASE).containsMatchIn(sec0)
-        val sec0Clean = sec0
-            .replace(Regex("""__URL_\d+__"""), " ")
-            .replace(Regex("""\b(inherit|none|fill|stretch|repeat|round|space)\b""", RegexOption.IGNORE_CASE), " ")
+        val sec0Clean =
+            sec0
+                .replace(Regex("""__URL_\d+__"""), " ")
+                .replace(Regex("""\b(inherit|none|fill|stretch|repeat|round|space)\b""", RegexOption.IGNORE_CASE), " ")
         val sliceNums = expandBoxFour(parseBoxFourNumbers(sec0Clean, emPx))
-        val widthNums = sections.getOrNull(1)?.let { s ->
-            val stripped = s.replace(Regex("""\b(stretch|repeat|round|space)\b""", RegexOption.IGNORE_CASE), " ")
-            expandBoxFour(parseBoxFourNumbers(stripped, emPx))
-        }
-        val outsetNums = sections.getOrNull(2)?.let { s ->
-            val stripped = s.replace(Regex("""\b(stretch|repeat|round|space)\b""", RegexOption.IGNORE_CASE), " ")
-            expandBoxFour(parseBoxFourNumbers(stripped, emPx))
-        }
+        val widthNums =
+            sections.getOrNull(1)?.let { s ->
+                val stripped = s.replace(Regex("""\b(stretch|repeat|round|space)\b""", RegexOption.IGNORE_CASE), " ")
+                expandBoxFour(parseBoxFourNumbers(stripped, emPx))
+            }
+        val outsetNums =
+            sections.getOrNull(2)?.let { s ->
+                val stripped = s.replace(Regex("""\b(stretch|repeat|round|space)\b""", RegexOption.IGNORE_CASE), " ")
+                expandBoxFour(parseBoxFourNumbers(stripped, emPx))
+            }
         return ParsedBorderImageShorthand(
             urlIdx = urlIdx,
             inheritSource = inheritSource,
@@ -2301,7 +2536,10 @@ object ChatBubbleCosmetics {
         val bgColorRaw: String? = null,
     )
 
-    private fun parseBackgroundShorthand(raw: String, emPx: Float = 15f): List<ParsedBackgroundLayer> {
+    private fun parseBackgroundShorthand(
+        raw: String,
+        emPx: Float = 15f,
+    ): List<ParsedBackgroundLayer> {
         val cleaned = simplifyColorMix(evalCssMathTokens(raw.replace("!important", "", ignoreCase = true).trim(), emPx))
         if (cleaned.isEmpty() || cleaned.equals("none", ignoreCase = true)) return emptyList()
         val layers = splitTopLevel(cleaned, onWhitespace = false)
@@ -2321,8 +2559,12 @@ object ChatBubbleCosmetics {
 
             fun isColorToken(tok: String): Boolean {
                 val low = tok.lowercase()
-                if (low == "transparent" || low.startsWith("#") || low.startsWith("rgb(") ||
-                    low.startsWith("rgba(") || low.startsWith("hsl(") || low.startsWith("hsla(")
+                if (low == "transparent" ||
+                    low.startsWith("#") ||
+                    low.startsWith("rgb(") ||
+                    low.startsWith("rgba(") ||
+                    low.startsWith("hsl(") ||
+                    low.startsWith("hsla(")
                 ) {
                     return parseCssColor(tok) != null
                 }
@@ -2334,8 +2576,10 @@ object ChatBubbleCosmetics {
                 val urlM = Regex("""^__URL_(\d+)__$""").matchEntire(tok)
                 when {
                     urlM != null -> urlIdx = urlM.groupValues[1].toIntOrNull()
-                    low.startsWith("linear-gradient(") || low.startsWith("radial-gradient(") ||
-                        low.startsWith("conic-gradient(") || low.startsWith("repeating-linear-gradient(") ||
+                    low.startsWith("linear-gradient(") ||
+                        low.startsWith("radial-gradient(") ||
+                        low.startsWith("conic-gradient(") ||
+                        low.startsWith("repeating-linear-gradient(") ||
                         low.startsWith("repeating-radial-gradient(") -> gradientRaw = tok
                     low in repeatKeywords -> repeatRaw = low
                     low in boxKeywords -> boxRaw = low
@@ -2352,8 +2596,10 @@ object ChatBubbleCosmetics {
                     val urlM = Regex("""^__URL_(\d+)__$""").matchEntire(tok)
                     when {
                         urlM != null -> urlIdx = urlM.groupValues[1].toIntOrNull()
-                        low.startsWith("linear-gradient(") || low.startsWith("radial-gradient(") ||
-                            low.startsWith("conic-gradient(") || low.startsWith("repeating-linear-gradient(") ||
+                        low.startsWith("linear-gradient(") ||
+                            low.startsWith("radial-gradient(") ||
+                            low.startsWith("conic-gradient(") ||
+                            low.startsWith("repeating-linear-gradient(") ||
                             low.startsWith("repeating-radial-gradient(") -> gradientRaw = tok
                         low in repeatKeywords -> repeatRaw = low
                         low in boxKeywords -> boxRaw = low
@@ -2380,7 +2626,10 @@ object ChatBubbleCosmetics {
         }
     }
 
-    private fun splitTopLevelByChar(raw: String, sep: Char): List<String> {
+    private fun splitTopLevelByChar(
+        raw: String,
+        sep: Char,
+    ): List<String> {
         val out = ArrayList<String>()
         val cur = StringBuilder()
         var parenDepth = 0
@@ -2423,7 +2672,10 @@ object ChatBubbleCosmetics {
         return out
     }
 
-    private fun splitTopLevel(raw: String, onWhitespace: Boolean): List<String> {
+    private fun splitTopLevel(
+        raw: String,
+        onWhitespace: Boolean,
+    ): List<String> {
         val out = ArrayList<String>()
         val cur = StringBuilder()
         var parenDepth = 0
@@ -2460,7 +2712,10 @@ object ChatBubbleCosmetics {
         return out
     }
 
-    private fun parsePxLength(raw: String, emPx: Float = 15f): Float? {
+    private fun parsePxLength(
+        raw: String,
+        emPx: Float = 15f,
+    ): Float? {
         val cleaned = evalCssMathTokens(raw.replace("!important", "", ignoreCase = true).trim(), emPx)
         if (cleaned.isEmpty() || cleaned.equals("auto", ignoreCase = true)) return null
         val calcMatch = Regex("""^\s*calc\((.*)\)\s*$""", RegexOption.IGNORE_CASE).matchEntire(cleaned)
@@ -2474,13 +2729,14 @@ object ChatBubbleCosmetics {
             for (t in terms) {
                 val sign = if (t.groupValues[1] == "-") -1f else 1f
                 val n = t.groupValues[2].toFloatOrNull() ?: continue
-                val mult = when (t.groupValues[3].lowercase()) {
-                    "rem" -> 16f
-                    "em" -> emPx
-                    "vw" -> 3.9f
-                    "vh" -> 8.4f
-                    else -> 1f
-                }
+                val mult =
+                    when (t.groupValues[3].lowercase()) {
+                        "rem" -> 16f
+                        "em" -> emPx
+                        "vw" -> 3.9f
+                        "vh" -> 8.4f
+                        else -> 1f
+                    }
                 sum += sign * n * mult
             }
             return sum
@@ -2496,33 +2752,41 @@ object ChatBubbleCosmetics {
         }
     }
 
-    private fun parseBoxFourNumbers(raw: String, emPx: Float = 15f): List<Float> {
-        val evaluated = evalCssMathTokens(
-            raw.replace("!important", "", ignoreCase = true)
-                .replace("fill", "")
-                .replace("stretch", "")
-                .replace("round", ""),
-            emPx,
-        )
-        return Regex("""(-?\d*\.?\d+)(%|px|r?em|vw|vh)?""").findAll(evaluated).mapNotNull { m ->
-            val n = m.groupValues[1].toFloatOrNull() ?: return@mapNotNull null
-            when (m.groupValues[2].lowercase()) {
-                "rem" -> n * 16f
-                "em" -> n * emPx
-                "vw" -> n * 3.9f
-                "vh" -> n * 8.4f
-                else -> n
-            }
-        }.toList()
+    private fun parseBoxFourNumbers(
+        raw: String,
+        emPx: Float = 15f,
+    ): List<Float> {
+        val evaluated =
+            evalCssMathTokens(
+                raw
+                    .replace("!important", "", ignoreCase = true)
+                    .replace("fill", "")
+                    .replace("stretch", "")
+                    .replace("round", ""),
+                emPx,
+            )
+        return Regex("""(-?\d*\.?\d+)(%|px|r?em|vw|vh)?""")
+            .findAll(evaluated)
+            .mapNotNull { m ->
+                val n = m.groupValues[1].toFloatOrNull() ?: return@mapNotNull null
+                when (m.groupValues[2].lowercase()) {
+                    "rem" -> n * 16f
+                    "em" -> n * emPx
+                    "vw" -> n * 3.9f
+                    "vh" -> n * 8.4f
+                    else -> n
+                }
+            }.toList()
     }
 
-    private fun expandBoxFour(vals: List<Float>): List<Float>? = when (vals.size) {
-        0 -> null
-        1 -> listOf(vals[0], vals[0], vals[0], vals[0])
-        2 -> listOf(vals[0], vals[1], vals[0], vals[1])
-        3 -> listOf(vals[0], vals[1], vals[2], vals[1])
-        else -> listOf(vals[0], vals[1], vals[2], vals[3])
-    }
+    private fun expandBoxFour(vals: List<Float>): List<Float>? =
+        when (vals.size) {
+            0 -> null
+            1 -> listOf(vals[0], vals[0], vals[0], vals[0])
+            2 -> listOf(vals[0], vals[1], vals[0], vals[1])
+            3 -> listOf(vals[0], vals[1], vals[2], vals[1])
+            else -> listOf(vals[0], vals[1], vals[2], vals[3])
+        }
 
     private fun simplifyColorMix(raw: String): String {
         if (!raw.contains("color-mix(", ignoreCase = true)) return raw
@@ -2545,62 +2809,72 @@ object ChatBubbleCosmetics {
                 }
                 j++
             }
-            val inner = if (depth == 0) {
-                raw.substring(idx + "color-mix(".length, j - 1)
-            } else {
-                raw.substring(idx + "color-mix(".length)
-            }
-            val parts = splitTopLevel(inner, onWhitespace = false)
-            val resolved = if (parts.size >= 3) {
-                fun parseMixArg(arg: String): Pair<Color?, Float?> {
-                    val tokens = splitTopLevel(arg.trim(), onWhitespace = true)
-                    var pct: Float? = null
-                    val colTokens = ArrayList<String>(tokens.size)
-                    for (t in tokens) {
-                        val evalT = evalCssMathTokens(t)
-                        val m = Regex("""^(\d*\.?\d+)%$""").matchEntire(evalT.trim())
-                        if (m != null && pct == null) {
-                            pct = m.groupValues[1].toFloatOrNull()?.div(100f)
-                        } else {
-                            colTokens.add(evalT)
-                        }
-                    }
-                    val colStr = colTokens.joinToString(" ").trim()
-                    val col = when {
-                        colStr.equals("transparent", ignoreCase = true) -> Color.Transparent
-                        else -> CSS_COLOR_TOKEN_RE.find(colStr.lowercase())?.let { parseCssColor(it.value) }
-                            ?: parseCssColor(colStr)
-                    }
-                    return col to pct
+            val inner =
+                if (depth == 0) {
+                    raw.substring(idx + "color-mix(".length, j - 1)
+                } else {
+                    raw.substring(idx + "color-mix(".length)
                 }
-                val (c1, p1Raw) = parseMixArg(parts[1])
-                val (c2, p2Raw) = parseMixArg(parts[2])
-                if (c1 != null && c2 != null) {
-                    val w1 = when {
-                        p1Raw != null -> p1Raw.coerceIn(0f, 1f)
-                        p2Raw != null -> (1f - p2Raw).coerceIn(0f, 1f)
-                        else -> 0.5f
+            val parts = splitTopLevel(inner, onWhitespace = false)
+            val resolved =
+                if (parts.size >= 3) {
+                    fun parseMixArg(arg: String): Pair<Color?, Float?> {
+                        val tokens = splitTopLevel(arg.trim(), onWhitespace = true)
+                        var pct: Float? = null
+                        val colTokens = ArrayList<String>(tokens.size)
+                        for (t in tokens) {
+                            val evalT = evalCssMathTokens(t)
+                            val m = Regex("""^(\d*\.?\d+)%$""").matchEntire(evalT.trim())
+                            if (m != null && pct == null) {
+                                pct = m.groupValues[1].toFloatOrNull()?.div(100f)
+                            } else {
+                                colTokens.add(evalT)
+                            }
+                        }
+                        val colStr = colTokens.joinToString(" ").trim()
+                        val col =
+                            when {
+                                colStr.equals("transparent", ignoreCase = true) -> Color.Transparent
+                                else ->
+                                    CSS_COLOR_TOKEN_RE.find(colStr.lowercase())?.let { parseCssColor(it.value) }
+                                        ?: parseCssColor(colStr)
+                            }
+                        return col to pct
                     }
-                    val w2 = if (p2Raw != null && p1Raw == null) p2Raw.coerceIn(0f, 1f) else (1f - w1).coerceIn(0f, 1f)
-                    val totalW = (w1 + w2).coerceAtLeast(1e-4f)
-                    val nw1 = w1 / totalW
-                    val nw2 = w2 / totalW
-                    val r = c1.red * c1.alpha * nw1 + c2.red * c2.alpha * nw2
-                    val g = c1.green * c1.alpha * nw1 + c2.green * c2.alpha * nw2
-                    val b = c1.blue * c1.alpha * nw1 + c2.blue * c2.alpha * nw2
-                    val a = (c1.alpha * nw1 + c2.alpha * nw2).coerceIn(0f, 1f)
-                    val (or, og, ob) = if (a > 0.004f) {
-                        Triple(
-                            (r / a * 255f).toInt().coerceIn(0, 255),
-                            (g / a * 255f).toInt().coerceIn(0, 255),
-                            (b / a * 255f).toInt().coerceIn(0, 255),
-                        )
+                    val (c1, p1Raw) = parseMixArg(parts[1])
+                    val (c2, p2Raw) = parseMixArg(parts[2])
+                    if (c1 != null && c2 != null) {
+                        val w1 =
+                            when {
+                                p1Raw != null -> p1Raw.coerceIn(0f, 1f)
+                                p2Raw != null -> (1f - p2Raw).coerceIn(0f, 1f)
+                                else -> 0.5f
+                            }
+                        val w2 = if (p2Raw != null && p1Raw == null) p2Raw.coerceIn(0f, 1f) else (1f - w1).coerceIn(0f, 1f)
+                        val totalW = (w1 + w2).coerceAtLeast(1e-4f)
+                        val nw1 = w1 / totalW
+                        val nw2 = w2 / totalW
+                        val r = c1.red * c1.alpha * nw1 + c2.red * c2.alpha * nw2
+                        val g = c1.green * c1.alpha * nw1 + c2.green * c2.alpha * nw2
+                        val b = c1.blue * c1.alpha * nw1 + c2.blue * c2.alpha * nw2
+                        val a = (c1.alpha * nw1 + c2.alpha * nw2).coerceIn(0f, 1f)
+                        val (or, og, ob) =
+                            if (a > 0.004f) {
+                                Triple(
+                                    (r / a * 255f).toInt().coerceIn(0, 255),
+                                    (g / a * 255f).toInt().coerceIn(0, 255),
+                                    (b / a * 255f).toInt().coerceIn(0, 255),
+                                )
+                            } else {
+                                Triple(0, 0, 0)
+                            }
+                        "rgba($or,$og,$ob,${String.format(java.util.Locale.US, "%.3f", a)})"
                     } else {
-                        Triple(0, 0, 0)
+                        null
                     }
-                    "rgba($or,$og,$ob,${String.format(java.util.Locale.US, "%.3f", a)})"
-                } else null
-            } else null
+                } else {
+                    null
+                }
             sb.append(resolved ?: raw.substring(idx, j))
             i = j
         }
@@ -2625,7 +2899,10 @@ object ChatBubbleCosmetics {
         val offsetBottomDp: Float? = null,
     )
 
-    private fun parseCssBgSizeLayer(rawLayer: String, emPx: Float = 15f): CssBgSizeSpec {
+    private fun parseCssBgSizeLayer(
+        rawLayer: String,
+        emPx: Float = 15f,
+    ): CssBgSizeSpec {
         val evaluated = evalCssMathTokens(rawLayer.trim(), emPx)
         val tokens = splitTopLevel(evaluated, onWhitespace = true)
         if (tokens.isEmpty()) return CssBgSizeSpec()
@@ -2661,7 +2938,10 @@ object ChatBubbleCosmetics {
         return CssBgSizeSpec(wDp, wFrac, wSub, hDp, hFrac, scaleMode)
     }
 
-    private fun parseCssBgPosLayer(rawLayer: String, emPx: Float = 15f): CssBgPosSpec {
+    private fun parseCssBgPosLayer(
+        rawLayer: String,
+        emPx: Float = 15f,
+    ): CssBgPosSpec {
         val evaluated = evalCssMathTokens(rawLayer.trim(), emPx)
         val tokens = splitTopLevel(evaluated, onWhitespace = true)
         var centerX = false
@@ -2756,10 +3036,14 @@ object ChatBubbleCosmetics {
         val hasRotate: Boolean = false,
     )
 
-    private fun parseTranslateComponent(arg: String, emPx: Float = 15f): Pair<Float, Float> {
+    private fun parseTranslateComponent(
+        arg: String,
+        emPx: Float = 15f,
+    ): Pair<Float, Float> {
         val evaluated = evalCssMathTokens(arg.trim(), emPx).trim()
-        val calcPctLen = Regex("""^calc\(\s*(-?\d*\.?\d+)%\s*([+-])\s*([^)]+)\)$""", RegexOption.IGNORE_CASE)
-            .matchEntire(evaluated)
+        val calcPctLen =
+            Regex("""^calc\(\s*(-?\d*\.?\d+)%\s*([+-])\s*([^)]+)\)$""", RegexOption.IGNORE_CASE)
+                .matchEntire(evaluated)
         if (calcPctLen != null) {
             val pct = (calcPctLen.groupValues[1].toFloatOrNull() ?: 0f) / 100f
             val sign = if (calcPctLen.groupValues[2] == "-") -1f else 1f
@@ -2767,7 +3051,14 @@ object ChatBubbleCosmetics {
             return pct to (sign * px)
         }
         return when {
-            evaluated.endsWith("%") -> (evaluated.removeSuffix("%").trim().toFloatOrNull()?.div(100f) ?: 0f) to 0f
+            evaluated.endsWith("%") ->
+                (
+                    evaluated
+                        .removeSuffix("%")
+                        .trim()
+                        .toFloatOrNull()
+                        ?.div(100f) ?: 0f
+                ) to 0f
             else -> 0f to (parsePxLength(evaluated, emPx) ?: 0f)
         }
     }
@@ -2784,7 +3075,10 @@ object ChatBubbleCosmetics {
         }
     }
 
-    private fun parseTransformDecls(raw: String, emPx: Float = 15f): ParsedCssTransform {
+    private fun parseTransformDecls(
+        raw: String,
+        emPx: Float = 15f,
+    ): ParsedCssTransform {
         val low = raw.lowercase()
         var txSelf = 0f
         var txDp = 0f
@@ -2829,18 +3123,20 @@ object ChatBubbleCosmetics {
                             hasTy = true
                         }
                     }
-                    "translatex" -> args.getOrNull(0)?.let {
-                        val (sx, px) = parseTranslateComponent(it, emPx)
-                        txSelf += sx
-                        txDp += px
-                        hasTx = true
-                    }
-                    "translatey" -> args.getOrNull(0)?.let {
-                        val (sy, py) = parseTranslateComponent(it, emPx)
-                        tySelf += sy
-                        tyDp += py
-                        hasTy = true
-                    }
+                    "translatex" ->
+                        args.getOrNull(0)?.let {
+                            val (sx, px) = parseTranslateComponent(it, emPx)
+                            txSelf += sx
+                            txDp += px
+                            hasTx = true
+                        }
+                    "translatey" ->
+                        args.getOrNull(0)?.let {
+                            val (sy, py) = parseTranslateComponent(it, emPx)
+                            tySelf += sy
+                            tyDp += py
+                            hasTy = true
+                        }
                     "scale", "scale3d" -> {
                         val sx = args.getOrNull(0)?.toFloatOrNull()
                         val sy = args.getOrNull(1)?.toFloatOrNull() ?: sx
@@ -2853,18 +3149,21 @@ object ChatBubbleCosmetics {
                             hasScaleY = true
                         }
                     }
-                    "scalex" -> args.getOrNull(0)?.toFloatOrNull()?.let {
-                        scaleX *= it
-                        hasScaleX = true
-                    }
-                    "scaley" -> args.getOrNull(0)?.toFloatOrNull()?.let {
-                        scaleY *= it
-                        hasScaleY = true
-                    }
-                    "rotate", "rotatez" -> args.getOrNull(0)?.let(::parseRotateAngleDeg)?.let {
-                        rotateDeg += it
-                        hasRotate = true
-                    }
+                    "scalex" ->
+                        args.getOrNull(0)?.toFloatOrNull()?.let {
+                            scaleX *= it
+                            hasScaleX = true
+                        }
+                    "scaley" ->
+                        args.getOrNull(0)?.toFloatOrNull()?.let {
+                            scaleY *= it
+                            hasScaleY = true
+                        }
+                    "rotate", "rotatez" ->
+                        args.getOrNull(0)?.let(::parseRotateAngleDeg)?.let {
+                            rotateDeg += it
+                            hasRotate = true
+                        }
                 }
             }
             idx = j
@@ -2900,15 +3199,19 @@ object ChatBubbleCosmetics {
                 )
             }
             t.startsWith("cubic-bezier(") && t.endsWith(")") -> {
-                val nums = splitTopLevel(t.removePrefix("cubic-bezier(").removeSuffix(")"), onWhitespace = false)
-                    .mapNotNull { it.toFloatOrNull() }
+                val nums =
+                    splitTopLevel(t.removePrefix("cubic-bezier(").removeSuffix(")"), onWhitespace = false)
+                        .mapNotNull { it.toFloatOrNull() }
                 if (nums.size >= 4) CssTimingFn.CubicBezier(nums[0], nums[1], nums[2], nums[3]) else null
             }
             else -> null
         }
     }
 
-    private fun parseCssAnimations(body: String, vars: Map<String, String>): List<CssAnimSpec> {
+    private fun parseCssAnimations(
+        body: String,
+        vars: Map<String, String>,
+    ): List<CssAnimSpec> {
         var names = mutableListOf<String>()
         var durations = mutableListOf<Long>()
         var delays = mutableListOf<Long>()
@@ -2918,22 +3221,25 @@ object ChatBubbleCosmetics {
         var playStates = mutableListOf<String>()
 
         val fillKeywords = setOf("none", "forwards", "backwards", "both", "running", "paused")
-        fun parseDirection(tok: String): CssAnimDirection? = when (tok.lowercase()) {
-            "normal" -> CssAnimDirection.NORMAL
-            "reverse" -> CssAnimDirection.REVERSE
-            "alternate" -> CssAnimDirection.ALTERNATE
-            "alternate-reverse" -> CssAnimDirection.ALTERNATE_REVERSE
-            else -> null
-        }
+
+        fun parseDirection(tok: String): CssAnimDirection? =
+            when (tok.lowercase()) {
+                "normal" -> CssAnimDirection.NORMAL
+                "reverse" -> CssAnimDirection.REVERSE
+                "alternate" -> CssAnimDirection.ALTERNATE
+                "alternate-reverse" -> CssAnimDirection.ALTERNATE_REVERSE
+                else -> null
+            }
 
         for (decl in splitCssDeclarations(body)) {
             val colon = decl.indexOf(':')
             if (colon <= 0) continue
             val prop = decl.substring(0, colon).trim().lowercase()
             if (!prop.startsWith("animation") && !prop.startsWith("-webkit-animation")) continue
-            val rawVal = resolveCssVars(decl.substring(colon + 1).trim(), vars)
-                .replace("!important", "", ignoreCase = true)
-                .trim()
+            val rawVal =
+                resolveCssVars(decl.substring(colon + 1).trim(), vars)
+                    .replace("!important", "", ignoreCase = true)
+                    .trim()
             if (rawVal.isEmpty()) continue
             val parts = splitTopLevel(rawVal, onWhitespace = false)
             when (prop) {
@@ -2995,10 +3301,15 @@ object ChatBubbleCosmetics {
                     directions = parts.map { parseDirection(it) ?: CssAnimDirection.NORMAL }.toMutableList()
                 }
                 "animation-iteration-count", "-webkit-animation-iteration-count" -> {
-                    iterations = parts.map {
-                        if (it.equals("infinite", ignoreCase = true)) Float.POSITIVE_INFINITY
-                        else it.toFloatOrNull()?.coerceAtLeast(0f) ?: 1f
-                    }.toMutableList()
+                    iterations =
+                        parts
+                            .map {
+                                if (it.equals("infinite", ignoreCase = true)) {
+                                    Float.POSITIVE_INFINITY
+                                } else {
+                                    it.toFloatOrNull()?.coerceAtLeast(0f) ?: 1f
+                                }
+                            }.toMutableList()
                 }
                 "animation-play-state", "-webkit-animation-play-state" -> {
                     playStates = parts.map { it.lowercase() }.toMutableList()
@@ -3034,11 +3345,13 @@ object ChatBubbleCosmetics {
     private fun findKeyframeStops(
         keyframes: Map<String, List<Pair<Float, String>>>,
         animName: String,
-    ): List<Pair<Float, String>>? =
-        keyframes[animName] ?: keyframes.entries.firstOrNull { it.key.equals(animName, ignoreCase = true) }?.value
+    ): List<Pair<Float, String>>? = keyframes[animName] ?: keyframes.entries.firstOrNull { it.key.equals(animName, ignoreCase = true) }?.value
 
     private fun lcmPeriodMs(periods: List<Long>): Long {
-        fun gcd(a: Long, b: Long): Long {
+        fun gcd(
+            a: Long,
+            b: Long,
+        ): Long {
             var x = a
             var y = b
             while (y != 0L) {
@@ -3147,9 +3460,10 @@ object ChatBubbleCosmetics {
                 val colon = decl.indexOf(':')
                 if (colon <= 0) continue
                 val prop = decl.substring(0, colon).trim().lowercase()
-                val rv = resolveCssVars(decl.substring(colon + 1).trim(), vars)
-                    .replace("!important", "", ignoreCase = true)
-                    .trim()
+                val rv =
+                    resolveCssVars(decl.substring(colon + 1).trim(), vars)
+                        .replace("!important", "", ignoreCase = true)
+                        .trim()
                 if (rv.contains("var(", ignoreCase = true)) continue
                 when (prop) {
                     "transform", "-webkit-transform" -> {
@@ -3172,7 +3486,13 @@ object ChatBubbleCosmetics {
         if (!hasAnyTf && !hasAnyOp) return null
 
         val outStops = ArrayList<CssVisualTransformStop>()
-        fun addStop(frac: Float, tf: ParsedCssTransform?, op: Float?, isSyntheticRest: Boolean = false) {
+
+        fun addStop(
+            frac: Float,
+            tf: ParsedCssTransform?,
+            op: Float?,
+            isSyntheticRest: Boolean = false,
+        ) {
             outStops.add(
                 CssVisualTransformStop(
                     fraction = frac,
@@ -3256,12 +3576,13 @@ object ChatBubbleCosmetics {
         }
         val periodMs = lcmPeriodMs(timelineAnims.map { it.cyclePeriodMs.coerceAtLeast(100L) })
         val stepCount = timelineAnims.mapNotNull { (it.timing as? CssTimingFn.Steps)?.count }.maxOrNull()
-        val sampleCount = when {
-            timelineAnims.size == 1 && stepCount != null && stepCount in 2..64 && timelineAnims[0].durationMs == periodMs ->
-                stepCount
-            stepCount != null -> max(stepCount * 2, 24).coerceIn(16, 60)
-            else -> ((periodMs / 150L).toInt().coerceIn(24, 48) / 2) * 2
-        }
+        val sampleCount =
+            when {
+                timelineAnims.size == 1 && stepCount != null && stepCount in 2..64 && timelineAnims[0].durationMs == periodMs ->
+                    stepCount
+                stepCount != null -> max(stepCount * 2, 24).coerceIn(16, 60)
+                else -> ((periodMs / 150L).toInt().coerceIn(24, 48) / 2) * 2
+            }
         return ElementAnimAnalysis(
             visualTracks = visualTracks,
             timelineAnims = timelineAnims,
@@ -3298,11 +3619,12 @@ object ChatBubbleCosmetics {
             timing: CssTimingFn,
             resolvedVars: Map<String, String>,
         ): String? {
-            val fallbackVal = if (prop.startsWith("--")) {
-                resolvedVars[prop] ?: "0"
-            } else {
-                baseDecls[prop]?.let { resolveCssVars(it, resolvedVars) } ?: explicitStops.firstOrNull()?.second
-            } ?: return null
+            val fallbackVal =
+                if (prop.startsWith("--")) {
+                    resolvedVars[prop] ?: "0"
+                } else {
+                    baseDecls[prop]?.let { resolveCssVars(it, resolvedVars) } ?: explicitStops.firstOrNull()?.second
+                } ?: return null
             val fullStops = ArrayList<Pair<Float, String>>(explicitStops.size + 2)
             if (explicitStops.first().first > 0.001f) fullStops.add(0f to fallbackVal)
             fullStops.addAll(explicitStops)
@@ -3375,7 +3697,10 @@ object ChatBubbleCosmetics {
         return varOverrides to declBuf
     }
 
-    fun evaluateVisualAnim(tracks: List<CssVisualAnimTrack>, elapsedMs: Long): EvaluatedVisualAnim {
+    fun evaluateVisualAnim(
+        tracks: List<CssVisualAnimTrack>,
+        elapsedMs: Long,
+    ): EvaluatedVisualAnim {
         if (tracks.isEmpty()) return EvaluatedVisualAnim()
         var txDp = 0f
         var tyDp = 0f
@@ -3386,7 +3711,11 @@ object ChatBubbleCosmetics {
         var rot = 0f
         var opacity: Float? = null
 
-        fun interpScalar(stops: List<CssVisualTransformStop>, p: Float, selector: (CssVisualTransformStop) -> Float?): Float? {
+        fun interpScalar(
+            stops: List<CssVisualTransformStop>,
+            p: Float,
+            selector: (CssVisualTransformStop) -> Float?,
+        ): Float? {
             var prevFrac = -1f
             var prevVal: Float? = null
             var nextFrac = 2f
@@ -3424,18 +3753,39 @@ object ChatBubbleCosmetics {
     }
 
     private fun extractAnimationNamesFromBody(body: String): List<String> {
-        val skipKeywords = setOf(
-            "none", "initial", "inherit", "unset", "linear", "ease", "ease-in", "ease-out", "ease-in-out",
-            "step-start", "step-end", "infinite", "normal", "reverse", "alternate", "alternate-reverse",
-            "forwards", "backwards", "both", "running", "paused",
-        )
+        val skipKeywords =
+            setOf(
+                "none",
+                "initial",
+                "inherit",
+                "unset",
+                "linear",
+                "ease",
+                "ease-in",
+                "ease-out",
+                "ease-in-out",
+                "step-start",
+                "step-end",
+                "infinite",
+                "normal",
+                "reverse",
+                "alternate",
+                "alternate-reverse",
+                "forwards",
+                "backwards",
+                "both",
+                "running",
+                "paused",
+            )
         val out = ArrayList<String>()
         for (decl in splitCssDeclarations(body)) {
             val colon = decl.indexOf(':')
             if (colon <= 0) continue
             val prop = decl.substring(0, colon).trim().lowercase()
-            if (prop != "animation" && prop != "animation-name" &&
-                prop != "-webkit-animation" && prop != "-webkit-animation-name"
+            if (prop != "animation" &&
+                prop != "animation-name" &&
+                prop != "-webkit-animation" &&
+                prop != "-webkit-animation-name"
             ) {
                 continue
             }
@@ -3454,7 +3804,10 @@ object ChatBubbleCosmetics {
         return out
     }
 
-    private fun cascadeCommunityCss(cssText: String, isDarkTheme: Boolean): CascadedCommunityCss {
+    private fun cascadeCommunityCss(
+        cssText: String,
+        isDarkTheme: Boolean,
+    ): CascadedCommunityCss {
         val noComments = cssText.replace(CSS_COMMENT_RE, "")
         val ast = stripCssAtBlocks(noComments)
         var urlCounter = 0
@@ -3475,15 +3828,16 @@ object ChatBubbleCosmetics {
 
         for ((selector, body) in ast.rules) {
             var ruleDarkImgs = 0
-            val replaced = CSS_URL_TOKEN_RE.replace(body) { m ->
-                val raw = (m.groupValues[1].ifEmpty { m.groupValues[2].ifEmpty { m.groupValues[3] } }).trim()
-                if (isValidCssImageUrl(raw)) {
-                    ruleDarkImgs++
-                    "__URL_${urlCounter++}__"
-                } else {
-                    m.value
+            val replaced =
+                CSS_URL_TOKEN_RE.replace(body) { m ->
+                    val raw = (m.groupValues[1].ifEmpty { m.groupValues[2].ifEmpty { m.groupValues[3] } }).trim()
+                    if (isValidCssImageUrl(raw)) {
+                        ruleDarkImgs++
+                        "__URL_${urlCounter++}__"
+                    } else {
+                        m.value
+                    }
                 }
-            }
             val subSelectors = splitTopLevel(selector, onWhitespace = false)
             var ruleMatchedDarkSection = false
             for (subRaw in subSelectors) {
@@ -3498,11 +3852,12 @@ object ChatBubbleCosmetics {
                     hasStandaloneDarkRule = true
                     ruleMatchedDarkSection = true
                 }
-                val applies = when {
-                    isDarkSel -> isDarkTheme
-                    isLightSel -> !isDarkTheme
-                    else -> true
-                }
+                val applies =
+                    when {
+                        isDarkSel -> isDarkTheme
+                        isLightSel -> !isDarkTheme
+                        else -> true
+                    }
                 if (!applies) continue
                 val isThemedTier = isDarkSel || isLightSel
                 when {
@@ -3520,36 +3875,40 @@ object ChatBubbleCosmetics {
             }
         }
 
-        val baseStr = buildString {
-            append(neutralBase)
-            if (themedBase.isNotEmpty()) {
-                if (isNotEmpty()) append(';')
-                append(themedBase)
+        val baseStr =
+            buildString {
+                append(neutralBase)
+                if (themedBase.isNotEmpty()) {
+                    if (isNotEmpty()) append(';')
+                    append(themedBase)
+                }
             }
-        }
-        val beforeStr = buildString {
-            append(neutralBefore)
-            if (themedBefore.isNotEmpty()) {
-                if (isNotEmpty()) append(';')
-                append(themedBefore)
+        val beforeStr =
+            buildString {
+                append(neutralBefore)
+                if (themedBefore.isNotEmpty()) {
+                    if (isNotEmpty()) append(';')
+                    append(themedBefore)
+                }
             }
-        }
-        val afterStr = buildString {
-            append(neutralAfter)
-            if (themedAfter.isNotEmpty()) {
-                if (isNotEmpty()) append(';')
-                append(themedAfter)
+        val afterStr =
+            buildString {
+                append(neutralAfter)
+                if (themedAfter.isNotEmpty()) {
+                    if (isNotEmpty()) append(';')
+                    append(themedAfter)
+                }
             }
-        }
         val darkStr = darkBodies.toString()
 
         val kfOverrideVars = LinkedHashMap<String, String>()
         if (isDarkTheme && !hasStandaloneDarkRule && ast.keyframeMidVars.isNotEmpty()) {
             val animNames = extractAnimationNamesFromBody("$baseStr;$beforeStr;$afterStr")
             for (animName in animNames) {
-                val kfMap = ast.keyframeMidVars.entries
-                    .firstOrNull { it.key.equals(animName, ignoreCase = true) }
-                    ?.value
+                val kfMap =
+                    ast.keyframeMidVars.entries
+                        .firstOrNull { it.key.equals(animName, ignoreCase = true) }
+                        ?.value
                 if (kfMap != null) {
                     kfOverrideVars.putAll(kfMap)
                 }
@@ -3561,13 +3920,15 @@ object ChatBubbleCosmetics {
         val afterVars = buildResolvedVars(baseVars, afterStr)
         val keyframesReplaced = LinkedHashMap<String, List<Pair<Float, String>>>(ast.keyframeStops.size)
         for ((kfName, stops) in ast.keyframeStops) {
-            val outStops = stops.map { (frac, stopBody) ->
-                val replacedStop = CSS_URL_TOKEN_RE.replace(stopBody) { m ->
-                    val raw = (m.groupValues[1].ifEmpty { m.groupValues[2].ifEmpty { m.groupValues[3] } }).trim()
-                    if (isValidCssImageUrl(raw)) "__URL_${urlCounter++}__" else m.value
+            val outStops =
+                stops.map { (frac, stopBody) ->
+                    val replacedStop =
+                        CSS_URL_TOKEN_RE.replace(stopBody) { m ->
+                            val raw = (m.groupValues[1].ifEmpty { m.groupValues[2].ifEmpty { m.groupValues[3] } }).trim()
+                            if (isValidCssImageUrl(raw)) "__URL_${urlCounter++}__" else m.value
+                        }
+                    frac to replacedStop
                 }
-                frac to replacedStop
-            }
             keyframesReplaced[kfName] = outStops
         }
         return CascadedCommunityCss(
@@ -3596,9 +3957,10 @@ object ChatBubbleCosmetics {
         val compactBody = body.replace(Regex("""\s+"""), " ").lowercase()
         val hasAbsPos = Regex("""position\s*:\s*(absolute|fixed)""").containsMatchIn(compactBody)
         val hasInsetCoord = Regex("""(?:^|[; ])(?:top|right|bottom|left|inset|inset-inline-start|inset-inline-end|inset-block-start|inset-block-end)\s*:""").containsMatchIn(compactBody)
-        val hasBlockDisplay = Regex("""display\s*:\s*(?:inline-)?(?:block|flex)""").containsMatchIn(compactBody) ||
-            compactBody.contains("flex:") ||
-            compactBody.contains("flex-shrink:")
+        val hasBlockDisplay =
+            Regex("""display\s*:\s*(?:inline-)?(?:block|flex)""").containsMatchIn(compactBody) ||
+                compactBody.contains("flex:") ||
+                compactBody.contains("flex-shrink:")
         if (hasBlockDisplay && !hasAbsPos && !hasInsetCoord) return null
         val urlTokenRe = Regex("""__URL_(\d+)__""")
         var topDp: Float? = null
@@ -3654,14 +4016,15 @@ object ChatBubbleCosmetics {
             if (colon <= 0) continue
             val prop = decl.substring(0, colon).trim().lowercase()
             if (prop.startsWith("--")) continue
-            val rawVal = simplifyColorMix(
-                evalCssMathTokens(
-                    resolveCssVars(decl.substring(colon + 1).trim(), vars)
-                        .replace("!important", "", ignoreCase = true)
-                        .trim(),
-                    emPx,
-                ),
-            )
+            val rawVal =
+                simplifyColorMix(
+                    evalCssMathTokens(
+                        resolveCssVars(decl.substring(colon + 1).trim(), vars)
+                            .replace("!important", "", ignoreCase = true)
+                            .trim(),
+                        emPx,
+                    ),
+                )
             when (prop) {
                 "display" -> isDisplayHidden = rawVal.equals("none", ignoreCase = true)
                 "visibility" -> isDisplayHidden = rawVal.equals("hidden", ignoreCase = true) || rawVal.equals("collapse", ignoreCase = true)
@@ -3749,11 +4112,12 @@ object ChatBubbleCosmetics {
                 }
                 "aspect-ratio" -> {
                     val slashParts = rawVal.split('/').mapNotNull { it.trim().toFloatOrNull() }
-                    aspectRatio = when {
-                        slashParts.size >= 2 && slashParts[1] > 0f -> slashParts[0] / slashParts[1]
-                        slashParts.size == 1 && slashParts[0] > 0f -> slashParts[0]
-                        else -> aspectRatio
-                    }
+                    aspectRatio =
+                        when {
+                            slashParts.size >= 2 && slashParts[1] > 0f -> slashParts[0] / slashParts[1]
+                            slashParts.size == 1 && slashParts[0] > 0f -> slashParts[0]
+                            else -> aspectRatio
+                        }
                 }
                 "border-radius" -> {
                     if (rawVal.contains("50%") || (parseBoxFourNumbers(rawVal, emPx).firstOrNull() ?: 0f) >= 20f) {
@@ -3771,10 +4135,11 @@ object ChatBubbleCosmetics {
                 }
                 "box-shadow" -> {
                     if (!rawVal.contains("inset", ignoreCase = true)) {
-                        val m = Regex(
-                            """(-?\d*\.?\d+)(?:px)?\s+(-?\d*\.?\d+)(?:px)?\s+(?:\d*\.?\d+(?:px)?\s+)?(-?\d*\.?\d+)(?:px)?\s+(#[0-9a-fA-F]{3,8}|(?:rgba?|hsla?)\([^)]+\))""",
-                            RegexOption.IGNORE_CASE,
-                        ).find(rawVal)
+                        val m =
+                            Regex(
+                                """(-?\d*\.?\d+)(?:px)?\s+(-?\d*\.?\d+)(?:px)?\s+(?:\d*\.?\d+(?:px)?\s+)?(-?\d*\.?\d+)(?:px)?\s+(#[0-9a-fA-F]{3,8}|(?:rgba?|hsla?)\([^)]+\))""",
+                                RegexOption.IGNORE_CASE,
+                            ).find(rawVal)
                         if (m != null) {
                             val dx = m.groupValues[1].toFloatOrNull() ?: 0f
                             val dy = m.groupValues[2].toFloatOrNull() ?: 0f
@@ -3796,8 +4161,11 @@ object ChatBubbleCosmetics {
                             nsFill = false
                         }
                         else -> {
-                            if (bi.inheritSource) nsUrlIdx = -1
-                            else if (bi.urlIdx != null) nsUrlIdx = bi.urlIdx
+                            if (bi.inheritSource) {
+                                nsUrlIdx = -1
+                            } else if (bi.urlIdx != null) {
+                                nsUrlIdx = bi.urlIdx
+                            }
                             if (bi.slice != null) {
                                 nsSlice = bi.slice
                                 nsPercent = rawVal.contains('%')
@@ -3812,7 +4180,13 @@ object ChatBubbleCosmetics {
                     when {
                         rawVal.equals("inherit", ignoreCase = true) -> nsUrlIdx = -1
                         rawVal.equals("none", ignoreCase = true) -> nsUrlIdx = null
-                        else -> urlTokenRe.find(rawVal)?.groupValues?.get(1)?.toIntOrNull()?.let { nsUrlIdx = it }
+                        else ->
+                            urlTokenRe
+                                .find(rawVal)
+                                ?.groupValues
+                                ?.get(1)
+                                ?.toIntOrNull()
+                                ?.let { nsUrlIdx = it }
                     }
                 }
                 "border-image-slice" -> {
@@ -3908,50 +4282,64 @@ object ChatBubbleCosmetics {
             offsetXDp += calcLeftCenterOffsetDp!! + marginLeftDp + (if (hasTranslateX) 0f else (widthDp ?: 0f) * 0.5f)
         }
 
-        val effNsSlice = nsSlice ?: if (nsUrlIdx != null && (nsFill || (nsBorderW != null && nsBorderW!!.all { it <= 0f }))) {
-            listOf(0f, 0f, 0f, 0f)
-        } else {
-            null
-        }
-        val nineSlice = if (nsUrlIdx != null && effNsSlice != null &&
-            ((nsBorderW == null || nsBorderW!!.any { it > 0f }) || nsFill || effNsSlice.all { it == 0f })
-        ) {
-            val bw = nsBorderW ?: listOf(0f, 0f, 0f, 0f)
-            val out = nsOutset ?: listOf(0f, 0f, 0f, 0f)
-            ParsedPseudoNineSlice(
-                urlIdx = nsUrlIdx!!,
-                sliceTop = effNsSlice[0], sliceRight = effNsSlice[1], sliceBottom = effNsSlice[2], sliceLeft = effNsSlice[3],
-                isPercentSlice = nsPercent,
-                borderTopDp = bw[0], borderRightDp = bw[1], borderBottomDp = bw[2], borderLeftDp = bw[3],
-                outsetTopDp = out[0], outsetRightDp = out[1], outsetBottomDp = out[2], outsetLeftDp = out[3],
-            )
-        } else {
-            null
-        }
-
-        val bgBottomToTop = if (bgUrlIndices.isNotEmpty()) {
-            bgUrlIndices.mapIndexed { idx, uIdx ->
-                val sz = if (bgSizes.isNotEmpty()) bgSizes[idx % bgSizes.size] else CssBgSizeSpec()
-                val ps = if (bgPositions.isNotEmpty()) bgPositions[idx % bgPositions.size] else CssBgPosSpec()
-                ParsedPseudoBgImage(
-                    urlIdx = uIdx,
-                    widthDp = sz.widthDp,
-                    widthFraction = sz.widthFraction,
-                    widthSubFromFullDp = sz.widthSubFromFullDp,
-                    heightDp = sz.heightDp,
-                    heightFraction = sz.heightFraction,
-                    alignCenterX = ps.alignCenterX,
-                    offsetXDp = ps.offsetXDp,
-                    offsetRightDp = ps.offsetRightDp,
-                    alignCenterY = ps.alignCenterY,
-                    offsetYDp = ps.offsetYDp,
-                    offsetBottomDp = ps.offsetBottomDp,
-                    scaleMode = sz.scaleMode,
+        val effNsSlice =
+            nsSlice ?: if (nsUrlIdx != null && (nsFill || (nsBorderW != null && nsBorderW!!.all { it <= 0f }))) {
+                listOf(0f, 0f, 0f, 0f)
+            } else {
+                null
+            }
+        val nineSlice =
+            if (nsUrlIdx != null &&
+                effNsSlice != null &&
+                ((nsBorderW == null || nsBorderW!!.any { it > 0f }) || nsFill || effNsSlice.all { it == 0f })
+            ) {
+                val bw = nsBorderW ?: listOf(0f, 0f, 0f, 0f)
+                val out = nsOutset ?: listOf(0f, 0f, 0f, 0f)
+                ParsedPseudoNineSlice(
+                    urlIdx = nsUrlIdx!!,
+                    sliceTop = effNsSlice[0],
+                    sliceRight = effNsSlice[1],
+                    sliceBottom = effNsSlice[2],
+                    sliceLeft = effNsSlice[3],
+                    isPercentSlice = nsPercent,
+                    borderTopDp = bw[0],
+                    borderRightDp = bw[1],
+                    borderBottomDp = bw[2],
+                    borderLeftDp = bw[3],
+                    outsetTopDp = out[0],
+                    outsetRightDp = out[1],
+                    outsetBottomDp = out[2],
+                    outsetLeftDp = out[3],
                 )
-            }.reversed()
-        } else {
-            emptyList()
-        }
+            } else {
+                null
+            }
+
+        val bgBottomToTop =
+            if (bgUrlIndices.isNotEmpty()) {
+                bgUrlIndices
+                    .mapIndexed { idx, uIdx ->
+                        val sz = if (bgSizes.isNotEmpty()) bgSizes[idx % bgSizes.size] else CssBgSizeSpec()
+                        val ps = if (bgPositions.isNotEmpty()) bgPositions[idx % bgPositions.size] else CssBgPosSpec()
+                        ParsedPseudoBgImage(
+                            urlIdx = uIdx,
+                            widthDp = sz.widthDp,
+                            widthFraction = sz.widthFraction,
+                            widthSubFromFullDp = sz.widthSubFromFullDp,
+                            heightDp = sz.heightDp,
+                            heightFraction = sz.heightFraction,
+                            alignCenterX = ps.alignCenterX,
+                            offsetXDp = ps.offsetXDp,
+                            offsetRightDp = ps.offsetRightDp,
+                            alignCenterY = ps.alignCenterY,
+                            offsetYDp = ps.offsetYDp,
+                            offsetBottomDp = ps.offsetBottomDp,
+                            scaleMode = sz.scaleMode,
+                        )
+                    }.reversed()
+            } else {
+                emptyList()
+            }
 
         val hasPureShape = shapeFillColor != null || (shapeBorderColor != null && shapeBorderWidthDp > 0f) || shadowDot != null
         if (nineSlice == null && bgBottomToTop.isEmpty() && !hasPureShape) return null
@@ -3995,9 +4383,10 @@ object ChatBubbleCosmetics {
             val colon = decl.indexOf(':')
             if (colon <= 0) continue
             val prop = decl.substring(0, colon).trim().lowercase()
-            val rv = resolveCssVars(decl.substring(colon + 1).trim(), vars)
-                .replace("!important", "", ignoreCase = true)
-                .trim()
+            val rv =
+                resolveCssVars(decl.substring(colon + 1).trim(), vars)
+                    .replace("!important", "", ignoreCase = true)
+                    .trim()
             when (prop) {
                 "transform", "-webkit-transform" -> tf = parseTransformDecls(rv, emPx)
                 "opacity" -> rv.toFloatOrNull()?.let { op = it.coerceIn(0f, 1f) }
@@ -4018,29 +4407,32 @@ object ChatBubbleCosmetics {
         if (!includeAnimations || keyframes.isEmpty() || body.isBlank()) return rest
         val (baseTf, baseOp) = extractElementBaseTransformAndOpacity(body, vars, emPx)
         val analysis = analyzeElementAnimations(body, vars, keyframes, baseTf, baseOp, emPx)
-        val frames = if (analysis.timelineAnims.isNotEmpty() && analysis.periodMs > 0L) {
-            val out = ArrayList<ParsedPseudoLayer>(analysis.sampleCount)
-            for (i in 0 until analysis.sampleCount) {
-                val elapsed = ((i + 0.5) * analysis.periodMs / analysis.sampleCount).roundToInt().toLong()
-                val (ovVars, ovDecls) = sampleKeyframeFrameOverrides(analysis.timelineAnims, keyframes, body, vars, elapsed, emPx)
-                val fVars = if (ovVars.isEmpty()) vars else buildResolvedVars(vars, body, ovVars)
-                val fBody = if (ovDecls.isBlank()) body else "$body;$ovDecls"
-                val fLayer = parsePseudoRule(fBody, fVars, parentBorderW, emPx, allowZeroOpacity = false)
-                    ?: ParsedPseudoLayer(opacity = 0f)
-                out.add(fLayer)
-            }
-            if (out.any { it.opacity > 0.01f || it.nineSlice != null || it.bgImagesBottomToTop.isNotEmpty() || it.shapeFillColor != null || it.shadowDot != null }) {
-                out
+        val frames =
+            if (analysis.timelineAnims.isNotEmpty() && analysis.periodMs > 0L) {
+                val out = ArrayList<ParsedPseudoLayer>(analysis.sampleCount)
+                for (i in 0 until analysis.sampleCount) {
+                    val elapsed = ((i + 0.5) * analysis.periodMs / analysis.sampleCount).roundToInt().toLong()
+                    val (ovVars, ovDecls) = sampleKeyframeFrameOverrides(analysis.timelineAnims, keyframes, body, vars, elapsed, emPx)
+                    val fVars = if (ovVars.isEmpty()) vars else buildResolvedVars(vars, body, ovVars)
+                    val fBody = if (ovDecls.isBlank()) body else "$body;$ovDecls"
+                    val fLayer =
+                        parsePseudoRule(fBody, fVars, parentBorderW, emPx, allowZeroOpacity = false)
+                            ?: ParsedPseudoLayer(opacity = 0f)
+                    out.add(fLayer)
+                }
+                if (out.any { it.opacity > 0.01f || it.nineSlice != null || it.bgImagesBottomToTop.isNotEmpty() || it.shapeFillColor != null || it.shadowDot != null }) {
+                    out
+                } else {
+                    emptyList()
+                }
             } else {
                 emptyList()
             }
-        } else {
-            emptyList()
-        }
         if (rest == null && frames.isEmpty() && !analysis.animatesOpacityToVisible) return null
-        val targetBase = rest
-            ?: parsePseudoRule(body, vars, parentBorderW, emPx, allowZeroOpacity = true)
-            ?: ParsedPseudoLayer(opacity = 0f)
+        val targetBase =
+            rest
+                ?: parsePseudoRule(body, vars, parentBorderW, emPx, allowZeroOpacity = true)
+                ?: ParsedPseudoLayer(opacity = 0f)
         return targetBase.copy(
             visualAnim = analysis.visualTracks,
             timelineFrames = frames,
@@ -4048,8 +4440,12 @@ object ChatBubbleCosmetics {
         )
     }
 
-    private fun applyPaddingDecl(prop: String, rawVal: String, curPad: MutableList<Float>): Boolean {
-        return when (prop) {
+    private fun applyPaddingDecl(
+        prop: String,
+        rawVal: String,
+        curPad: MutableList<Float>,
+    ): Boolean =
+        when (prop) {
             "padding" -> {
                 expandBoxFour(parseBoxFourNumbers(rawVal))?.let {
                     for (i in 0..3) curPad[i] = it[i]
@@ -4090,46 +4486,50 @@ object ChatBubbleCosmetics {
             }
             else -> false
         }
-    }
 
-    fun parseCommunityBubbleCss(cssText: String, isDarkTheme: Boolean = false): ParsedCommunityBubbleCss? {
+    fun parseCommunityBubbleCss(
+        cssText: String,
+        isDarkTheme: Boolean = false,
+    ): ParsedCommunityBubbleCss? {
         if (cssText.isBlank()) return null
         val part = cascadeCommunityCss(cssText, isDarkTheme)
         val emPx = 15f
-        val staticParsed = parseCommunityBubbleCssFrame(
-            part = part,
-            baseBody = part.baseStr,
-            baseVars = part.baseVars,
-            beforeVars = part.beforeVars,
-            afterVars = part.afterVars,
-            emPx = emPx,
-            includePseudoAnimations = true,
-        ) ?: return null
+        val staticParsed =
+            parseCommunityBubbleCssFrame(
+                part = part,
+                baseBody = part.baseStr,
+                baseVars = part.baseVars,
+                beforeVars = part.beforeVars,
+                afterVars = part.afterVars,
+                emPx = emPx,
+                includePseudoAnimations = true,
+            ) ?: return null
         val (baseTf, baseOp) = extractElementBaseTransformAndOpacity(part.baseStr, part.baseVars, emPx)
         val anim = analyzeElementAnimations(part.baseStr, part.baseVars, part.keyframesReplaced, baseTf, baseOp, emPx)
-        val timelineFrames = if (anim.timelineAnims.isNotEmpty() && anim.periodMs > 0L) {
-            val frames = ArrayList<ParsedCommunityBubbleCss>(anim.sampleCount)
-            for (i in 0 until anim.sampleCount) {
-                val elapsed = ((i + 0.5) * anim.periodMs / anim.sampleCount).roundToInt().toLong()
-                val (ovVars, ovDecls) = sampleKeyframeFrameOverrides(anim.timelineAnims, part.keyframesReplaced, part.baseStr, part.baseVars, elapsed, emPx)
-                val fBaseBody = if (ovDecls.isBlank()) part.baseStr else "${part.baseStr};$ovDecls"
-                val fBaseVars = if (ovVars.isEmpty()) part.baseVars else buildResolvedVars(part.baseVars, part.baseStr, ovVars)
-                val fBeforeVars = if (ovVars.isEmpty()) part.beforeVars else buildResolvedVars(fBaseVars, part.beforeStr)
-                val fAfterVars = if (ovVars.isEmpty()) part.afterVars else buildResolvedVars(fBaseVars, part.afterStr)
-                parseCommunityBubbleCssFrame(
-                    part = part,
-                    baseBody = fBaseBody,
-                    baseVars = fBaseVars,
-                    beforeVars = fBeforeVars,
-                    afterVars = fAfterVars,
-                    emPx = emPx,
-                    includePseudoAnimations = false,
-                )?.let { frames.add(it) }
+        val timelineFrames =
+            if (anim.timelineAnims.isNotEmpty() && anim.periodMs > 0L) {
+                val frames = ArrayList<ParsedCommunityBubbleCss>(anim.sampleCount)
+                for (i in 0 until anim.sampleCount) {
+                    val elapsed = ((i + 0.5) * anim.periodMs / anim.sampleCount).roundToInt().toLong()
+                    val (ovVars, ovDecls) = sampleKeyframeFrameOverrides(anim.timelineAnims, part.keyframesReplaced, part.baseStr, part.baseVars, elapsed, emPx)
+                    val fBaseBody = if (ovDecls.isBlank()) part.baseStr else "${part.baseStr};$ovDecls"
+                    val fBaseVars = if (ovVars.isEmpty()) part.baseVars else buildResolvedVars(part.baseVars, part.baseStr, ovVars)
+                    val fBeforeVars = if (ovVars.isEmpty()) part.beforeVars else buildResolvedVars(fBaseVars, part.beforeStr)
+                    val fAfterVars = if (ovVars.isEmpty()) part.afterVars else buildResolvedVars(fBaseVars, part.afterStr)
+                    parseCommunityBubbleCssFrame(
+                        part = part,
+                        baseBody = fBaseBody,
+                        baseVars = fBaseVars,
+                        beforeVars = fBeforeVars,
+                        afterVars = fAfterVars,
+                        emPx = emPx,
+                        includePseudoAnimations = false,
+                    )?.let { frames.add(it) }
+                }
+                frames
+            } else {
+                emptyList()
             }
-            frames
-        } else {
-            emptyList()
-        }
         return staticParsed.copy(
             visualAnim = anim.visualTracks,
             timelineFrames = timelineFrames,
@@ -4176,11 +4576,19 @@ object ChatBubbleCosmetics {
 
         fun extractGradientColors(gradStr: String): Pair<List<Color>, Float?> {
             val cols = CSS_COLOR_TOKEN_RE.findAll(gradStr.lowercase()).mapNotNull { parseCssColor(it.value) }.toList()
-            val angle = Regex("""(-?\d+(?:\.\d+)?)deg""").find(gradStr.lowercase())?.groupValues?.get(1)?.toFloatOrNull()
+            val angle =
+                Regex("""(-?\d+(?:\.\d+)?)deg""")
+                    .find(gradStr.lowercase())
+                    ?.groupValues
+                    ?.get(1)
+                    ?.toFloatOrNull()
             return cols to angle
         }
 
-        fun applyBackgroundDecl(prop: String, rawVal: String) {
+        fun applyBackgroundDecl(
+            prop: String,
+            rawVal: String,
+        ) {
             if (prop == "background-color") {
                 val cleanedColor = rawVal.replace(urlTokenRe, "").trim()
                 parseCssColor(cleanedColor)?.takeIf { it.alpha > 0.05f }?.let { bgCol = it }
@@ -4225,8 +4633,11 @@ object ChatBubbleCosmetics {
                         borderGradCols = cols
                     } else {
                         val isOpaqueGrad = cols.count { it.alpha >= 0.8f } >= 2
-                        val isSmallTrack = layer.bgSizeRaw != null && Regex("""\b(\d+(?:\.\d+)?)px\b""").findAll(layer.bgSizeRaw)
-                            .any { (it.groupValues[1].toFloatOrNull() ?: 99f) < 12f }
+                        val isSmallTrack =
+                            layer.bgSizeRaw != null &&
+                                Regex("""\b(\d+(?:\.\d+)?)px\b""")
+                                    .findAll(layer.bgSizeRaw)
+                                    .any { (it.groupValues[1].toFloatOrNull() ?: 99f) < 12f }
                         if (isOpaqueGrad && !isSmallTrack) {
                             bgGrad = cols
                             bgAngleDeg = angle
@@ -4254,14 +4665,15 @@ object ChatBubbleCosmetics {
             if (colon <= 0) continue
             val prop = decl.substring(0, colon).trim().lowercase()
             if (prop.startsWith("--")) continue
-            val rawVal = simplifyColorMix(
-                evalCssMathTokens(
-                    resolveCssVars(decl.substring(colon + 1).trim(), baseVars)
-                        .replace("!important", "", ignoreCase = true)
-                        .trim(),
-                    emPx,
-                ),
-            )
+            val rawVal =
+                simplifyColorMix(
+                    evalCssMathTokens(
+                        resolveCssVars(decl.substring(colon + 1).trim(), baseVars)
+                            .replace("!important", "", ignoreCase = true)
+                            .trim(),
+                        emPx,
+                    ),
+                )
             if (applyPaddingDecl(prop, rawVal, curPad)) {
                 hasPad = true
                 continue
@@ -4308,9 +4720,10 @@ object ChatBubbleCosmetics {
                     expandBoxFour(parseBoxFourNumbers(rawVal, emPx))?.let { sliceArr = it }
                 }
                 "border-image-width" -> expandBoxFour(parseBoxFourNumbers(rawVal, emPx))?.let { borderImageW = it }
-                "border-image-outset" -> expandBoxFour(parseBoxFourNumbers(rawVal, emPx))?.let { outsetW ->
-                    safeDeclBuf.append("__OUTSET__=").append(outsetW.joinToString(",")).append("; ")
-                }
+                "border-image-outset" ->
+                    expandBoxFour(parseBoxFourNumbers(rawVal, emPx))?.let { outsetW ->
+                        safeDeclBuf.append("__OUTSET__=").append(outsetW.joinToString(",")).append("; ")
+                    }
                 "border-width", "border", "border-color" -> {
                     if (prop != "border-width") {
                         CSS_COLOR_TOKEN_RE.find(rawVal.lowercase())?.let { m ->
@@ -4321,7 +4734,11 @@ object ChatBubbleCosmetics {
                         val widthOnly = CSS_COLOR_TOKEN_RE.replace(rawVal.lowercase(), "")
                         expandBoxFour(parseBoxFourNumbers(widthOnly, emPx))?.let { borderW = it }
                     }
-                    safeDeclBuf.append(prop).append(": ").append(rawVal).append("; ")
+                    safeDeclBuf
+                        .append(prop)
+                        .append(": ")
+                        .append(rawVal)
+                        .append("; ")
                 }
                 "border-radius" -> {
                     expandBoxFour(parseBoxFourNumbers(rawVal, emPx))?.let { radii = it }
@@ -4329,7 +4746,11 @@ object ChatBubbleCosmetics {
                 }
                 "background", "background-image", "background-color" -> {
                     applyBackgroundDecl(prop, rawVal)
-                    safeDeclBuf.append(prop).append(": ").append(rawVal).append("; ")
+                    safeDeclBuf
+                        .append(prop)
+                        .append(": ")
+                        .append(rawVal)
+                        .append("; ")
                 }
                 "max-width", "max-inline-size" -> {
                     Regex("""calc\(\s*100%\s*-\s*([^)]+)\)""", RegexOption.IGNORE_CASE).find(rawVal)?.let { m ->
@@ -4342,31 +4763,41 @@ object ChatBubbleCosmetics {
                     parsePxLength(rawVal, emPx)?.takeIf { it > 0f }?.let { minHeightDp = it.coerceIn(0f, 96f) }
                 }
                 "min-width", "min-inline-size" -> {
-                    val nums = Regex("""(\d*\.?\d+)(%|px|r?em|vw|vh)?""").findAll(rawVal)
-                        .filter { !it.groupValues[2].equals("%") && !rawVal.contains("max-content") }
-                        .mapNotNull { m ->
-                            val rawN = m.groupValues[1].toFloatOrNull() ?: return@mapNotNull null
-                            val n = when (m.groupValues[2].lowercase()) {
-                                "rem" -> rawN * 16f
-                                "em" -> rawN * emPx
-                                "vw" -> rawN * 3.9f
-                                "vh" -> rawN * 8.4f
-                                else -> rawN
-                            }
-                            if (n < 220f) n else null
-                        }.toList()
+                    val nums =
+                        Regex("""(\d*\.?\d+)(%|px|r?em|vw|vh)?""")
+                            .findAll(rawVal)
+                            .filter { !it.groupValues[2].equals("%") && !rawVal.contains("max-content") }
+                            .mapNotNull { m ->
+                                val rawN = m.groupValues[1].toFloatOrNull() ?: return@mapNotNull null
+                                val n =
+                                    when (m.groupValues[2].lowercase()) {
+                                        "rem" -> rawN * 16f
+                                        "em" -> rawN * emPx
+                                        "vw" -> rawN * 3.9f
+                                        "vh" -> rawN * 8.4f
+                                        else -> rawN
+                                    }
+                                if (n < 220f) n else null
+                            }.toList()
                     if (nums.isNotEmpty()) minWidth = nums.last().coerceIn(48f, 220f)
                 }
-                "color" -> parseCssColor(rawVal)?.let {
-                    textCol = it
-                    safeDeclBuf.append("color: ").append(rawVal).append("; ")
-                }
-                else -> safeDeclBuf.append(prop).append(": ").append(rawVal).append("; ")
+                "color" ->
+                    parseCssColor(rawVal)?.let {
+                        textCol = it
+                        safeDeclBuf.append("color: ").append(rawVal).append("; ")
+                    }
+                else ->
+                    safeDeclBuf
+                        .append(prop)
+                        .append(": ")
+                        .append(rawVal)
+                        .append("; ")
             }
         }
 
-        val isBaseNineSliceActive = sliceArr != null &&
-            ((borderImageW == null || borderImageW!!.any { it > 0f }) || (sliceHasFill && sliceArr!!.all { it == 0f }))
+        val isBaseNineSliceActive =
+            sliceArr != null &&
+                ((borderImageW == null || borderImageW!!.any { it > 0f }) || (sliceHasFill && sliceArr!!.all { it == 0f }))
 
         val bw = borderW ?: listOf(0f, 0f, 0f, 0f)
         val pseudoLayers = ArrayList<ParsedPseudoLayer>(3)
@@ -4403,14 +4834,15 @@ object ChatBubbleCosmetics {
                 val colon = decl.indexOf(':')
                 if (colon <= 0) continue
                 val prop = decl.substring(0, colon).trim().lowercase()
-                val rawVal = simplifyColorMix(
-                    evalCssMathTokens(
-                        resolveCssVars(decl.substring(colon + 1).trim(), darkVars)
-                            .replace("!important", "", ignoreCase = true)
-                            .trim(),
-                        emPx,
-                    ),
-                )
+                val rawVal =
+                    simplifyColorMix(
+                        evalCssMathTokens(
+                            resolveCssVars(decl.substring(colon + 1).trim(), darkVars)
+                                .replace("!important", "", ignoreCase = true)
+                                .trim(),
+                            emPx,
+                        ),
+                    )
                 when (prop) {
                     "color" -> parseCssColor(rawVal)?.let { darkTextCol = it }
                     "border-color", "border" -> {
@@ -4446,28 +4878,35 @@ object ChatBubbleCosmetics {
         if (effSlice == null) {
             val p = if (hasPad) curPad else listOf(8f, 12f, 8f, 12f)
             val parsedSafe = parseSafeCss(safeDeclBuf.toString())
-            val mergedSafe = ParsedSafeCss(
-                textColor = textCol ?: parsedSafe?.textColor,
-                bgColor = bgCol ?: parsedSafe?.bgColor,
-                bgGradientColors = finalBgGrad ?: if (bgCol == null) parsedSafe?.bgGradientColors else null,
-                bgGradientAngleDeg = bgAngleDeg ?: parsedSafe?.bgGradientAngleDeg,
-                borderColor = bdCol ?: parsedSafe?.borderColor,
-                borderWidthDp = borderW?.firstOrNull() ?: parsedSafe?.borderWidthDp,
-                cornerRadiusDp = radii?.firstOrNull() ?: parsedSafe?.cornerRadiusDp,
-                cornerRadiiDp = radii ?: parsedSafe?.cornerRadiiDp,
-                fontWeight = parsedSafe?.fontWeight,
-                fontStyle = parsedSafe?.fontStyle,
-                letterSpacingSp = parsedSafe?.letterSpacingSp,
-                opacity = parsedSafe?.opacity,
-            )
+            val mergedSafe =
+                ParsedSafeCss(
+                    textColor = textCol ?: parsedSafe?.textColor,
+                    bgColor = bgCol ?: parsedSafe?.bgColor,
+                    bgGradientColors = finalBgGrad ?: if (bgCol == null) parsedSafe?.bgGradientColors else null,
+                    bgGradientAngleDeg = bgAngleDeg ?: parsedSafe?.bgGradientAngleDeg,
+                    borderColor = bdCol ?: parsedSafe?.borderColor,
+                    borderWidthDp = borderW?.firstOrNull() ?: parsedSafe?.borderWidthDp,
+                    cornerRadiusDp = radii?.firstOrNull() ?: parsedSafe?.cornerRadiusDp,
+                    cornerRadiiDp = radii ?: parsedSafe?.cornerRadiiDp,
+                    fontWeight = parsedSafe?.fontWeight,
+                    fontStyle = parsedSafe?.fontStyle,
+                    letterSpacingSp = parsedSafe?.letterSpacingSp,
+                    opacity = parsedSafe?.opacity,
+                )
             return ParsedCommunityBubbleCss(
                 hasImage = part.urlCounter > 0,
                 hasDarkImageVariant = part.darkImageCount > 0,
                 baseUrlIdx = baseUrlIdx,
                 hasBaseImageUrl = hasBaseImageUrl,
-                sliceTop = 0f, sliceRight = 0f, sliceBottom = 0f, sliceLeft = 0f,
+                sliceTop = 0f,
+                sliceRight = 0f,
+                sliceBottom = 0f,
+                sliceLeft = 0f,
                 isPercentSlice = false,
-                borderTopDp = 0f, borderRightDp = 0f, borderBottomDp = 0f, borderLeftDp = 0f,
+                borderTopDp = 0f,
+                borderRightDp = 0f,
+                borderBottomDp = 0f,
+                borderLeftDp = 0f,
                 startOverflowReserveDp = startOverflowReserve,
                 endOverflowReserveDp = endOverflowReserve,
                 topOverflowReserveDp = topOverflowReserve,
@@ -4497,8 +4936,14 @@ object ChatBubbleCosmetics {
         }
         val bImg = borderImageW ?: borderW ?: listOf(18f, 24f, 18f, 24f)
         val outMatch = Regex("""__OUTSET__=([0-9.,-]+)""").find(safeDeclBuf)
-        val out = outMatch?.groupValues?.get(1)?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 4 }
-            ?: listOf(0f, 0f, 0f, 0f)
+        val out =
+            outMatch
+                ?.groupValues
+                ?.get(1)
+                ?.split(',')
+                ?.mapNotNull { it.toFloatOrNull() }
+                ?.takeIf { it.size == 4 }
+                ?: listOf(0f, 0f, 0f, 0f)
         val p = if (hasPad) curPad else listOf(0f, 0f, 0f, 0f)
         return ParsedCommunityBubbleCss(
             hasImage = part.urlCounter > 0,
@@ -4549,47 +4994,52 @@ object ChatBubbleCosmetics {
         return if (a == 255) "#%02x%02x%02x".format(r, g, b) else "#%02x%02x%02x%02x".format(a, r, g, b)
     }
 
-    fun parseCommunityTitleCss(cssText: String, isDarkTheme: Boolean = false): ParsedCommunityTitleCss? {
+    fun parseCommunityTitleCss(
+        cssText: String,
+        isDarkTheme: Boolean = false,
+    ): ParsedCommunityTitleCss? {
         if (cssText.isBlank()) return null
         val part = cascadeCommunityCss(cssText, isDarkTheme)
         val allUrls = extractAllCssImageUrls(cssText)
         val emPx = 14f
-        val staticParsed = parseCommunityTitleCssFrame(
-            part = part,
-            baseBody = part.baseStr,
-            baseVars = part.baseVars,
-            beforeVars = part.beforeVars,
-            afterVars = part.afterVars,
-            allUrlsSize = allUrls.size,
-            emPx = emPx,
-            includePseudoAnimations = true,
-        ) ?: return null
+        val staticParsed =
+            parseCommunityTitleCssFrame(
+                part = part,
+                baseBody = part.baseStr,
+                baseVars = part.baseVars,
+                beforeVars = part.beforeVars,
+                afterVars = part.afterVars,
+                allUrlsSize = allUrls.size,
+                emPx = emPx,
+                includePseudoAnimations = true,
+            ) ?: return null
         val (baseTf, baseOp) = extractElementBaseTransformAndOpacity(part.baseStr, part.baseVars, emPx)
         val anim = analyzeElementAnimations(part.baseStr, part.baseVars, part.keyframesReplaced, baseTf, baseOp, emPx)
-        val timelineFrames = if (anim.timelineAnims.isNotEmpty() && anim.periodMs > 0L) {
-            val frames = ArrayList<ParsedCommunityTitleCss>(anim.sampleCount)
-            for (i in 0 until anim.sampleCount) {
-                val elapsed = ((i + 0.5) * anim.periodMs / anim.sampleCount).roundToInt().toLong()
-                val (ovVars, ovDecls) = sampleKeyframeFrameOverrides(anim.timelineAnims, part.keyframesReplaced, part.baseStr, part.baseVars, elapsed, emPx)
-                val fBaseBody = if (ovDecls.isBlank()) part.baseStr else "${part.baseStr};$ovDecls"
-                val fBaseVars = if (ovVars.isEmpty()) part.baseVars else buildResolvedVars(part.baseVars, part.baseStr, ovVars)
-                val fBeforeVars = if (ovVars.isEmpty()) part.beforeVars else buildResolvedVars(fBaseVars, part.beforeStr)
-                val fAfterVars = if (ovVars.isEmpty()) part.afterVars else buildResolvedVars(fBaseVars, part.afterStr)
-                parseCommunityTitleCssFrame(
-                    part = part,
-                    baseBody = fBaseBody,
-                    baseVars = fBaseVars,
-                    beforeVars = fBeforeVars,
-                    afterVars = fAfterVars,
-                    allUrlsSize = allUrls.size,
-                    emPx = emPx,
-                    includePseudoAnimations = false,
-                )?.let { frames.add(it) }
+        val timelineFrames =
+            if (anim.timelineAnims.isNotEmpty() && anim.periodMs > 0L) {
+                val frames = ArrayList<ParsedCommunityTitleCss>(anim.sampleCount)
+                for (i in 0 until anim.sampleCount) {
+                    val elapsed = ((i + 0.5) * anim.periodMs / anim.sampleCount).roundToInt().toLong()
+                    val (ovVars, ovDecls) = sampleKeyframeFrameOverrides(anim.timelineAnims, part.keyframesReplaced, part.baseStr, part.baseVars, elapsed, emPx)
+                    val fBaseBody = if (ovDecls.isBlank()) part.baseStr else "${part.baseStr};$ovDecls"
+                    val fBaseVars = if (ovVars.isEmpty()) part.baseVars else buildResolvedVars(part.baseVars, part.baseStr, ovVars)
+                    val fBeforeVars = if (ovVars.isEmpty()) part.beforeVars else buildResolvedVars(fBaseVars, part.beforeStr)
+                    val fAfterVars = if (ovVars.isEmpty()) part.afterVars else buildResolvedVars(fBaseVars, part.afterStr)
+                    parseCommunityTitleCssFrame(
+                        part = part,
+                        baseBody = fBaseBody,
+                        baseVars = fBaseVars,
+                        beforeVars = fBeforeVars,
+                        afterVars = fAfterVars,
+                        allUrlsSize = allUrls.size,
+                        emPx = emPx,
+                        includePseudoAnimations = false,
+                    )?.let { frames.add(it) }
+                }
+                frames
+            } else {
+                emptyList()
             }
-            frames
-        } else {
-            emptyList()
-        }
         return staticParsed.copy(
             visualAnim = anim.visualTracks,
             timelineFrames = timelineFrames,
@@ -4645,13 +5095,22 @@ object ChatBubbleCosmetics {
             for (m in urlTokenRe.findAll(ruleSlice)) {
                 val uIdx = m.groupValues[1].toIntOrNull() ?: continue
                 val tail = ruleSlice.substring(m.range.last, (m.range.last + 120).coerceAtMost(ruleSlice.length)).lowercase()
-                if (tail.contains("right")) trailingIdx = uIdx else if (leadingIdx == null) leadingIdx = uIdx
+                if (tail.contains("right")) {
+                    trailingIdx = uIdx
+                } else if (leadingIdx == null) {
+                    leadingIdx = uIdx
+                }
             }
         }
 
         fun extractGradientColors(gradStr: String): Pair<List<Color>, Float?> {
             val cols = CSS_COLOR_TOKEN_RE.findAll(gradStr.lowercase()).mapNotNull { parseCssColor(it.value) }.toList()
-            val angle = Regex("""(-?\d+(?:\.\d+)?)deg""").find(gradStr.lowercase())?.groupValues?.get(1)?.toFloatOrNull()
+            val angle =
+                Regex("""(-?\d+(?:\.\d+)?)deg""")
+                    .find(gradStr.lowercase())
+                    ?.groupValues
+                    ?.get(1)
+                    ?.toFloatOrNull()
             return cols to angle
         }
 
@@ -4660,14 +5119,15 @@ object ChatBubbleCosmetics {
             if (colon <= 0) continue
             val prop = decl.substring(0, colon).trim().lowercase()
             if (prop.startsWith("--")) continue
-            val rawVal = simplifyColorMix(
-                evalCssMathTokens(
-                    resolveCssVars(decl.substring(colon + 1).trim(), baseVars)
-                        .replace("!important", "", ignoreCase = true)
-                        .trim(),
-                    emPx,
-                ),
-            )
+            val rawVal =
+                simplifyColorMix(
+                    evalCssMathTokens(
+                        resolveCssVars(decl.substring(colon + 1).trim(), baseVars)
+                            .replace("!important", "", ignoreCase = true)
+                            .trim(),
+                        emPx,
+                    ),
+                )
             if (applyPaddingDecl(prop, rawVal, curPad)) continue
             when (prop) {
                 "height", "block-size" -> parsePxLength(rawVal, emPx)?.let { fixedHeightDp = it }
@@ -4759,8 +5219,11 @@ object ChatBubbleCosmetics {
                 "letter-spacing" -> parsePxOrEm(rawVal)?.let { letterSpacingSp = it }
                 "font-weight" -> {
                     val fw = rawVal.toIntOrNull()
-                    if (rawVal == "bold" || (fw != null && fw >= 700)) fontWeight = FontWeight.Bold
-                    else if (fw != null && fw >= 600) fontWeight = FontWeight.SemiBold
+                    if (rawVal == "bold" || (fw != null && fw >= 700)) {
+                        fontWeight = FontWeight.Bold
+                    } else if (fw != null && fw >= 600) {
+                        fontWeight = FontWeight.SemiBold
+                    }
                 }
             }
         }
@@ -4773,29 +5236,36 @@ object ChatBubbleCosmetics {
                 val colon = decl.indexOf(':')
                 if (colon <= 0) continue
                 val prop = decl.substring(0, colon).trim().lowercase()
-                val rawVal = simplifyColorMix(
-                    evalCssMathTokens(
-                        resolveCssVars(decl.substring(colon + 1).trim(), afterVars)
-                            .replace("!important", "", ignoreCase = true)
-                            .trim(),
-                        emPx,
-                    ),
-                )
+                val rawVal =
+                    simplifyColorMix(
+                        evalCssMathTokens(
+                            resolveCssVars(decl.substring(colon + 1).trim(), afterVars)
+                                .replace("!important", "", ignoreCase = true)
+                                .trim(),
+                            emPx,
+                        ),
+                    )
                 if (prop == "color") parseCssColor(rawVal)?.takeIf { it.alpha > 0.2f }?.let { fgCol = it }
             }
         }
 
-        val hasNineSlice = sliceArr != null &&
-            ((borderImageW == null || borderImageW!!.any { it > 0f }) || (sliceHasFill && sliceArr!!.all { it == 0f }))
+        val hasNineSlice =
+            sliceArr != null &&
+                ((borderImageW == null || borderImageW!!.any { it > 0f }) || (sliceHasFill && sliceArr!!.all { it == 0f }))
         val bw = borderW ?: listOf(1f, 1f, 1f, 1f)
         val bwForPseudo = if (hasNineSlice) (borderW ?: listOf(0f, 0f, 0f, 0f)) else bw
         val pseudoLayers = ArrayList<ParsedPseudoLayer>(2)
-        val beforePseudo = parsePseudoRuleAnimated(part.beforeStr, beforeVars, part.keyframesReplaced, bwForPseudo, emPx, includePseudoAnimations)
-            ?.also { pseudoLayers.add(it) }
-        val afterPseudo = parsePseudoRuleAnimated(part.afterStr, afterVars, part.keyframesReplaced, bwForPseudo, emPx, includePseudoAnimations)
-            ?.also { pseudoLayers.add(it) }
+        val beforePseudo =
+            parsePseudoRuleAnimated(part.beforeStr, beforeVars, part.keyframesReplaced, bwForPseudo, emPx, includePseudoAnimations)
+                ?.also { pseudoLayers.add(it) }
+        val afterPseudo =
+            parsePseudoRuleAnimated(part.afterStr, afterVars, part.keyframesReplaced, bwForPseudo, emPx, includePseudoAnimations)
+                ?.also { pseudoLayers.add(it) }
 
-        fun isPseudoRuleHidden(bodyStr: String, bodyVars: Map<String, String>): Boolean {
+        fun isPseudoRuleHidden(
+            bodyStr: String,
+            bodyVars: Map<String, String>,
+        ): Boolean {
             var dispHidden = false
             var maskHidden = false
             var opHidden = false
@@ -4804,14 +5274,15 @@ object ChatBubbleCosmetics {
                 if (c <= 0) continue
                 val p = d.substring(0, c).trim().lowercase()
                 if (p.startsWith("--")) continue
-                val rv = simplifyColorMix(
-                    evalCssMathTokens(
-                        resolveCssVars(d.substring(c + 1).trim(), bodyVars)
-                            .replace("!important", "", ignoreCase = true)
-                            .trim(),
-                        emPx,
-                    ),
-                )
+                val rv =
+                    simplifyColorMix(
+                        evalCssMathTokens(
+                            resolveCssVars(d.substring(c + 1).trim(), bodyVars)
+                                .replace("!important", "", ignoreCase = true)
+                                .trim(),
+                            emPx,
+                        ),
+                    )
                 when (p) {
                     "display" -> dispHidden = rv.equals("none", ignoreCase = true)
                     "visibility" -> dispHidden = rv.equals("hidden", ignoreCase = true) || rv.equals("collapse", ignoreCase = true)
@@ -4828,8 +5299,11 @@ object ChatBubbleCosmetics {
         if (part.beforeStr.isNotBlank() && beforePseudo == null && !isPseudoRuleHidden(part.beforeStr, beforeVars)) {
             val bb = part.beforeStr.lowercase()
             urlTokenRe.find(part.beforeStr)?.groupValues?.get(1)?.toIntOrNull()?.let { idx ->
-                if (bb.contains("inset-inline-end") || bb.contains("right:")) trailingIdx = trailingIdx ?: idx
-                else leadingIdx = leadingIdx ?: idx
+                if (bb.contains("inset-inline-end") || bb.contains("right:")) {
+                    trailingIdx = trailingIdx ?: idx
+                } else {
+                    leadingIdx = leadingIdx ?: idx
+                }
             }
         }
         if (allUrlsSize > 0 && !hasNineSlice && pseudoLayers.isEmpty() && leadingIdx == null && trailingIdx == null) {
@@ -4842,14 +5316,15 @@ object ChatBubbleCosmetics {
                 val colon = decl.indexOf(':')
                 if (colon <= 0) continue
                 val prop = decl.substring(0, colon).trim().lowercase()
-                val rawVal = simplifyColorMix(
-                    evalCssMathTokens(
-                        resolveCssVars(decl.substring(colon + 1).trim(), darkVars)
-                            .replace("!important", "", ignoreCase = true)
-                            .trim(),
-                        emPx,
-                    ),
-                )
+                val rawVal =
+                    simplifyColorMix(
+                        evalCssMathTokens(
+                            resolveCssVars(decl.substring(colon + 1).trim(), darkVars)
+                                .replace("!important", "", ignoreCase = true)
+                                .trim(),
+                            emPx,
+                        ),
+                    )
                 when (prop) {
                     "color" -> parseCssColor(rawVal)?.takeIf { it.alpha > 0.2f }?.let { darkFgCol = it }
                     "border-color", "border" -> {
@@ -4886,12 +5361,13 @@ object ChatBubbleCosmetics {
         val effSlice = if (hasNineSlice) sliceArr!! else listOf(0f, 0f, 0f, 0f)
         val effBImg = borderImageW ?: borderW ?: listOf(0f, 0f, 0f, 0f)
         val effOut = outsetW ?: listOf(0f, 0f, 0f, 0f)
-        val padBase = if (hasNineSlice) {
-            val pBw = borderW ?: listOf(0f, 0f, 0f, 0f)
-            listOf(pBw[0] + curPad[0], pBw[1] + curPad[1], pBw[2] + curPad[2], pBw[3] + curPad[3])
-        } else {
-            listOf(bw[0] + curPad[0], bw[1] + curPad[1], bw[2] + curPad[2], bw[3] + curPad[3])
-        }
+        val padBase =
+            if (hasNineSlice) {
+                val pBw = borderW ?: listOf(0f, 0f, 0f, 0f)
+                listOf(pBw[0] + curPad[0], pBw[1] + curPad[1], pBw[2] + curPad[2], pBw[3] + curPad[3])
+            } else {
+                listOf(bw[0] + curPad[0], bw[1] + curPad[1], bw[2] + curPad[2], bw[3] + curPad[3])
+            }
 
         return ParsedCommunityTitleCss(
             bgHex = colorToHex(bg),
@@ -4940,44 +5416,49 @@ object ChatBubbleCosmetics {
         )
     }
 
-    fun parseCommunityBadgeCss(cssText: String, isDarkTheme: Boolean = false): ParsedCommunityBadgeCss? {
+    fun parseCommunityBadgeCss(
+        cssText: String,
+        isDarkTheme: Boolean = false,
+    ): ParsedCommunityBadgeCss? {
         if (cssText.isBlank()) return null
         val part = cascadeCommunityCss(cssText, isDarkTheme)
         val emPx = 14f
-        val staticParsed = parseCommunityBadgeCssFrame(
-            part = part,
-            baseBody = part.baseStr,
-            baseVars = part.baseVars,
-            beforeVars = part.beforeVars,
-            afterVars = part.afterVars,
-            emPx = emPx,
-            includePseudoAnimations = true,
-        ) ?: return null
+        val staticParsed =
+            parseCommunityBadgeCssFrame(
+                part = part,
+                baseBody = part.baseStr,
+                baseVars = part.baseVars,
+                beforeVars = part.beforeVars,
+                afterVars = part.afterVars,
+                emPx = emPx,
+                includePseudoAnimations = true,
+            ) ?: return null
         val (baseTf, baseOp) = extractElementBaseTransformAndOpacity(part.baseStr, part.baseVars, emPx)
         val anim = analyzeElementAnimations(part.baseStr, part.baseVars, part.keyframesReplaced, baseTf, baseOp, emPx)
-        val timelineFrames = if (anim.timelineAnims.isNotEmpty() && anim.periodMs > 0L) {
-            val frames = ArrayList<ParsedCommunityBadgeCss>(anim.sampleCount)
-            for (i in 0 until anim.sampleCount) {
-                val elapsed = ((i + 0.5) * anim.periodMs / anim.sampleCount).roundToInt().toLong()
-                val (ovVars, ovDecls) = sampleKeyframeFrameOverrides(anim.timelineAnims, part.keyframesReplaced, part.baseStr, part.baseVars, elapsed, emPx)
-                val fBaseBody = if (ovDecls.isBlank()) part.baseStr else "${part.baseStr};$ovDecls"
-                val fBaseVars = if (ovVars.isEmpty()) part.baseVars else buildResolvedVars(part.baseVars, part.baseStr, ovVars)
-                val fBeforeVars = if (ovVars.isEmpty()) part.beforeVars else buildResolvedVars(fBaseVars, part.beforeStr)
-                val fAfterVars = if (ovVars.isEmpty()) part.afterVars else buildResolvedVars(fBaseVars, part.afterStr)
-                parseCommunityBadgeCssFrame(
-                    part = part,
-                    baseBody = fBaseBody,
-                    baseVars = fBaseVars,
-                    beforeVars = fBeforeVars,
-                    afterVars = fAfterVars,
-                    emPx = emPx,
-                    includePseudoAnimations = false,
-                )?.let { frames.add(it) }
+        val timelineFrames =
+            if (anim.timelineAnims.isNotEmpty() && anim.periodMs > 0L) {
+                val frames = ArrayList<ParsedCommunityBadgeCss>(anim.sampleCount)
+                for (i in 0 until anim.sampleCount) {
+                    val elapsed = ((i + 0.5) * anim.periodMs / anim.sampleCount).roundToInt().toLong()
+                    val (ovVars, ovDecls) = sampleKeyframeFrameOverrides(anim.timelineAnims, part.keyframesReplaced, part.baseStr, part.baseVars, elapsed, emPx)
+                    val fBaseBody = if (ovDecls.isBlank()) part.baseStr else "${part.baseStr};$ovDecls"
+                    val fBaseVars = if (ovVars.isEmpty()) part.baseVars else buildResolvedVars(part.baseVars, part.baseStr, ovVars)
+                    val fBeforeVars = if (ovVars.isEmpty()) part.beforeVars else buildResolvedVars(fBaseVars, part.beforeStr)
+                    val fAfterVars = if (ovVars.isEmpty()) part.afterVars else buildResolvedVars(fBaseVars, part.afterStr)
+                    parseCommunityBadgeCssFrame(
+                        part = part,
+                        baseBody = fBaseBody,
+                        baseVars = fBaseVars,
+                        beforeVars = fBeforeVars,
+                        afterVars = fAfterVars,
+                        emPx = emPx,
+                        includePseudoAnimations = false,
+                    )?.let { frames.add(it) }
+                }
+                frames
+            } else {
+                emptyList()
             }
-            frames
-        } else {
-            emptyList()
-        }
         return staticParsed.copy(
             visualAnim = anim.visualTracks,
             timelineFrames = timelineFrames,
@@ -5010,6 +5491,7 @@ object ChatBubbleCosmetics {
         var opacityVal = 1f
 
         val posTokRe = Regex("""(-?\d*\.?\d+)(%|px|r?em)?|left|center|right|top|bottom""", RegexOption.IGNORE_CASE)
+
         fun parseAxisPos(tok: String): Pair<Float, String>? {
             val low = tok.lowercase()
             return when (low) {
@@ -5017,8 +5499,9 @@ object ChatBubbleCosmetics {
                 "center" -> 50f to "%"
                 "right", "bottom" -> 100f to "%"
                 else -> {
-                    val m = Regex("""^(-?\d*\.?\d+)(%|px|r?em)?$""", RegexOption.IGNORE_CASE).matchEntire(low)
-                        ?: return null
+                    val m =
+                        Regex("""^(-?\d*\.?\d+)(%|px|r?em)?$""", RegexOption.IGNORE_CASE).matchEntire(low)
+                            ?: return null
                     val n = m.groupValues[1].toFloatOrNull() ?: return null
                     n to m.groupValues[2]
                 }
@@ -5030,12 +5513,13 @@ object ChatBubbleCosmetics {
             if (colon <= 0) continue
             val prop = decl.substring(0, colon).trim().lowercase()
             if (prop.startsWith("--")) continue
-            val rawVal = evalCssMathTokens(
-                resolveCssVars(decl.substring(colon + 1).trim(), baseVars)
-                    .replace("!important", "", ignoreCase = true)
-                    .trim(),
-                emPx,
-            )
+            val rawVal =
+                evalCssMathTokens(
+                    resolveCssVars(decl.substring(colon + 1).trim(), baseVars)
+                        .replace("!important", "", ignoreCase = true)
+                        .trim(),
+                    emPx,
+                )
             when (prop) {
                 "width", "inline-size" -> parsePxLength(rawVal, emPx)?.let { widthDp = it.coerceIn(18f, 40f) }
                 "height", "block-size" -> parsePxLength(rawVal, emPx)?.let { heightDp = it.coerceIn(18f, 40f) }
@@ -5100,7 +5584,13 @@ object ChatBubbleCosmetics {
                 }
             }
         }
-        fun resolveSpriteIndex(pos: Float, unit: String, cellCount: Int, cellDp: Float): Int {
+
+        fun resolveSpriteIndex(
+            pos: Float,
+            unit: String,
+            cellCount: Int,
+            cellDp: Float,
+        ): Int {
             if (cellCount <= 1) return 0
             return when (unit) {
                 "", "%" -> {
@@ -5108,15 +5598,19 @@ object ChatBubbleCosmetics {
                         val step = kotlin.math.round(-pos / 100f).toInt()
                         ((step % cellCount) + cellCount) % cellCount
                     } else {
-                        kotlin.math.round((pos / 100f) * (cellCount - 1)).toInt().coerceIn(0, cellCount - 1)
+                        kotlin.math
+                            .round((pos / 100f) * (cellCount - 1))
+                            .toInt()
+                            .coerceIn(0, cellCount - 1)
                     }
                 }
                 else -> {
-                    val mult = when (unit) {
-                        "rem" -> 16f
-                        "em" -> emPx
-                        else -> 1f
-                    }
+                    val mult =
+                        when (unit) {
+                            "rem" -> 16f
+                            "em" -> emPx
+                            else -> 1f
+                        }
                     val step = kotlin.math.round(abs(pos * mult) / cellDp.coerceAtLeast(1f)).toInt()
                     ((step % cellCount) + cellCount) % cellCount
                 }
@@ -5147,7 +5641,11 @@ object ChatBubbleCosmetics {
         )
     }
 
-    fun registerParsedCommunityCss(kind: String, sha: String, cssText: String): Boolean {
+    fun registerParsedCommunityCss(
+        kind: String,
+        sha: String,
+        cssText: String,
+    ): Boolean {
         if (sha.isBlank() || cssText.isBlank()) return false
         val lightKey = "$sha:light"
         val darkKey = "$sha:dark"
@@ -5200,17 +5698,24 @@ object ChatBubbleCosmetics {
 
     // ---------- Safe CSS Cleaner & Parser (app.js:1767-1796 cleanCss) ----------
 
-    private val CSS_PROP_RE = Regex(
-        """^(color|background|background-color|background-image|box-shadow|text-shadow|font-weight|font-style|letter-spacing|padding|opacity|filter|border(-(top|right|bottom|left))?(-(color|width|style))?|border(-(top|bottom)-(left|right))?-radius)$""",
-    )
-    private val CSS_BAD_RE = Regex(
-        """url|expression|script|import|behavior|binding|attr|var|env|image-set|element|calc|fixed|absolute|sticky|z-index|content|\d(vw|vh|vmin|vmax|cm|mm|in|pt|pc|q|ch|ex)\b""",
-    )
+    private val CSS_PROP_RE =
+        Regex(
+            """^(color|background|background-color|background-image|box-shadow|text-shadow|font-weight|font-style|letter-spacing|padding|opacity|filter|border(-(top|right|bottom|left))?(-(color|width|style))?|border(-(top|bottom)-(left|right))?-radius)$""",
+        )
+    private val CSS_BAD_RE =
+        Regex(
+            """url|expression|script|import|behavior|binding|attr|var|env|image-set|element|calc|fixed|absolute|sticky|z-index|content|\d(vw|vh|vmin|vmax|cm|mm|in|pt|pc|q|ch|ex)\b""",
+        )
     private val CSS_FN_COLOR = setOf("rgb", "rgba", "hsl", "hsla")
-    private val CSS_FN_GRAD = setOf(
-        "linear-gradient", "radial-gradient", "conic-gradient",
-        "repeating-linear-gradient", "repeating-radial-gradient", "repeating-conic-gradient",
-    )
+    private val CSS_FN_GRAD =
+        setOf(
+            "linear-gradient",
+            "radial-gradient",
+            "conic-gradient",
+            "repeating-linear-gradient",
+            "repeating-radial-gradient",
+            "repeating-conic-gradient",
+        )
     private val CSS_FN_FILTER = setOf("hue-rotate", "saturate", "brightness")
     private val CSS_COMMENT_RE = Regex("""/\*[\s\S]*?(\*/|$)""")
     private val CSS_VAL_ALLOWED_RE = Regex("""^[a-z0-9#%., ()/+-]+$""")
@@ -5221,23 +5726,31 @@ object ChatBubbleCosmetics {
 
     fun cleanCss(raw: String?): String {
         if (raw.isNullOrBlank()) return ""
-        val sanitized = raw.take(600)
-            .replace(CSS_COMMENT_RE, "")
-            .replace(Regex("""[{}<>\\@]"""), "")
+        val sanitized =
+            raw
+                .take(600)
+                .replace(CSS_COMMENT_RE, "")
+                .replace(Regex("""[{}<>\\@]"""), "")
         val out = ArrayList<String>(16)
         for (part in sanitized.split(';')) {
             val idx = part.indexOf(':')
             if (idx < 0) continue
             val prop = part.substring(0, idx).trim().lowercase()
-            val value = part.substring(idx + 1).trim().replace(Regex("""\s+"""), " ").lowercase()
+            val value =
+                part
+                    .substring(idx + 1)
+                    .trim()
+                    .replace(Regex("""\s+"""), " ")
+                    .lowercase()
             if (!CSS_PROP_RE.matches(prop) || value.isEmpty() || value.length > 240) continue
             if (!CSS_VAL_ALLOWED_RE.matches(value) || CSS_BAD_RE.containsMatchIn(value)) continue
             val fnNames = CSS_FN_NAME_RE.findAll(value).map { it.groupValues[1] }.toList()
-            val allowedFns = when (prop) {
-                "filter" -> CSS_FN_FILTER
-                "background", "background-image" -> CSS_FN_COLOR + CSS_FN_GRAD
-                else -> CSS_FN_COLOR
-            }
+            val allowedFns =
+                when (prop) {
+                    "filter" -> CSS_FN_FILTER
+                    "background", "background-image" -> CSS_FN_COLOR + CSS_FN_GRAD
+                    else -> CSS_FN_COLOR
+                }
             if (!fnNames.all { it in allowedFns }) continue
             if (prop == "filter" && !CSS_FILTER_RE.matches(value)) continue
             if (prop == "background-image" && fnNames.none { it in CSS_FN_GRAD }) continue
@@ -5248,11 +5761,12 @@ object ChatBubbleCosmetics {
             if ((prop == "padding" || prop == "letter-spacing" || prop.endsWith("width")) && value.contains('%')) {
                 continue
             }
-            val unitOverflow = CSS_UNIT_LIMIT_RE.findAll(value).any { m ->
-                val v = m.groupValues[1].toDoubleOrNull() ?: 0.0
-                val limit = if (m.groupValues[2] == "px") 24.0 else 2.0
-                v > limit
-            }
+            val unitOverflow =
+                CSS_UNIT_LIMIT_RE.findAll(value).any { m ->
+                    val v = m.groupValues[1].toDoubleOrNull() ?: 0.0
+                    val limit = if (m.groupValues[2] == "px") 24.0 else 2.0
+                    v > limit
+                }
             if (unitOverflow) continue
             out.add("$prop: $value")
             if (out.size >= 16) break
@@ -5284,17 +5798,23 @@ object ChatBubbleCosmetics {
             val v = decl.substring(idx + 1).trim()
             when (p) {
                 "color" -> parseCssColor(v)?.let { textColor = it }
-                "background-color" -> parseCssColor(v)?.let {
-                    bgColor = it
-                    bgGradColors = null
-                }
+                "background-color" ->
+                    parseCssColor(v)?.let {
+                        bgColor = it
+                        bgGradColors = null
+                    }
                 "background", "background-image" -> {
                     if (v.contains("gradient(")) {
                         val gradColors = CSS_COLOR_TOKEN_RE.findAll(v).mapNotNull { parseCssColor(it.value) }.toList()
                         if (gradColors.size >= 2) {
                             bgGradColors = gradColors
                             bgColor = gradColors.first()
-                            val deg = Regex("""(-?\d+(?:\.\d+)?)deg""").find(v)?.groupValues?.get(1)?.toFloatOrNull()
+                            val deg =
+                                Regex("""(-?\d+(?:\.\d+)?)deg""")
+                                    .find(v)
+                                    ?.groupValues
+                                    ?.get(1)
+                                    ?.toFloatOrNull()
                             if (deg != null) bgGradAngle = deg
                         }
                     } else if (p == "background") {
@@ -5311,24 +5831,31 @@ object ChatBubbleCosmetics {
                     if (p == "border") parsePxOrEm(v)?.let { borderWidthDp = it }
                 }
                 "border-radius" -> {
-                    val nums = Regex("""(\d*\.?\d+)(px|r?em)?""").findAll(v).mapNotNull { m ->
-                        val n = m.groupValues[1].toFloatOrNull() ?: return@mapNotNull null
-                        when (m.groupValues[2]) {
-                            "em", "rem" -> n * 14f
-                            else -> n
-                        }
-                    }.toList()
-                    if (nums.size == 1) cornerRadiusDp = nums[0].coerceIn(0f, 24f)
-                    else if (nums.size >= 4) cornerRadiiDp = nums.take(4).map { it.coerceIn(0f, 24f) }
+                    val nums =
+                        Regex("""(\d*\.?\d+)(px|r?em)?""")
+                            .findAll(v)
+                            .mapNotNull { m ->
+                                val n = m.groupValues[1].toFloatOrNull() ?: return@mapNotNull null
+                                when (m.groupValues[2]) {
+                                    "em", "rem" -> n * 14f
+                                    else -> n
+                                }
+                            }.toList()
+                    if (nums.size == 1) {
+                        cornerRadiusDp = nums[0].coerceIn(0f, 24f)
+                    } else if (nums.size >= 4) {
+                        cornerRadiiDp = nums.take(4).map { it.coerceIn(0f, 24f) }
+                    }
                 }
                 "font-weight" -> {
                     val fw = v.toIntOrNull()
-                    fontWeight = when {
-                        v == "bold" || (fw != null && fw >= 700) -> FontWeight.Bold
-                        v == "600" -> FontWeight.SemiBold
-                        v == "500" -> FontWeight.Medium
-                        else -> fontWeight
-                    }
+                    fontWeight =
+                        when {
+                            v == "bold" || (fw != null && fw >= 700) -> FontWeight.Bold
+                            v == "600" -> FontWeight.SemiBold
+                            v == "500" -> FontWeight.Medium
+                            else -> fontWeight
+                        }
                 }
                 "font-style" -> if (v == "italic") fontStyle = FontStyle.Italic
                 "letter-spacing" -> parsePxOrEm(v)?.let { letterSpacingSp = it.coerceIn(0f, 4f) }
@@ -5368,7 +5895,10 @@ object ChatBubbleCosmetics {
         if (s.startsWith("rgb")) {
             val nums = Regex("""-?[\d.]+%?""").findAll(s).toList()
             if (nums.size >= 3) {
-                fun parseChan(tok: String, isAlpha: Boolean): Float {
+                fun parseChan(
+                    tok: String,
+                    isAlpha: Boolean,
+                ): Float {
                     val isPct = tok.endsWith("%")
                     val v = tok.removeSuffix("%").toFloatOrNull() ?: return 0f
                     return when {
@@ -5406,37 +5936,47 @@ object ChatBubbleCosmetics {
         }
     }
 
-    fun parseHexColorPure(hex: String, fallback: Color = Color.Transparent): Color {
+    fun parseHexColorPure(
+        hex: String,
+        fallback: Color = Color.Transparent,
+    ): Color {
         val clean = hex.trim().removePrefix("#")
-        val expanded = when (clean.length) {
-            3 -> "${clean[0]}${clean[0]}${clean[1]}${clean[1]}${clean[2]}${clean[2]}"
-            4 -> "${clean[3]}${clean[3]}${clean[0]}${clean[0]}${clean[1]}${clean[1]}${clean[2]}${clean[2]}"
-            8 -> {
-                // CSS #RRGGBBAA -> Android ARGB
-                clean.substring(6, 8) + clean.substring(0, 6)
+        val expanded =
+            when (clean.length) {
+                3 -> "${clean[0]}${clean[0]}${clean[1]}${clean[1]}${clean[2]}${clean[2]}"
+                4 -> "${clean[3]}${clean[3]}${clean[0]}${clean[0]}${clean[1]}${clean[1]}${clean[2]}${clean[2]}"
+                8 -> {
+                    // CSS #RRGGBBAA -> Android ARGB
+                    clean.substring(6, 8) + clean.substring(0, 6)
+                }
+                6 -> clean
+                else -> return fallback
             }
-            6 -> clean
-            else -> return fallback
-        }
         val parsed = expanded.toLongOrNull(16) ?: return fallback
         return if (expanded.length == 6) Color(0xFF000000L or parsed) else Color(parsed)
     }
 
-    fun hslToColor(hDeg: Float, sPct: Float, lPct: Float, alpha: Float = 1f): Color {
+    fun hslToColor(
+        hDeg: Float,
+        sPct: Float,
+        lPct: Float,
+        alpha: Float = 1f,
+    ): Color {
         val h = ((hDeg % 360f) + 360f) % 360f
         val s = (sPct / 100f).coerceIn(0f, 1f)
         val l = (lPct / 100f).coerceIn(0f, 1f)
         val c = (1f - abs(2f * l - 1f)) * s
         val x = c * (1f - abs((h / 60f) % 2f - 1f))
         val m = l - c / 2f
-        val (r1, g1, b1) = when {
-            h < 60f -> Triple(c, x, 0f)
-            h < 120f -> Triple(x, c, 0f)
-            h < 180f -> Triple(0f, c, x)
-            h < 240f -> Triple(0f, x, c)
-            h < 300f -> Triple(x, 0f, c)
-            else -> Triple(c, 0f, x)
-        }
+        val (r1, g1, b1) =
+            when {
+                h < 60f -> Triple(c, x, 0f)
+                h < 120f -> Triple(x, c, 0f)
+                h < 180f -> Triple(0f, c, x)
+                h < 240f -> Triple(0f, x, c)
+                h < 300f -> Triple(x, 0f, c)
+                else -> Triple(c, 0f, x)
+            }
         return Color(
             red = (r1 + m).coerceIn(0f, 1f),
             green = (g1 + m).coerceIn(0f, 1f),
@@ -5445,7 +5985,10 @@ object ChatBubbleCosmetics {
         )
     }
 
-    fun contrastRatio(fg: Color, bg: Color): Float {
+    fun contrastRatio(
+        fg: Color,
+        bg: Color,
+    ): Float {
         val l1 = fg.luminance()
         val l2 = bg.luminance()
         return (max(l1, l2) + 0.05f) / (min(l1, l2) + 0.05f)
@@ -5463,7 +6006,11 @@ object ChatBubbleCosmetics {
         return if (contrastRatio(lightInk, background) >= contrastRatio(darkInk, background)) lightInk else darkInk
     }
 
-    fun blendColors(a: Color, b: Color, ratioA: Float): Color {
+    fun blendColors(
+        a: Color,
+        b: Color,
+        ratioA: Float,
+    ): Color {
         val r = ratioA.coerceIn(0f, 1f)
         val inv = 1f - r
         return Color(
@@ -5486,11 +6033,12 @@ object ChatBubbleCosmetics {
         val caps = intArrayOf(30, 32, 36, 40, 44, 48, 51, 54, 57, 60)
         val defaults = intArrayOf(30, 32, 34, 36, 40, 44, 48, 50, 52, 54)
         val cap = caps[(stage - 1).coerceIn(0, 9)]
-        val size = if (requested != null && requested > 0) {
-            requested.coerceIn(24, cap)
-        } else {
-            defaults[(stage - 1).coerceIn(0, 9)]
-        }
+        val size =
+            if (requested != null && requested > 0) {
+                requested.coerceIn(24, cap)
+            } else {
+                defaults[(stage - 1).coerceIn(0, 9)]
+            }
         if (!random || size <= 24) return size.toFloat()
         var hash = 2166136261u
         for (ch in seed) {
@@ -5510,8 +6058,8 @@ object ChatBubbleCosmetics {
         hideCss: Boolean = false,
         messageId: String = "preview",
         nowSec: Long = ServerClock.serverNowSec(),
-    ): ResolvedChatBubbleStyle? {
-        return resolveBubbleInternal(
+    ): ResolvedChatBubbleStyle? =
+        resolveBubbleInternal(
             deco = user?.deco,
             cosmeticAccess = user?.cosmeticAccess,
             userKey = (user?.id?.takeIf { it > 0L }?.toString() ?: user?.username.orEmpty()),
@@ -5523,7 +6071,6 @@ object ChatBubbleCosmetics {
             messageId = messageId,
             nowSec = nowSec,
         )
-    }
 
     fun resolveBoostFrameStyle(
         boost: ChatBoost,
@@ -5531,8 +6078,8 @@ object ChatBubbleCosmetics {
         hideBubble: Boolean = false,
         hideCss: Boolean = false,
         nowSec: Long = ServerClock.serverNowSec(),
-    ): ResolvedChatBubbleStyle? {
-        return resolveBubbleInternal(
+    ): ResolvedChatBubbleStyle? =
+        resolveBubbleInternal(
             deco = boost.deco,
             cosmeticAccess = boost.cosmeticAccess,
             userKey = (boost.userId.takeIf { it > 0L }?.toString() ?: boost.username),
@@ -5544,7 +6091,6 @@ object ChatBubbleCosmetics {
             messageId = "boost:${boost.at}",
             nowSec = nowSec,
         )
-    }
 
     fun resolveBubbleFromDeco(
         deco: JsonElement?,
@@ -5557,18 +6103,19 @@ object ChatBubbleCosmetics {
         hideCss: Boolean = false,
         messageId: String = "preview",
         nowSec: Long = ServerClock.serverNowSec(),
-    ): ResolvedChatBubbleStyle? = resolveBubbleInternal(
-        deco = deco,
-        cosmeticAccess = cosmeticAccess,
-        userKey = userKey,
-        where = where,
-        frame = frame,
-        isDarkTheme = isDarkTheme,
-        hideBubble = hideBubble,
-        hideCss = hideCss,
-        messageId = messageId,
-        nowSec = nowSec,
-    )
+    ): ResolvedChatBubbleStyle? =
+        resolveBubbleInternal(
+            deco = deco,
+            cosmeticAccess = cosmeticAccess,
+            userKey = userKey,
+            where = where,
+            frame = frame,
+            isDarkTheme = isDarkTheme,
+            hideBubble = hideBubble,
+            hideCss = hideCss,
+            messageId = messageId,
+            nowSec = nowSec,
+        )
 
     private fun resolveBubbleInternal(
         deco: JsonElement?,
@@ -5589,11 +6136,12 @@ object ChatBubbleCosmetics {
         val effWhere = if (where == "wall") "post" else where
         val scMatches = effWhere == "card" || sc == "all" || sc == effWhere
 
-        val ptId = if (scMatches) {
-            obj["pt"]?.jsonPrimitive?.contentOrNull ?: obj["equippedPersonalId"]?.jsonPrimitive?.contentOrNull
-        } else {
-            null
-        }
+        val ptId =
+            if (scMatches) {
+                obj["pt"]?.jsonPrimitive?.contentOrNull ?: obj["equippedPersonalId"]?.jsonPrimitive?.contentOrNull
+            } else {
+                null
+            }
         // 1. owner52 suit
         if (scMatches && BadgeAndCosmeticRegistry.isOwner52Suit(ptId)) {
             return resolveOwner52Bubble(ptId!!, userKey, messageId, frame, isDarkTheme)
@@ -5603,8 +6151,9 @@ object ChatBubbleCosmetics {
         if (scMatches) {
             val commObj = runCatching { obj["community"]?.jsonObject }.getOrNull()
             val commKey = if (frame) "reply" else "bubble"
-            val commId = commObj?.get(commKey)?.jsonPrimitive?.contentOrNull
-                ?: if (!frame) obj["communityBubbleId"]?.jsonPrimitive?.contentOrNull else null
+            val commId =
+                commObj?.get(commKey)?.jsonPrimitive?.contentOrNull
+                    ?: if (!frame) obj["communityBubbleId"]?.jsonPrimitive?.contentOrNull else null
             if (!commId.isNullOrBlank()) {
                 val resolvedComm = resolveCommunityBubble(commId, frame, isDarkTheme)
                 if (resolvedComm != null) return resolvedComm
@@ -5673,14 +6222,15 @@ object ChatBubbleCosmetics {
         val bgEnd = if (isDarkTheme) blendColors(parseHexColorPure(darkHex), parseHexColorPure(accentHex), 0.72f) else blendColors(parseHexColorPure(softHex), parseHexColorPure(accentHex), 0.75f)
         val fg = if (isDarkTheme) Color(0xFFF5F7F1) else Color(0xFF1F2937)
         val border = parseHexColorPure(mainHex)
-        val corners = listOf(
-            BubbleShapeKind.Rounded(12f, 5f, 15f, 10f),
-            BubbleShapeKind.Rounded(15f, 15f, 5f, 15f),
-            BubbleShapeKind.Rounded(5f, 13f, 5f, 13f),
-            BubbleShapeKind.Rounded(10f, 14f, 13f, 5f),
-            BubbleShapeKind.Rounded(5f, 15f, 15f, 12f),
-            BubbleShapeKind.Rounded(14f, 5f, 14f, 5f),
-        )[idx]
+        val corners =
+            listOf(
+                BubbleShapeKind.Rounded(12f, 5f, 15f, 10f),
+                BubbleShapeKind.Rounded(15f, 15f, 5f, 15f),
+                BubbleShapeKind.Rounded(5f, 13f, 5f, 13f),
+                BubbleShapeKind.Rounded(10f, 14f, 13f, 5f),
+                BubbleShapeKind.Rounded(5f, 15f, 15f, 12f),
+                BubbleShapeKind.Rounded(14f, 5f, 14f, 5f),
+            )[idx]
         val ownerBorderGrad = listOf(border, parseHexColorPure(accentHex), border, border.copy(alpha = 0.75f), border)
         return ResolvedChatBubbleStyle(
             key = "personal:$ptId",
@@ -5711,33 +6261,39 @@ object ChatBubbleCosmetics {
         imgSha: String?,
     ): BubbleTimelineFrame {
         if (!dynCss.isNineSlice) {
-            val parentFallback = imgSha?.takeIf { dynCss.baseUrlIdx == 0 }?.let { "$ORIGIN/api/community-skins/image/$it" }
-                ?: if (dynCss.hasBaseImageUrl && lightCssPrefix != null) "$lightCssPrefix:${dynCss.baseUrlIdx}" else null
-            val mappedPseudo = dynCss.pseudoLayers.mapNotNull { l ->
-                mapSingleParsedPseudoLayer(l, lightCssPrefix, parentFallback, includeTimeline = false)
-            }
+            val parentFallback =
+                imgSha?.takeIf { dynCss.baseUrlIdx == 0 }?.let { "$ORIGIN/api/community-skins/image/$it" }
+                    ?: if (dynCss.hasBaseImageUrl && lightCssPrefix != null) "$lightCssPrefix:${dynCss.baseUrlIdx}" else null
+            val mappedPseudo =
+                dynCss.pseudoLayers.mapNotNull { l ->
+                    mapSingleParsedPseudoLayer(l, lightCssPrefix, parentFallback, includeTimeline = false)
+                }
             val base = dynCss.safeCssLight?.let { buildStandaloneCustomCssBubble(it, isDarkTheme) }
-            val gradCols = if (isDarkTheme) {
-                dynCss.darkBgGradientColors ?: dynCss.bgGradientColorsLight
-            } else {
-                dynCss.bgGradientColorsLight
-            }
-            val fillCol = if (isDarkTheme) {
-                dynCss.darkBgColor ?: dynCss.bgColorLight ?: gradCols?.firstOrNull() ?: base?.fillColor ?: Color(0xFF252F3D)
-            } else {
-                dynCss.bgColorLight ?: gradCols?.firstOrNull() ?: base?.fillColor ?: Color(0xFFF1F5F9)
-            }
+            val gradCols =
+                if (isDarkTheme) {
+                    dynCss.darkBgGradientColors ?: dynCss.bgGradientColorsLight
+                } else {
+                    dynCss.bgGradientColorsLight
+                }
+            val fillCol =
+                if (isDarkTheme) {
+                    dynCss.darkBgColor ?: dynCss.bgColorLight ?: gradCols?.firstOrNull() ?: base?.fillColor ?: Color(0xFF252F3D)
+                } else {
+                    dynCss.bgColorLight ?: gradCols?.firstOrNull() ?: base?.fillColor ?: Color(0xFFF1F5F9)
+                }
             val borderGrad = dynCss.borderGradientColors?.takeIf { it.size >= 2 }
-            val bdCol = when {
-                borderGrad != null -> Color.Transparent
-                isDarkTheme -> dynCss.darkBorderColor ?: dynCss.borderColorLight ?: base?.borderColor ?: Color(0xFF475569)
-                else -> dynCss.borderColorLight ?: base?.borderColor ?: Color(0xFFCBD5E1)
-            }
-            val rawFg = if (isDarkTheme) {
-                dynCss.textColorDark ?: dynCss.textColorLight ?: dynCss.safeCssLight?.textColor ?: Color(0xFFF1F5F9)
-            } else {
-                dynCss.textColorLight ?: dynCss.safeCssLight?.textColor ?: Color(0xFF1E293B)
-            }
+            val bdCol =
+                when {
+                    borderGrad != null -> Color.Transparent
+                    isDarkTheme -> dynCss.darkBorderColor ?: dynCss.borderColorLight ?: base?.borderColor ?: Color(0xFF475569)
+                    else -> dynCss.borderColorLight ?: base?.borderColor ?: Color(0xFFCBD5E1)
+                }
+            val rawFg =
+                if (isDarkTheme) {
+                    dynCss.textColorDark ?: dynCss.textColorLight ?: dynCss.safeCssLight?.textColor ?: Color(0xFFF1F5F9)
+                } else {
+                    dynCss.textColorLight ?: dynCss.safeCssLight?.textColor ?: Color(0xFF1E293B)
+                }
             val safeFg = ensureReadableForeground(rawFg, fillCol)
             return BubbleTimelineFrame(
                 fillColor = fillCol,
@@ -5755,37 +6311,44 @@ object ChatBubbleCosmetics {
         }
         val fg = if (isDarkTheme) (dynCss.textColorDark ?: dynCss.textColorLight ?: Color(0xFFF1F5F9)) else (dynCss.textColorLight ?: Color(0xFF1E293B))
         val fallbackBg = if (fg.luminance() > 0.55f) Color(0xFF252F3D) else Color(0xFFF1F5F9)
-        val baseSrc = when {
-            legacyDarkFallback && cssUrlPrefix != null -> "$cssUrlPrefix:${dynCss.baseUrlIdx}"
-            isDarkTheme && dynCss.hasDarkImageVariant && cssUrlPrefix != null -> "$cssUrlPrefix:${dynCss.baseUrlIdx}"
-            imgSha != null && dynCss.baseUrlIdx == 0 -> "$ORIGIN/api/community-skins/image/$imgSha"
-            else -> "${cssUrlPrefix ?: lightCssPrefix ?: ""}:${dynCss.baseUrlIdx}"
-        }
-        val mappedPseudo = dynCss.pseudoLayers.mapNotNull { l ->
-            mapSingleParsedPseudoLayer(l, lightCssPrefix, baseSrc, includeTimeline = false)
-        }
+        val baseSrc =
+            when {
+                legacyDarkFallback && cssUrlPrefix != null -> "$cssUrlPrefix:${dynCss.baseUrlIdx}"
+                isDarkTheme && dynCss.hasDarkImageVariant && cssUrlPrefix != null -> "$cssUrlPrefix:${dynCss.baseUrlIdx}"
+                imgSha != null && dynCss.baseUrlIdx == 0 -> "$ORIGIN/api/community-skins/image/$imgSha"
+                else -> "${cssUrlPrefix ?: lightCssPrefix ?: ""}:${dynCss.baseUrlIdx}"
+            }
+        val mappedPseudo =
+            dynCss.pseudoLayers.mapNotNull { l ->
+                mapSingleParsedPseudoLayer(l, lightCssPrefix, baseSrc, includeTimeline = false)
+            }
         return BubbleTimelineFrame(
             fillColor = fallbackBg,
             textColor = fg,
             linkColor = if (fg.luminance() > 0.5f) Color(0xFFBAE6FD) else Color(0xFF1E40AF),
             mutedColor = fg.copy(alpha = 0.72f),
             borderColor = Color.Transparent,
-            nineSliceSpec = if (baseSrc.isBlank()) null else NineSliceSpec(
-                sourceUrl = baseSrc,
-                sliceTop = dynCss.sliceTop,
-                sliceRight = dynCss.sliceRight,
-                sliceBottom = dynCss.sliceBottom,
-                sliceLeft = dynCss.sliceLeft,
-                isPercentSlice = dynCss.isPercentSlice,
-                borderTopDp = dynCss.borderTopDp,
-                borderRightDp = dynCss.borderRightDp,
-                borderBottomDp = dynCss.borderBottomDp,
-                borderLeftDp = dynCss.borderLeftDp,
-                outsetTopDp = dynCss.outsetTopDp,
-                outsetRightDp = dynCss.outsetRightDp,
-                outsetBottomDp = dynCss.outsetBottomDp,
-                outsetLeftDp = dynCss.outsetLeftDp,
-            ),
+            nineSliceSpec =
+                if (baseSrc.isBlank()) {
+                    null
+                } else {
+                    NineSliceSpec(
+                        sourceUrl = baseSrc,
+                        sliceTop = dynCss.sliceTop,
+                        sliceRight = dynCss.sliceRight,
+                        sliceBottom = dynCss.sliceBottom,
+                        sliceLeft = dynCss.sliceLeft,
+                        isPercentSlice = dynCss.isPercentSlice,
+                        borderTopDp = dynCss.borderTopDp,
+                        borderRightDp = dynCss.borderRightDp,
+                        borderBottomDp = dynCss.borderBottomDp,
+                        borderLeftDp = dynCss.borderLeftDp,
+                        outsetTopDp = dynCss.outsetTopDp,
+                        outsetRightDp = dynCss.outsetRightDp,
+                        outsetBottomDp = dynCss.outsetBottomDp,
+                        outsetLeftDp = dynCss.outsetLeftDp,
+                    )
+                },
             pseudoLayers = mappedPseudo,
             opacity = if (frame) 1f else 1f,
         )
@@ -5846,88 +6409,102 @@ object ChatBubbleCosmetics {
         val cssSha = if (frame) skin.replyCssSha else skin.bubbleCssSha
         val sliceArr = if (frame) skin.replySlice else skin.bubbleSlice
         val themeKey = if (isDarkTheme) "dark" else "light"
-        val dynCss = cssSha?.takeIf { it.isNotBlank() }?.let { sha ->
-            dynamicParsedBubbles["$sha:$themeKey"] ?: dynamicParsedBubbles[sha]
-        }
+        val dynCss =
+            cssSha?.takeIf { it.isNotBlank() }?.let { sha ->
+                dynamicParsedBubbles["$sha:$themeKey"] ?: dynamicParsedBubbles[sha]
+            }
         val hasThemeEntry = cssSha.isNullOrBlank() || dynamicParsedBubbles.containsKey("$cssSha:$themeKey")
         val missingDynamicCss = if (!cssSha.isNullOrBlank() && !hasThemeEntry && dynCss == null) "$id:$commKey:$cssSha" else null
         val lightCssPrefix = cssSha?.let { "community-css:$id:$commKey:$it" }
 
-        val legacyDarkFallback = isDarkTheme &&
-            cssSha != null &&
-            dynCss?.hasDarkImageVariant == true &&
-            !dynamicParsedBubbles.containsKey("$cssSha:dark")
-        val cssUrlPrefix = cssSha?.let { sha ->
-            if (legacyDarkFallback) "community-css-dark:$id:$commKey:$sha" else "community-css:$id:$commKey:$sha"
-        }
-        val mappedBubbleTimeline = if (dynCss != null && dynCss.timelineFrames.isNotEmpty() && dynCss.timelinePeriodMs > 0L) {
-            CommunityBubbleTimeline(
-                periodMs = dynCss.timelinePeriodMs,
-                frames = dynCss.timelineFrames.map { f ->
-                    buildCommunityBubbleTimelineFrame(
-                        id = id,
-                        frame = frame,
-                        isDarkTheme = isDarkTheme,
-                        dynCss = f,
-                        legacyDarkFallback = legacyDarkFallback,
-                        lightCssPrefix = lightCssPrefix,
-                        cssUrlPrefix = cssUrlPrefix,
-                        imgSha = imgSha,
-                    )
-                },
-            )
-        } else {
-            null
-        }
+        val legacyDarkFallback =
+            isDarkTheme &&
+                cssSha != null &&
+                dynCss?.hasDarkImageVariant == true &&
+                !dynamicParsedBubbles.containsKey("$cssSha:dark")
+        val cssUrlPrefix =
+            cssSha?.let { sha ->
+                if (legacyDarkFallback) "community-css-dark:$id:$commKey:$sha" else "community-css:$id:$commKey:$sha"
+            }
+        val mappedBubbleTimeline =
+            if (dynCss != null && dynCss.timelineFrames.isNotEmpty() && dynCss.timelinePeriodMs > 0L) {
+                CommunityBubbleTimeline(
+                    periodMs = dynCss.timelinePeriodMs,
+                    frames =
+                        dynCss.timelineFrames.map { f ->
+                            buildCommunityBubbleTimelineFrame(
+                                id = id,
+                                frame = frame,
+                                isDarkTheme = isDarkTheme,
+                                dynCss = f,
+                                legacyDarkFallback = legacyDarkFallback,
+                                lightCssPrefix = lightCssPrefix,
+                                cssUrlPrefix = cssUrlPrefix,
+                                imgSha = imgSha,
+                            )
+                        },
+                )
+            } else {
+                null
+            }
 
         if (dynCss != null && !dynCss.isNineSlice) {
-            val parentFallback = imgSha?.let { "$ORIGIN/api/community-skins/image/$it" }
-                ?: if (dynCss.hasBaseImageUrl && lightCssPrefix != null) "$lightCssPrefix:${dynCss.baseUrlIdx}" else null
+            val parentFallback =
+                imgSha?.let { "$ORIGIN/api/community-skins/image/$it" }
+                    ?: if (dynCss.hasBaseImageUrl && lightCssPrefix != null) "$lightCssPrefix:${dynCss.baseUrlIdx}" else null
             val mappedPseudo = mapParsedPseudoLayers(dynCss.pseudoLayers, lightCssPrefix, parentFallbackUrl = parentFallback)
             val base = dynCss.safeCssLight?.let { buildStandaloneCustomCssBubble(it, isDarkTheme) }
-            val gradCols = if (isDarkTheme) {
-                dynCss.darkBgGradientColors ?: dynCss.bgGradientColorsLight
-            } else {
-                dynCss.bgGradientColorsLight
-            }
-            val fillCol = if (isDarkTheme) {
-                dynCss.darkBgColor ?: dynCss.bgColorLight ?: gradCols?.firstOrNull() ?: base?.fillColor ?: Color(0xFF252F3D)
-            } else {
-                dynCss.bgColorLight ?: gradCols?.firstOrNull() ?: base?.fillColor ?: Color(0xFFF1F5F9)
-            }
-            val fillBrush = when {
-                gradCols != null && gradCols.size >= 2 -> Brush.linearGradient(gradCols)
-                dynCss.bgColorLight != null || (isDarkTheme && dynCss.darkBgColor != null) -> null
-                else -> base?.fillBrush
-            }
+            val gradCols =
+                if (isDarkTheme) {
+                    dynCss.darkBgGradientColors ?: dynCss.bgGradientColorsLight
+                } else {
+                    dynCss.bgGradientColorsLight
+                }
+            val fillCol =
+                if (isDarkTheme) {
+                    dynCss.darkBgColor ?: dynCss.bgColorLight ?: gradCols?.firstOrNull() ?: base?.fillColor ?: Color(0xFF252F3D)
+                } else {
+                    dynCss.bgColorLight ?: gradCols?.firstOrNull() ?: base?.fillColor ?: Color(0xFFF1F5F9)
+                }
+            val fillBrush =
+                when {
+                    gradCols != null && gradCols.size >= 2 -> Brush.linearGradient(gradCols)
+                    dynCss.bgColorLight != null || (isDarkTheme && dynCss.darkBgColor != null) -> null
+                    else -> base?.fillBrush
+                }
             val borderGrad = dynCss.borderGradientColors?.takeIf { it.size >= 2 }
-            val bdCol = when {
-                borderGrad != null -> Color.Transparent
-                isDarkTheme -> dynCss.darkBorderColor ?: dynCss.borderColorLight ?: base?.borderColor ?: Color(0xFF475569)
-                else -> dynCss.borderColorLight ?: base?.borderColor ?: Color(0xFFCBD5E1)
-            }
+            val bdCol =
+                when {
+                    borderGrad != null -> Color.Transparent
+                    isDarkTheme -> dynCss.darkBorderColor ?: dynCss.borderColorLight ?: base?.borderColor ?: Color(0xFF475569)
+                    else -> dynCss.borderColorLight ?: base?.borderColor ?: Color(0xFFCBD5E1)
+                }
             val borderBrush = borderGrad?.let { Brush.sweepGradient(it) } ?: base?.borderBrush
             val borderW = if (borderGrad != null) (dynCss.borderWidthDp ?: base?.borderWidthDp ?: 2f).coerceAtLeast(1.2f) else (dynCss.borderWidthDp ?: base?.borderWidthDp ?: 1.2f)
-            val rawFg = if (isDarkTheme) {
-                dynCss.textColorDark ?: dynCss.textColorLight ?: dynCss.safeCssLight?.textColor ?: Color(0xFFF1F5F9)
-            } else {
-                dynCss.textColorLight ?: dynCss.safeCssLight?.textColor ?: Color(0xFF1E293B)
-            }
+            val rawFg =
+                if (isDarkTheme) {
+                    dynCss.textColorDark ?: dynCss.textColorLight ?: dynCss.safeCssLight?.textColor ?: Color(0xFFF1F5F9)
+                } else {
+                    dynCss.textColorLight ?: dynCss.safeCssLight?.textColor ?: Color(0xFF1E293B)
+                }
             val safeFg = ensureReadableForeground(rawFg, fillCol)
             val radii = dynCss.nonNineSliceRadiiDp ?: dynCss.safeCssLight?.cornerRadiiDp
-            val shape = if (radii != null && radii.size == 4) {
-                BubbleShapeKind.Rounded(radii[0], radii[1], radii[2], radii[3])
-            } else {
-                base?.shapeKind ?: BubbleShapeKind.Rounded(14f, 14f, 14f, 14f)
-            }
-            return (base ?: ResolvedChatBubbleStyle(
-                key = "community:$id",
-                fillColor = fillCol,
-                textColor = safeFg,
-                linkColor = if (safeFg.luminance() > 0.5f) Color(0xFF93C5FD) else Color(0xFF2563EB),
-                mutedColor = safeFg.copy(alpha = 0.72f),
-                borderColor = bdCol,
-            )).copy(
+            val shape =
+                if (radii != null && radii.size == 4) {
+                    BubbleShapeKind.Rounded(radii[0], radii[1], radii[2], radii[3])
+                } else {
+                    base?.shapeKind ?: BubbleShapeKind.Rounded(14f, 14f, 14f, 14f)
+                }
+            return (
+                base ?: ResolvedChatBubbleStyle(
+                    key = "community:$id",
+                    fillColor = fillCol,
+                    textColor = safeFg,
+                    linkColor = if (safeFg.luminance() > 0.5f) Color(0xFF93C5FD) else Color(0xFF2563EB),
+                    mutedColor = safeFg.copy(alpha = 0.72f),
+                    borderColor = bdCol,
+                )
+            ).copy(
                 key = "community:$id",
                 fillColor = fillCol,
                 fillBrush = fillBrush,
@@ -5945,35 +6522,38 @@ object ChatBubbleCosmetics {
                 topOverflowReserveDp = dynCss.topOverflowReserveDp,
                 bottomOverflowReserveDp = dynCss.bottomOverflowReserveDp,
                 pseudoLayers = mappedPseudo,
-                contentPadding = PaddingValues(
-                    start = dynCss.padLeftDp.coerceAtLeast(if (frame) 6f else 10f).dp,
-                    end = dynCss.padRightDp.coerceAtLeast(if (frame) 6f else 10f).dp,
-                    top = dynCss.padTopDp.coerceAtLeast(if (frame) 2f else 6f).dp,
-                    bottom = dynCss.padBottomDp.coerceAtLeast(if (frame) 2f else 6f).dp,
-                ),
+                contentPadding =
+                    PaddingValues(
+                        start = dynCss.padLeftDp.coerceAtLeast(if (frame) 6f else 10f).dp,
+                        end = dynCss.padRightDp.coerceAtLeast(if (frame) 6f else 10f).dp,
+                        top = dynCss.padTopDp.coerceAtLeast(if (frame) 2f else 6f).dp,
+                        bottom = dynCss.padBottomDp.coerceAtLeast(if (frame) 2f else 6f).dp,
+                    ),
                 borderGradientColors = borderGrad,
                 visualAnim = dynCss.visualAnim,
                 animationTimeline = mappedBubbleTimeline,
             )
         }
 
-        val sourceUrl = when {
-            legacyDarkFallback && cssUrlPrefix != null -> cssUrlPrefix
-            isDarkTheme && dynCss?.hasDarkImageVariant == true && cssUrlPrefix != null -> cssUrlPrefix
-            imgSha != null -> "$ORIGIN/api/community-skins/image/$imgSha"
-            cssUrlPrefix != null -> cssUrlPrefix
-            else -> null
-        }
+        val sourceUrl =
+            when {
+                legacyDarkFallback && cssUrlPrefix != null -> cssUrlPrefix
+                isDarkTheme && dynCss?.hasDarkImageVariant == true && cssUrlPrefix != null -> cssUrlPrefix
+                imgSha != null -> "$ORIGIN/api/community-skins/image/$imgSha"
+                cssUrlPrefix != null -> cssUrlPrefix
+                else -> null
+            }
 
         if (dynCss != null && dynCss.isNineSlice && sourceUrl != null) {
             val fg = if (isDarkTheme) (dynCss.textColorDark ?: dynCss.textColorLight ?: Color(0xFFF1F5F9)) else (dynCss.textColorLight ?: Color(0xFF1E293B))
             val fallbackBg = if (fg.luminance() > 0.55f) Color(0xFF252F3D) else Color(0xFFF1F5F9)
-            val baseSrc = when {
-                legacyDarkFallback -> "${cssUrlPrefix ?: sourceUrl}:${dynCss.baseUrlIdx}"
-                isDarkTheme && dynCss.hasDarkImageVariant && cssUrlPrefix != null -> "$cssUrlPrefix:${dynCss.baseUrlIdx}"
-                imgSha != null -> "$ORIGIN/api/community-skins/image/$imgSha"
-                else -> "${cssUrlPrefix ?: sourceUrl}:${dynCss.baseUrlIdx}"
-            }
+            val baseSrc =
+                when {
+                    legacyDarkFallback -> "${cssUrlPrefix ?: sourceUrl}:${dynCss.baseUrlIdx}"
+                    isDarkTheme && dynCss.hasDarkImageVariant && cssUrlPrefix != null -> "$cssUrlPrefix:${dynCss.baseUrlIdx}"
+                    imgSha != null -> "$ORIGIN/api/community-skins/image/$imgSha"
+                    else -> "${cssUrlPrefix ?: sourceUrl}:${dynCss.baseUrlIdx}"
+                }
             val mappedPseudo = mapParsedPseudoLayers(dynCss.pseudoLayers, lightCssPrefix, parentFallbackUrl = baseSrc)
             return ResolvedChatBubbleStyle(
                 key = "community:$id",
@@ -5989,28 +6569,30 @@ object ChatBubbleCosmetics {
                 endOverflowReserveDp = dynCss.endOverflowReserveDp,
                 topOverflowReserveDp = dynCss.topOverflowReserveDp,
                 bottomOverflowReserveDp = dynCss.bottomOverflowReserveDp,
-                contentPadding = PaddingValues(
-                    start = dynCss.padLeftDp.coerceAtLeast(if (frame) 6f else 12f).dp,
-                    end = dynCss.padRightDp.coerceAtLeast(if (frame) 6f else 12f).dp,
-                    top = dynCss.padTopDp.coerceAtLeast(if (frame) 2f else 8f).dp,
-                    bottom = dynCss.padBottomDp.coerceAtLeast(if (frame) 2f else 8f).dp,
-                ),
-                nineSliceSpec = NineSliceSpec(
-                    sourceUrl = baseSrc,
-                    sliceTop = dynCss.sliceTop,
-                    sliceRight = dynCss.sliceRight,
-                    sliceBottom = dynCss.sliceBottom,
-                    sliceLeft = dynCss.sliceLeft,
-                    isPercentSlice = dynCss.isPercentSlice,
-                    borderTopDp = dynCss.borderTopDp,
-                    borderRightDp = dynCss.borderRightDp,
-                    borderBottomDp = dynCss.borderBottomDp,
-                    borderLeftDp = dynCss.borderLeftDp,
-                    outsetTopDp = dynCss.outsetTopDp,
-                    outsetRightDp = dynCss.outsetRightDp,
-                    outsetBottomDp = dynCss.outsetBottomDp,
-                    outsetLeftDp = dynCss.outsetLeftDp,
-                ),
+                contentPadding =
+                    PaddingValues(
+                        start = dynCss.padLeftDp.coerceAtLeast(if (frame) 6f else 12f).dp,
+                        end = dynCss.padRightDp.coerceAtLeast(if (frame) 6f else 12f).dp,
+                        top = dynCss.padTopDp.coerceAtLeast(if (frame) 2f else 8f).dp,
+                        bottom = dynCss.padBottomDp.coerceAtLeast(if (frame) 2f else 8f).dp,
+                    ),
+                nineSliceSpec =
+                    NineSliceSpec(
+                        sourceUrl = baseSrc,
+                        sliceTop = dynCss.sliceTop,
+                        sliceRight = dynCss.sliceRight,
+                        sliceBottom = dynCss.sliceBottom,
+                        sliceLeft = dynCss.sliceLeft,
+                        isPercentSlice = dynCss.isPercentSlice,
+                        borderTopDp = dynCss.borderTopDp,
+                        borderRightDp = dynCss.borderRightDp,
+                        borderBottomDp = dynCss.borderBottomDp,
+                        borderLeftDp = dynCss.borderLeftDp,
+                        outsetTopDp = dynCss.outsetTopDp,
+                        outsetRightDp = dynCss.outsetRightDp,
+                        outsetBottomDp = dynCss.outsetBottomDp,
+                        outsetLeftDp = dynCss.outsetLeftDp,
+                    ),
                 pseudoLayers = mappedPseudo,
                 visualAnim = dynCss.visualAnim,
                 animationTimeline = mappedBubbleTimeline,
@@ -6037,23 +6619,25 @@ object ChatBubbleCosmetics {
                 borderColor = Color.Transparent,
                 shapeKind = BubbleShapeKind.Rounded(0f, 0f, 0f, 0f),
                 minWidthDp = if (frame) 0f else 72f,
-                contentPadding = PaddingValues(
-                    start = (if (frame) 12f else (bLeft * 0.85f).coerceIn(14f, 32f)).dp,
-                    end = (if (frame) 12f else (bRight * 0.85f).coerceIn(14f, 32f)).dp,
-                    top = (if (frame) 4f else (bTop * 0.65f).coerceIn(8f, 24f)).dp,
-                    bottom = (if (frame) 4f else (bBottom * 0.65f).coerceIn(8f, 24f)).dp,
-                ),
-                nineSliceSpec = NineSliceSpec(
-                    sourceUrl = sourceUrl,
-                    sliceTop = sTop,
-                    sliceRight = sRight,
-                    sliceBottom = sBottom,
-                    sliceLeft = sLeft,
-                    borderTopDp = bTop,
-                    borderRightDp = bRight,
-                    borderBottomDp = bBottom,
-                    borderLeftDp = bLeft,
-                ),
+                contentPadding =
+                    PaddingValues(
+                        start = (if (frame) 12f else (bLeft * 0.85f).coerceIn(14f, 32f)).dp,
+                        end = (if (frame) 12f else (bRight * 0.85f).coerceIn(14f, 32f)).dp,
+                        top = (if (frame) 4f else (bTop * 0.65f).coerceIn(8f, 24f)).dp,
+                        bottom = (if (frame) 4f else (bBottom * 0.65f).coerceIn(8f, 24f)).dp,
+                    ),
+                nineSliceSpec =
+                    NineSliceSpec(
+                        sourceUrl = sourceUrl,
+                        sliceTop = sTop,
+                        sliceRight = sRight,
+                        sliceBottom = sBottom,
+                        sliceLeft = sLeft,
+                        borderTopDp = bTop,
+                        borderRightDp = bRight,
+                        borderBottomDp = bBottom,
+                        borderLeftDp = bLeft,
+                    ),
                 dynamicCssSpec = missingDynamicCss,
             )
         }
@@ -6084,55 +6668,61 @@ object ChatBubbleCosmetics {
         val board = meta.board
         val isAll = meta.period == "all"
 
-        val (bgStart, bgEnd, fg, edge, ringGold) = when {
-            board != null -> {
-                val hue = when (board) {
-                    "sender_paid" -> 38f
-                    "sender_count" -> 28f
-                    "chat_count" -> 210f
-                    "chat_early" -> 45f
-                    "chat_late" -> 275f
-                    "guess_winrate" -> 185f
-                    else -> 170f
+        val (bgStart, bgEnd, fg, edge, ringGold) =
+            when {
+                board != null -> {
+                    val hue =
+                        when (board) {
+                            "sender_paid" -> 38f
+                            "sender_count" -> 28f
+                            "chat_count" -> 210f
+                            "chat_early" -> 45f
+                            "chat_late" -> 275f
+                            "guess_winrate" -> 185f
+                            else -> 170f
+                        }
+                    if (isAll) {
+                        val fill = if (isDarkTheme) Color(0xFF252B2C) else Color(0xFFFFFDF8)
+                        val end = if (isDarkTheme) hslToColor(hue + 20f, 30f, 22f) else hslToColor(hue, 60f, 95f)
+                        val ink = if (isDarkTheme) Color(0xFFEBEEEA) else Color(0xFF35413F)
+                        val gem = hslToColor(hue, 48f, if (isDarkTheme) 68f else 43f)
+                        listOf(fill, end, ink, gem, Color(0xFFB69A62))
+                    } else {
+                        val fill = hslToColor(hue, if (isDarkTheme) 22f else 60f, if (isDarkTheme) 19f else 96f)
+                        val ink = hslToColor(hue, if (isDarkTheme) 72f else 55f, if (isDarkTheme) 90f else 24f)
+                        val e = hslToColor(hue, if (isDarkTheme) 40f else 42f, if (isDarkTheme) 52f else 65f)
+                        val m = hslToColor(hue, if (isDarkTheme) 60f else 48f, if (isDarkTheme) 70f else 40f)
+                        listOf(fill, fill, ink, e, m)
+                    }
                 }
-                if (isAll) {
-                    val fill = if (isDarkTheme) Color(0xFF252B2C) else Color(0xFFFFFDF8)
-                    val end = if (isDarkTheme) hslToColor(hue + 20f, 30f, 22f) else hslToColor(hue, 60f, 95f)
-                    val ink = if (isDarkTheme) Color(0xFFEBEEEA) else Color(0xFF35413F)
-                    val gem = hslToColor(hue, 48f, if (isDarkTheme) 68f else 43f)
-                    listOf(fill, end, ink, gem, Color(0xFFB69A62))
-                } else {
-                    val fill = hslToColor(hue, if (isDarkTheme) 22f else 60f, if (isDarkTheme) 19f else 96f)
-                    val ink = hslToColor(hue, if (isDarkTheme) 72f else 55f, if (isDarkTheme) 90f else 24f)
-                    val e = hslToColor(hue, if (isDarkTheme) 40f else 42f, if (isDarkTheme) 52f else 65f)
-                    val m = hslToColor(hue, if (isDarkTheme) 60f else 48f, if (isDarkTheme) 70f else 40f)
-                    listOf(fill, fill, ink, e, m)
-                }
+                series == "luck_king" ->
+                    if (isDarkTheme) {
+                        listOf(Color(0xFF39272F), Color(0xFF422C36), Color(0xFFFFDBE0), Color(0xFFB16B79), Color(0xFFE49AA5))
+                    } else {
+                        listOf(Color(0xFFFFF5F5), Color(0xFFFFEFEF), Color(0xFF7B3041), Color(0xFFD68B94), Color(0xFFC45867))
+                    }
+                series == "luck_last" ->
+                    if (isDarkTheme) {
+                        listOf(Color(0xFF30283E), Color(0xFF392F4B), Color(0xFFEEE0FF), Color(0xFF9C80BA), Color(0xFFBD9AE6))
+                    } else {
+                        listOf(Color(0xFFF8F4FF), Color(0xFFF3ECFF), Color(0xFF583880), Color(0xFFB49BD6), Color(0xFF8962BC))
+                    }
+                else ->
+                    if (isDarkTheme) {
+                        listOf(Color(0xFF303223), Color(0xFF383A28), Color(0xFFF8E6B9), Color(0xFF9A824F), Color(0xFFF59E0B))
+                    } else {
+                        listOf(Color(0xFFFFFAF0), Color(0xFFFFF6E0), Color(0xFF664D22), Color(0xFFD4BD91), Color(0xFFBA9656))
+                    }
             }
-            series == "luck_king" -> if (isDarkTheme) {
-                listOf(Color(0xFF39272F), Color(0xFF422C36), Color(0xFFFFDBE0), Color(0xFFB16B79), Color(0xFFE49AA5))
-            } else {
-                listOf(Color(0xFFFFF5F5), Color(0xFFFFEFEF), Color(0xFF7B3041), Color(0xFFD68B94), Color(0xFFC45867))
-            }
-            series == "luck_last" -> if (isDarkTheme) {
-                listOf(Color(0xFF30283E), Color(0xFF392F4B), Color(0xFFEEE0FF), Color(0xFF9C80BA), Color(0xFFBD9AE6))
-            } else {
-                listOf(Color(0xFFF8F4FF), Color(0xFFF3ECFF), Color(0xFF583880), Color(0xFFB49BD6), Color(0xFF8962BC))
-            }
-            else -> if (isDarkTheme) {
-                listOf(Color(0xFF303223), Color(0xFF383A28), Color(0xFFF8E6B9), Color(0xFF9A824F), Color(0xFFF59E0B))
-            } else {
-                listOf(Color(0xFFFFFAF0), Color(0xFFFFF6E0), Color(0xFF664D22), Color(0xFFD4BD91), Color(0xFFBA9656))
-            }
-        }
 
-        val borderWidth = when (lv) {
-            1 -> 1.0f
-            2 -> 1.3f
-            3 -> 1.6f
-            4 -> 1.9f
-            else -> 2.2f
-        }
+        val borderWidth =
+            when (lv) {
+                1 -> 1.0f
+                2 -> 1.3f
+                3 -> 1.6f
+                4 -> 1.9f
+                else -> 2.2f
+            }
         val safeFg = ensureReadableForeground(fg, bgStart)
         val growthBorderGrad = if (lv >= 3 || isAll) listOf(ringGold, Color(0xFFFFF1C2), ringGold, edge, ringGold) else null
         return ResolvedChatBubbleStyle(
@@ -6145,11 +6735,12 @@ object ChatBubbleCosmetics {
             borderColor = edge,
             borderBrush = growthBorderGrad?.let { Brush.sweepGradient(it) },
             borderWidthDp = borderWidth,
-            shapeKind = when {
-                frame -> BubbleShapeKind.Rounded(7f, 7f, 7f, 7f)
-                isAll -> BubbleShapeKind.Rounded(4f, 13f, 5f, 13f)
-                else -> BubbleShapeKind.Rounded(5f, 12f, 12f, 12f)
-            },
+            shapeKind =
+                when {
+                    frame -> BubbleShapeKind.Rounded(7f, 7f, 7f, 7f)
+                    isAll -> BubbleShapeKind.Rounded(4f, 13f, 5f, 13f)
+                    else -> BubbleShapeKind.Rounded(5f, 12f, 12f, 12f)
+                },
             shadowColor = if (lv >= 4) ringGold.copy(alpha = 0.25f) else null,
             contentPadding = if (frame) PaddingValues(horizontal = 8.dp, vertical = 3.dp) else PaddingValues(horizontal = 12.dp, vertical = 7.dp),
             borderGradientColors = growthBorderGrad,
@@ -6177,24 +6768,30 @@ object ChatBubbleCosmetics {
                 borderColor = if (frame) Color(0xFFA4B5C7) else Color.Transparent,
                 borderWidthDp = if (frame) 1.2f else 0f,
                 shapeKind = BubbleShapeKind.Rounded(0f, 0f, 0f, 0f),
-                contentPadding = if (frame) {
-                    PaddingValues(horizontal = 8.dp, vertical = 3.dp)
-                } else {
-                    PaddingValues(start = 16.dp, end = 16.dp, top = 11.dp, bottom = 11.dp)
-                },
-                nineSliceSpec = if (frame) null else NineSliceSpec(
-                    sourceUrl = "$ORIGIN/assets/personal-v2/$ptId-frame.webp",
-                    sliceTop = 0.30f,
-                    sliceRight = 0.18f,
-                    sliceBottom = 0.30f,
-                    sliceLeft = 0.18f,
-                    isPercentSlice = true,
-                    fillCenter = true,
-                    borderTopDp = 8f,
-                    borderRightDp = 12f,
-                    borderBottomDp = 8f,
-                    borderLeftDp = 12f,
-                ),
+                contentPadding =
+                    if (frame) {
+                        PaddingValues(horizontal = 8.dp, vertical = 3.dp)
+                    } else {
+                        PaddingValues(start = 16.dp, end = 16.dp, top = 11.dp, bottom = 11.dp)
+                    },
+                nineSliceSpec =
+                    if (frame) {
+                        null
+                    } else {
+                        NineSliceSpec(
+                            sourceUrl = "$ORIGIN/assets/personal-v2/$ptId-frame.webp",
+                            sliceTop = 0.30f,
+                            sliceRight = 0.18f,
+                            sliceBottom = 0.30f,
+                            sliceLeft = 0.18f,
+                            isPercentSlice = true,
+                            fillCenter = true,
+                            borderTopDp = 8f,
+                            borderRightDp = 12f,
+                            borderBottomDp = 8f,
+                            borderLeftDp = 12f,
+                        )
+                    },
                 ornament = if (frame) BubbleOrnament.None else BubbleOrnament.PersonalV2Mascot("$ORIGIN/assets/personal-v2/$ptId-character.webp"),
             )
         }
@@ -6295,113 +6892,125 @@ object ChatBubbleCosmetics {
         val isCollectionBanner = slice?.isCollectionStyle == true && id != "whalebuddy"
         // Compute readable gradient paper (`title-growth.css:4, 128`, `collection.css:119`)
         val endAccentWeight = (0.10f + (stage - 1).coerceIn(0, 9) * 0.042f).coerceIn(0.10f, 0.48f)
-        val (bgStart, bgEnd, rawFg) = if (id == "whalebuddy") {
-            // `whalebuddy-frame.webp` fills a fixed bright sky surface even in dark theme (`collection.css:119`)
-            Triple(Color(0xFFE3F4FC), Color(0xFFD0EEFB), Color(0xFF163F63))
-        } else if (isCollectionBanner) {
-            Triple(Color(0xFFFDFBFA), Color(0xFFF7F4FA), parseHexColorPure(slice?.inkHex ?: "#29466c"))
-        } else if (id == "chickengun") {
-            if (isDarkTheme) {
-                Triple(Color(0xFF27313B), blendColors(Color(0xFF27313B), rtAccent, 0.24f), Color(0xFFEDF1F3))
-            } else {
-                Triple(Color.White, if (stage >= 7) Color(0xFFEFD4BA) else Color(0xFFFFF8F1), Color(0xFF3D2420))
-            }
-        } else if (isDarkTheme) {
-            Triple(
-                Color(0xFF25323A),
-                blendColors(Color(0xFF27313B), rtAccent, 0.26f),
-                Color(0xFFEDF1F3),
-            )
-        } else {
-            Triple(
-                blendColors(Color(0xFFFFFDF7), rtColor, 0.94f),
-                blendColors(Color(0xFFFFFDF8), rtAccent, 1f - endAccentWeight),
-                Color(0xFF1F2D27),
-            )
-        }
-
-        val shape = when (id) {
-            "whalebuddy" -> BubbleShapeKind.Rounded(0f, 0f, 0f, 0f)
-            "gpt", "whitedragon" -> BubbleShapeKind.Rounded(20f, 14f, 18f, 16f)
-            "flower", "mona" -> BubbleShapeKind.Rounded(18f, 22f, 18f, 20f)
-            "deepseek", "deepseekupgrade", "maid" -> BubbleShapeKind.Rounded(22f, 16f, 22f, 16f)
-            "lace", "blacksilk" -> BubbleShapeKind.Rounded(18f, 10f, 18f, 10f)
-            "giant", "worship" -> BubbleShapeKind.Rounded(22f, 26f, 22f, 26f)
-            "blade", "sword", "halberd", "spear" -> BubbleShapeKind.Rounded(12f, 20f, 12f, 18f)
-            "cloud", "snow", "moon", "loli" -> BubbleShapeKind.Rounded(24f, 24f, 24f, 24f)
-            else -> BubbleShapeKind.Rounded(4f, 12f, 12f, 12f)
-        }
-
-        val nineSlice = slice?.let { s ->
-            NineSliceSpec(
-                sourceUrl = "$ORIGIN${s.framePath}",
-                sliceTop = s.sliceTop.toFloat(),
-                sliceRight = s.sliceRight.toFloat(),
-                sliceBottom = s.sliceBottom.toFloat(),
-                sliceLeft = s.sliceLeft.toFloat(),
-                borderTopDp = when {
-                    id == "whalebuddy" -> 22f
-                    s.borderTopDp != null -> s.borderTopDp
-                    s.isCollectionStyle -> 22f
-                    else -> 14f * s.topRatio
-                },
-                borderRightDp = when {
-                    id == "whalebuddy" -> 44.2f
-                    s.borderRightDp != null -> s.borderRightDp
-                    s.isCollectionStyle -> 26f
-                    else -> 14f
-                },
-                borderBottomDp = when {
-                    id == "whalebuddy" -> 8f
-                    s.borderBottomDp != null -> s.borderBottomDp
-                    s.isCollectionStyle -> 10f
-                    else -> 14f * s.bottomRatio
-                },
-                borderLeftDp = when {
-                    id == "whalebuddy" -> 10.2f
-                    s.borderLeftDp != null -> s.borderLeftDp
-                    s.isCollectionStyle -> 40f
-                    else -> 14f
-                },
-                isEdgeTrimOnly = !s.isCollectionStyle && id !in setOf("gpt", "gemini", "deepseek", "deepseekupgrade", "maid", "nightdevil", "whitedragon"),
-            )
-        }
-
-        val ornament = when (id) {
-            "whalebuddy" -> {
-                val personAsset = when {
-                    stage >= 8 -> "swim.webp"
-                    stage >= 2 -> "greet.webp"
-                    else -> "blink.webp"
+        val (bgStart, bgEnd, rawFg) =
+            if (id == "whalebuddy") {
+                // `whalebuddy-frame.webp` fills a fixed bright sky surface even in dark theme (`collection.css:119`)
+                Triple(Color(0xFFE3F4FC), Color(0xFFD0EEFB), Color(0xFF163F63))
+            } else if (isCollectionBanner) {
+                Triple(Color(0xFFFDFBFA), Color(0xFFF7F4FA), parseHexColorPure(slice?.inkHex ?: "#29466c"))
+            } else if (id == "chickengun") {
+                if (isDarkTheme) {
+                    Triple(Color(0xFF27313B), blendColors(Color(0xFF27313B), rtAccent, 0.24f), Color(0xFFEDF1F3))
+                } else {
+                    Triple(Color.White, if (stage >= 7) Color(0xFFEFD4BA) else Color(0xFFFFF8F1), Color(0xFF3D2420))
                 }
-                BubbleOrnament.RaffleWhalebuddy("$ORIGIN/assets/raffle/whale-motion/$personAsset", stage)
-            }
-            "chickengun" -> {
-                val cgSizeJson = decoObj["cg_size"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
-                val cgRandom = decoObj["cg_random"]?.jsonPrimitive?.booleanOrNull == true
-                val cgMotion = decoObj["cg_motion"]?.jsonPrimitive?.booleanOrNull
-                    ?: decoObj["cgMotion"]?.jsonPrimitive?.booleanOrNull
-                    ?: true
-                val cgFire = decoObj["cg_fire"]?.jsonPrimitive?.booleanOrNull
-                    ?: decoObj["cgFire"]?.jsonPrimitive?.booleanOrNull
-                    ?: true
-                val sz = chickengunSizeDp(
-                    level = raffle.displayLevel,
-                    requested = cgSizeJson,
-                    random = raffle.earnedLevel >= 5200 && cgRandom,
-                    seed = "$userKey:$messageId",
+            } else if (isDarkTheme) {
+                Triple(
+                    Color(0xFF25323A),
+                    blendColors(Color(0xFF27313B), rtAccent, 0.26f),
+                    Color(0xFFEDF1F3),
                 )
-                BubbleOrnament.RaffleChickengun(
-                    webpUrl = "$ORIGIN/stickers/heartgif/thumbs/heartgif_013.webp",
-                    sizeDp = sz,
-                    cgMotion = cgMotion,
-                    cgFire = cgFire,
-                    stage = stage,
+            } else {
+                Triple(
+                    blendColors(Color(0xFFFFFDF7), rtColor, 0.94f),
+                    blendColors(Color(0xFFFFFDF8), rtAccent, 1f - endAccentWeight),
+                    Color(0xFF1F2D27),
                 )
             }
-            "railcannon" -> BubbleOrnament.RaffleRailcannon("$ORIGIN/assets/raffle/bubble-reading-v10/cannon.webp", stage)
-            else -> BubbleOrnament.None
-        }
+
+        val shape =
+            when (id) {
+                "whalebuddy" -> BubbleShapeKind.Rounded(0f, 0f, 0f, 0f)
+                "gpt", "whitedragon" -> BubbleShapeKind.Rounded(20f, 14f, 18f, 16f)
+                "flower", "mona" -> BubbleShapeKind.Rounded(18f, 22f, 18f, 20f)
+                "deepseek", "deepseekupgrade", "maid" -> BubbleShapeKind.Rounded(22f, 16f, 22f, 16f)
+                "lace", "blacksilk" -> BubbleShapeKind.Rounded(18f, 10f, 18f, 10f)
+                "giant", "worship" -> BubbleShapeKind.Rounded(22f, 26f, 22f, 26f)
+                "blade", "sword", "halberd", "spear" -> BubbleShapeKind.Rounded(12f, 20f, 12f, 18f)
+                "cloud", "snow", "moon", "loli" -> BubbleShapeKind.Rounded(24f, 24f, 24f, 24f)
+                else -> BubbleShapeKind.Rounded(4f, 12f, 12f, 12f)
+            }
+
+        val nineSlice =
+            slice?.let { s ->
+                NineSliceSpec(
+                    sourceUrl = "$ORIGIN${s.framePath}",
+                    sliceTop = s.sliceTop.toFloat(),
+                    sliceRight = s.sliceRight.toFloat(),
+                    sliceBottom = s.sliceBottom.toFloat(),
+                    sliceLeft = s.sliceLeft.toFloat(),
+                    borderTopDp =
+                        when {
+                            id == "whalebuddy" -> 22f
+                            s.borderTopDp != null -> s.borderTopDp
+                            s.isCollectionStyle -> 22f
+                            else -> 14f * s.topRatio
+                        },
+                    borderRightDp =
+                        when {
+                            id == "whalebuddy" -> 44.2f
+                            s.borderRightDp != null -> s.borderRightDp
+                            s.isCollectionStyle -> 26f
+                            else -> 14f
+                        },
+                    borderBottomDp =
+                        when {
+                            id == "whalebuddy" -> 8f
+                            s.borderBottomDp != null -> s.borderBottomDp
+                            s.isCollectionStyle -> 10f
+                            else -> 14f * s.bottomRatio
+                        },
+                    borderLeftDp =
+                        when {
+                            id == "whalebuddy" -> 10.2f
+                            s.borderLeftDp != null -> s.borderLeftDp
+                            s.isCollectionStyle -> 40f
+                            else -> 14f
+                        },
+                    isEdgeTrimOnly = !s.isCollectionStyle && id !in setOf("gpt", "gemini", "deepseek", "deepseekupgrade", "maid", "nightdevil", "whitedragon"),
+                )
+            }
+
+        val ornament =
+            when (id) {
+                "whalebuddy" -> {
+                    val personAsset =
+                        when {
+                            stage >= 8 -> "swim.webp"
+                            stage >= 2 -> "greet.webp"
+                            else -> "blink.webp"
+                        }
+                    BubbleOrnament.RaffleWhalebuddy("$ORIGIN/assets/raffle/whale-motion/$personAsset", stage)
+                }
+                "chickengun" -> {
+                    val cgSizeJson = decoObj["cg_size"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
+                    val cgRandom = decoObj["cg_random"]?.jsonPrimitive?.booleanOrNull == true
+                    val cgMotion =
+                        decoObj["cg_motion"]?.jsonPrimitive?.booleanOrNull
+                            ?: decoObj["cgMotion"]?.jsonPrimitive?.booleanOrNull
+                            ?: true
+                    val cgFire =
+                        decoObj["cg_fire"]?.jsonPrimitive?.booleanOrNull
+                            ?: decoObj["cgFire"]?.jsonPrimitive?.booleanOrNull
+                            ?: true
+                    val sz =
+                        chickengunSizeDp(
+                            level = raffle.displayLevel,
+                            requested = cgSizeJson,
+                            random = raffle.earnedLevel >= 5200 && cgRandom,
+                            seed = "$userKey:$messageId",
+                        )
+                    BubbleOrnament.RaffleChickengun(
+                        webpUrl = "$ORIGIN/stickers/heartgif/thumbs/heartgif_013.webp",
+                        sizeDp = sz,
+                        cgMotion = cgMotion,
+                        cgFire = cgFire,
+                        stage = stage,
+                    )
+                }
+                "railcannon" -> BubbleOrnament.RaffleRailcannon("$ORIGIN/assets/raffle/bubble-reading-v10/cannon.webp", stage)
+                else -> BubbleOrnament.None
+            }
 
         val safeFg = if (isCollectionBanner) rawFg else ensureReadableForeground(rawFg, bgStart)
         val hasOpaqueSlice = slice?.isCollectionStyle == true
@@ -6411,29 +7020,39 @@ object ChatBubbleCosmetics {
             fillColor = bgStart,
             fillBrush = Brush.linearGradient(listOf(bgStart, bgEnd)),
             textColor = safeFg,
-            linkColor = when {
-                id == "whalebuddy" -> Color(0xFF1D4ED8)
-                isCollectionBanner -> safeFg
-                isDarkTheme -> rtAccent
-                else -> blendColors(rtColor, Color.Black, 0.72f)
-            },
+            linkColor =
+                when {
+                    id == "whalebuddy" -> Color(0xFF1D4ED8)
+                    isCollectionBanner -> safeFg
+                    isDarkTheme -> rtAccent
+                    else -> blendColors(rtColor, Color.Black, 0.72f)
+                },
             mutedColor = safeFg.copy(alpha = 0.72f),
             borderColor = if (hasOpaqueSlice) Color.Transparent else rtColor.copy(alpha = if (stage >= 5) 0.85f else 0.55f),
             borderBrush = raffleBorderGrad?.let { Brush.linearGradient(it) },
-            borderWidthDp = if (hasOpaqueSlice) 0f else if (stage >= 7) 1.8f else 1.3f,
+            borderWidthDp =
+                if (hasOpaqueSlice) {
+                    0f
+                } else if (stage >= 7) {
+                    1.8f
+                } else {
+                    1.3f
+                },
             shapeKind = shape,
             minWidthDp = if (id == "whalebuddy") 105f else 0f,
-            contentPadding = when {
-                id == "whalebuddy" -> PaddingValues(start = 17.dp, end = 24.dp, top = 25.dp, bottom = 11.dp)
-                id == "chickengun" -> PaddingValues(start = 18.dp, end = 12.dp, top = 8.dp, bottom = 10.dp)
-                isCollectionBanner -> PaddingValues(
-                    start = (slice?.borderLeftDp ?: 22f).coerceAtLeast(14f).dp,
-                    end = (slice?.borderRightDp ?: 20f).coerceAtLeast(14f).dp,
-                    top = (slice?.borderTopDp ?: 10f).coerceAtLeast(8f).dp,
-                    bottom = (slice?.borderBottomDp ?: 10f).coerceAtLeast(8f).dp,
-                )
-                else -> PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-            },
+            contentPadding =
+                when {
+                    id == "whalebuddy" -> PaddingValues(start = 17.dp, end = 24.dp, top = 25.dp, bottom = 11.dp)
+                    id == "chickengun" -> PaddingValues(start = 18.dp, end = 12.dp, top = 8.dp, bottom = 10.dp)
+                    isCollectionBanner ->
+                        PaddingValues(
+                            start = (slice?.borderLeftDp ?: 22f).coerceAtLeast(14f).dp,
+                            end = (slice?.borderRightDp ?: 20f).coerceAtLeast(14f).dp,
+                            top = (slice?.borderTopDp ?: 10f).coerceAtLeast(8f).dp,
+                            bottom = (slice?.borderBottomDp ?: 10f).coerceAtLeast(8f).dp,
+                        )
+                    else -> PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                },
             nineSliceSpec = if (id == "chickengun" || slice?.isCollectionStyle == true) nineSlice else null,
             ornament = ornament,
             borderGradientColors = raffleBorderGrad,
@@ -6475,13 +7094,21 @@ object ChatBubbleCosmetics {
     fun resolvePresetBubble(
         id: String,
         isDarkTheme: Boolean = false,
-    ): ResolvedChatBubbleStyle {
-        return when (id) {
+    ): ResolvedChatBubbleStyle =
+        when (id) {
             "aurora" -> {
-                val auroraCols = listOf(
-                    Color(0xFF00F0FF), Color(0xFF3B82F6), Color(0xFF8B5CF6), Color(0xFFD946EF),
-                    Color(0xFFFF007F), Color(0xFFFF7700), Color(0xFFFFEA00), Color(0xFF00FF88), Color(0xFF00F0FF),
-                )
+                val auroraCols =
+                    listOf(
+                        Color(0xFF00F0FF),
+                        Color(0xFF3B82F6),
+                        Color(0xFF8B5CF6),
+                        Color(0xFFD946EF),
+                        Color(0xFFFF007F),
+                        Color(0xFFFF7700),
+                        Color(0xFFFFEA00),
+                        Color(0xFF00FF88),
+                        Color(0xFF00F0FF),
+                    )
                 ResolvedChatBubbleStyle(
                     key = "preset:aurora",
                     fillColor = Color(0xFF131A34),
@@ -6500,127 +7127,135 @@ object ChatBubbleCosmetics {
                     borderGradientColors = auroraCols,
                 )
             }
-            "jelly" -> ResolvedChatBubbleStyle(
-                key = "preset:jelly",
-                fillColor = Color(0xFFFFD4E8),
-                fillBrush = Brush.verticalGradient(listOf(Color(0xFFFFE4F1), Color(0xFFFFC4DE))),
-                textColor = Color(0xFF831843),
-                linkColor = Color(0xFFBE185D),
-                mutedColor = Color(0xFF9D174D),
-                borderColor = Color(0xFFF9A8D4),
-                borderWidthDp = 1.2f,
-                shapeKind = BubbleShapeKind.Rounded(18f, 18f, 18f, 18f),
-                shadowColor = Color(0xFFF9A8D4),
-                shadowOffsetDp = 0f to 3f,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
-                ornament = BubbleOrnament.PresetJelly,
-            )
-            "puff" -> ResolvedChatBubbleStyle(
-                key = "preset:puff",
-                fillColor = Color.White,
-                textColor = Color(0xFF1E3A8A),
-                linkColor = Color(0xFF1D4ED8),
-                mutedColor = Color(0xFF3B82F6),
-                borderColor = Color(0xFFBFDBFE),
-                borderWidthDp = 2f,
-                shapeKind = BubbleShapeKind.Rounded(22f, 22f, 22f, 22f),
-                shadowColor = Color(0xFFDBEAFE),
-                shadowOffsetDp = 0f to 3f,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
-                ornament = BubbleOrnament.PresetPuff,
-            )
-            "paw" -> ResolvedChatBubbleStyle(
-                key = "preset:paw",
-                fillColor = Color(0xFFFFF7ED),
-                textColor = Color(0xFF7C2D12),
-                linkColor = Color(0xFFC2410C),
-                mutedColor = Color(0xFF9A3412),
-                borderColor = Color(0xFFFDBA74),
-                borderWidthDp = 2f,
-                shapeKind = BubbleShapeKind.Rounded(6f, 18f, 18f, 18f),
-                shadowColor = Color(0xFFFED7AA),
-                shadowOffsetDp = 0f to 3f,
-                contentPadding = PaddingValues(start = 13.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-                ornament = BubbleOrnament.PresetPaw,
-            )
-            "galaxy" -> ResolvedChatBubbleStyle(
-                key = "preset:galaxy",
-                fillColor = Color(0xFF312E81),
-                fillBrush = Brush.linearGradient(listOf(Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFF4C1D95))),
-                textColor = Color(0xFFEEF2FF),
-                linkColor = Color(0xFFFDE68A),
-                mutedColor = Color(0xFFC7D2FE),
-                borderColor = Color(0xFF6366F1),
-                borderWidthDp = 1.5f,
-                shapeKind = BubbleShapeKind.Rounded(16f, 16f, 16f, 16f),
-                shadowColor = Color(0x55312E81),
-                shadowOffsetDp = 0f to 3f,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                ornament = BubbleOrnament.PresetGalaxy,
-            )
-            "bit" -> ResolvedChatBubbleStyle(
-                key = "preset:bit",
-                fillColor = Color(0xFFC7F0A8),
-                textColor = Color(0xFF14361A),
-                linkColor = Color(0xFF166534),
-                mutedColor = Color(0xFF1E4620),
-                borderColor = Color(0xFF14361A),
-                borderWidthDp = 2.5f,
-                shapeKind = BubbleShapeKind.Rounded(0f, 0f, 0f, 0f),
-                shadowColor = Color(0x5514361A),
-                shadowOffsetDp = 3f to 4f,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.SemiBold,
-                contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp),
-                ornament = BubbleOrnament.PresetBit,
-            )
-            "petal" -> ResolvedChatBubbleStyle(
-                key = "preset:petal",
-                fillColor = Color(0xFFFFE7F0),
-                fillBrush = Brush.linearGradient(listOf(Color(0xFFFFF1F6), Color(0xFFFFE1EC))),
-                textColor = Color(0xFF881337),
-                linkColor = Color(0xFFBE123C),
-                mutedColor = Color(0xFF9F1239),
-                borderColor = Color(0xFFFBCFE8),
-                borderWidthDp = 1.5f,
-                shapeKind = BubbleShapeKind.Rounded(18f, 18f, 18f, 6f),
-                shadowColor = Color(0x33F472B6),
-                shadowOffsetDp = 0f to 3f,
-                contentPadding = PaddingValues(start = 14.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-                ornament = BubbleOrnament.PresetPetal,
-            )
-            "boba" -> ResolvedChatBubbleStyle(
-                key = "preset:boba",
-                fillColor = Color(0xFFEFDBC2),
-                fillBrush = Brush.verticalGradient(listOf(Color(0xFFF5E6D3), Color(0xFFEAD2B4))),
-                textColor = Color(0xFF3F2A1D),
-                linkColor = Color(0xFF78350F),
-                mutedColor = Color(0xFF5C4030),
-                borderColor = Color(0xFFC8A27A),
-                borderWidthDp = 2f,
-                shapeKind = BubbleShapeKind.Rounded(16f, 16f, 12f, 12f),
-                shadowColor = Color(0xFFD6B58F),
-                shadowOffsetDp = 0f to 3f,
-                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp),
-                ornament = BubbleOrnament.PresetBoba,
-            )
-            "cyber" -> ResolvedChatBubbleStyle(
-                key = "preset:cyber",
-                fillColor = Color(0xFF0E1422),
-                fillBrush = Brush.linearGradient(listOf(Color(0xFF0B0F1A), Color(0xFF111827))),
-                textColor = Color(0xFFA5F3FC),
-                linkColor = Color(0xFFF9A8D4),
-                mutedColor = Color(0xFF67E8F9),
-                borderColor = Color(0xFF22D3EE),
-                borderWidthDp = 1.5f,
-                leftAccentBarColor = Color(0xFFF472B6),
-                leftAccentBarWidthDp = 3f,
-                shapeKind = BubbleShapeKind.CutCyber(10f),
-                fontFamily = FontFamily.Monospace,
-                letterSpacingSp = 0.2f,
-                contentPadding = PaddingValues(horizontal = 15.dp, vertical = 8.dp),
-                ornament = BubbleOrnament.PresetCyber,
-            )
+            "jelly" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:jelly",
+                    fillColor = Color(0xFFFFD4E8),
+                    fillBrush = Brush.verticalGradient(listOf(Color(0xFFFFE4F1), Color(0xFFFFC4DE))),
+                    textColor = Color(0xFF831843),
+                    linkColor = Color(0xFFBE185D),
+                    mutedColor = Color(0xFF9D174D),
+                    borderColor = Color(0xFFF9A8D4),
+                    borderWidthDp = 1.2f,
+                    shapeKind = BubbleShapeKind.Rounded(18f, 18f, 18f, 18f),
+                    shadowColor = Color(0xFFF9A8D4),
+                    shadowOffsetDp = 0f to 3f,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
+                    ornament = BubbleOrnament.PresetJelly,
+                )
+            "puff" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:puff",
+                    fillColor = Color.White,
+                    textColor = Color(0xFF1E3A8A),
+                    linkColor = Color(0xFF1D4ED8),
+                    mutedColor = Color(0xFF3B82F6),
+                    borderColor = Color(0xFFBFDBFE),
+                    borderWidthDp = 2f,
+                    shapeKind = BubbleShapeKind.Rounded(22f, 22f, 22f, 22f),
+                    shadowColor = Color(0xFFDBEAFE),
+                    shadowOffsetDp = 0f to 3f,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
+                    ornament = BubbleOrnament.PresetPuff,
+                )
+            "paw" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:paw",
+                    fillColor = Color(0xFFFFF7ED),
+                    textColor = Color(0xFF7C2D12),
+                    linkColor = Color(0xFFC2410C),
+                    mutedColor = Color(0xFF9A3412),
+                    borderColor = Color(0xFFFDBA74),
+                    borderWidthDp = 2f,
+                    shapeKind = BubbleShapeKind.Rounded(6f, 18f, 18f, 18f),
+                    shadowColor = Color(0xFFFED7AA),
+                    shadowOffsetDp = 0f to 3f,
+                    contentPadding = PaddingValues(start = 13.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                    ornament = BubbleOrnament.PresetPaw,
+                )
+            "galaxy" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:galaxy",
+                    fillColor = Color(0xFF312E81),
+                    fillBrush = Brush.linearGradient(listOf(Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFF4C1D95))),
+                    textColor = Color(0xFFEEF2FF),
+                    linkColor = Color(0xFFFDE68A),
+                    mutedColor = Color(0xFFC7D2FE),
+                    borderColor = Color(0xFF6366F1),
+                    borderWidthDp = 1.5f,
+                    shapeKind = BubbleShapeKind.Rounded(16f, 16f, 16f, 16f),
+                    shadowColor = Color(0x55312E81),
+                    shadowOffsetDp = 0f to 3f,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    ornament = BubbleOrnament.PresetGalaxy,
+                )
+            "bit" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:bit",
+                    fillColor = Color(0xFFC7F0A8),
+                    textColor = Color(0xFF14361A),
+                    linkColor = Color(0xFF166534),
+                    mutedColor = Color(0xFF1E4620),
+                    borderColor = Color(0xFF14361A),
+                    borderWidthDp = 2.5f,
+                    shapeKind = BubbleShapeKind.Rounded(0f, 0f, 0f, 0f),
+                    shadowColor = Color(0x5514361A),
+                    shadowOffsetDp = 3f to 4f,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.SemiBold,
+                    contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp),
+                    ornament = BubbleOrnament.PresetBit,
+                )
+            "petal" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:petal",
+                    fillColor = Color(0xFFFFE7F0),
+                    fillBrush = Brush.linearGradient(listOf(Color(0xFFFFF1F6), Color(0xFFFFE1EC))),
+                    textColor = Color(0xFF881337),
+                    linkColor = Color(0xFFBE123C),
+                    mutedColor = Color(0xFF9F1239),
+                    borderColor = Color(0xFFFBCFE8),
+                    borderWidthDp = 1.5f,
+                    shapeKind = BubbleShapeKind.Rounded(18f, 18f, 18f, 6f),
+                    shadowColor = Color(0x33F472B6),
+                    shadowOffsetDp = 0f to 3f,
+                    contentPadding = PaddingValues(start = 14.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                    ornament = BubbleOrnament.PresetPetal,
+                )
+            "boba" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:boba",
+                    fillColor = Color(0xFFEFDBC2),
+                    fillBrush = Brush.verticalGradient(listOf(Color(0xFFF5E6D3), Color(0xFFEAD2B4))),
+                    textColor = Color(0xFF3F2A1D),
+                    linkColor = Color(0xFF78350F),
+                    mutedColor = Color(0xFF5C4030),
+                    borderColor = Color(0xFFC8A27A),
+                    borderWidthDp = 2f,
+                    shapeKind = BubbleShapeKind.Rounded(16f, 16f, 12f, 12f),
+                    shadowColor = Color(0xFFD6B58F),
+                    shadowOffsetDp = 0f to 3f,
+                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp),
+                    ornament = BubbleOrnament.PresetBoba,
+                )
+            "cyber" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:cyber",
+                    fillColor = Color(0xFF0E1422),
+                    fillBrush = Brush.linearGradient(listOf(Color(0xFF0B0F1A), Color(0xFF111827))),
+                    textColor = Color(0xFFA5F3FC),
+                    linkColor = Color(0xFFF9A8D4),
+                    mutedColor = Color(0xFF67E8F9),
+                    borderColor = Color(0xFF22D3EE),
+                    borderWidthDp = 1.5f,
+                    leftAccentBarColor = Color(0xFFF472B6),
+                    leftAccentBarWidthDp = 3f,
+                    shapeKind = BubbleShapeKind.CutCyber(10f),
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacingSp = 0.2f,
+                    contentPadding = PaddingValues(horizontal = 15.dp, vertical = 8.dp),
+                    ornament = BubbleOrnament.PresetCyber,
+                )
             "prism" -> {
                 val prismCols = listOf(Color(0xFFF472B6), Color(0xFFFBBF24), Color(0xFF34D399), Color(0xFF60A5FA), Color(0xFFA78BFA), Color(0xFFF472B6))
                 ResolvedChatBubbleStyle(
@@ -6640,187 +7275,200 @@ object ChatBubbleCosmetics {
                     borderGradientColors = prismCols,
                 )
             }
-            "mint" -> ResolvedChatBubbleStyle(
-                key = "preset:mint",
-                fillColor = Color(0xFFDDFBEE),
-                fillBrush = Brush.linearGradient(listOf(Color(0xFFECFDF5), Color(0xFFD1FAE5))),
-                textColor = Color(0xFF064E3B),
-                linkColor = Color(0xFF047857),
-                mutedColor = Color(0xFF065F46),
-                borderColor = Color(0xFF6EE7B7),
-                borderWidthDp = 2f,
-                shapeKind = BubbleShapeKind.Rounded(18f, 6f, 18f, 18f),
-                shadowColor = Color(0xFFA7F3D0),
-                shadowOffsetDp = 0f to 3f,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                ornament = BubbleOrnament.PresetMint,
-            )
-            "bunny" -> ResolvedChatBubbleStyle(
-                key = "preset:bunny",
-                fillColor = Color(0xFFFDFAFF),
-                textColor = Color(0xFF4C1D95),
-                linkColor = Color(0xFF6D28D9),
-                mutedColor = Color(0xFF5B21B6),
-                borderColor = Color(0xFFDDD6FE),
-                borderWidthDp = 2f,
-                shapeKind = BubbleShapeKind.Rounded(18f, 18f, 18f, 18f),
-                shadowColor = Color(0xFFEDE9FE),
-                shadowOffsetDp = 0f to 3f,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                ornament = BubbleOrnament.PresetBunny,
-            )
-            "lemon" -> ResolvedChatBubbleStyle(
-                key = "preset:lemon",
-                fillColor = Color(0xFFFEF0A6),
-                fillBrush = Brush.linearGradient(listOf(Color(0xFFFEF9C3), Color(0xFFFDE68A))),
-                textColor = Color(0xFF713F12),
-                linkColor = Color(0xFF854D0E),
-                mutedColor = Color(0xFF854D0E),
-                borderColor = Color(0xFFFACC15),
-                borderWidthDp = 2f,
-                shapeKind = BubbleShapeKind.Rounded(16f, 16f, 16f, 16f),
-                shadowColor = Color(0xFFFCD34D),
-                shadowOffsetDp = 0f to 3f,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                ornament = BubbleOrnament.PresetLemon,
-            )
-            "laowu" -> ResolvedChatBubbleStyle(
-                key = "preset:laowu",
-                fillColor = Color(0xFFFFEBA8),
-                fillBrush = Brush.linearGradient(listOf(Color(0xFFFFF6D6), Color(0xFFFFE08A))),
-                textColor = Color(0xFF5A3B00),
-                linkColor = Color(0xFFB45309),
-                mutedColor = Color(0xFF78350F),
-                borderColor = Color(0xFFE0A800),
-                borderWidthDp = 2f,
-                shapeKind = BubbleShapeKind.Rounded(4f, 16f, 16f, 16f),
-                shadowColor = Color(0x55E0A800),
-                shadowOffsetDp = 3f to 3f,
-                fontWeight = FontWeight.Medium,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                ornament = BubbleOrnament.PresetLaowu,
-            )
-            "cloud" -> ResolvedChatBubbleStyle(
-                key = "preset:cloud",
-                fillColor = Color(0xFFEEF6FF),
-                textColor = Color(0xFF1D4E89),
-                linkColor = Color(0xFF1E40AF),
-                mutedColor = Color(0xFF3B6EA8),
-                borderColor = Color(0xFFC9E0FF),
-                borderWidthDp = 1.2f,
-                shapeKind = BubbleShapeKind.Rounded(20f, 20f, 20f, 20f),
-                shadowColor = Color(0xFFC9E0FF),
-                shadowOffsetDp = 0f to 2f,
-                contentPadding = PaddingValues(horizontal = 13.dp, vertical = 8.dp),
-            )
-            "candy" -> ResolvedChatBubbleStyle(
-                key = "preset:candy",
-                fillColor = Color(0xFFFFEBF4),
-                textColor = Color(0xFFB0306A),
-                linkColor = Color(0xFF9D174D),
-                mutedColor = Color(0xFF9D174D),
-                borderColor = Color(0xFFFF9AC4),
-                borderWidthDp = 1.5f,
-                shapeKind = BubbleShapeKind.Rounded(16f, 16f, 16f, 16f),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                ornament = BubbleOrnament.PresetCandyStripes,
-            )
-            "neon" -> ResolvedChatBubbleStyle(
-                key = "preset:neon",
-                fillColor = Color(0xFF0D0F1A),
-                textColor = Color(0xFF9FF7FF),
-                linkColor = Color(0xFF67E8F9),
-                mutedColor = Color(0xFF67E8F9),
-                borderColor = Color(0xFF37E8FF),
-                borderWidthDp = 1.5f,
-                shapeKind = BubbleShapeKind.Rounded(10f, 10f, 10f, 10f),
-                shadowColor = Color(0x9937E8FF),
-                shadowOffsetDp = 0f to 2f,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            )
-            "paper" -> ResolvedChatBubbleStyle(
-                key = "preset:paper",
-                fillColor = Color(0xFFFFFBE6),
-                textColor = Color(0xFF4A4030),
-                linkColor = Color(0xFF78350F),
-                mutedColor = Color(0xFF6B5E48),
-                borderColor = Color(0xFFE9DFB8),
-                borderWidthDp = 1f,
-                shapeKind = BubbleShapeKind.Rounded(2f, 2f, 2f, 2f),
-                shadowColor = Color(0x20000000),
-                shadowOffsetDp = 2f to 3f,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                ornament = BubbleOrnament.PresetPaperLines,
-            )
-            "ink" -> ResolvedChatBubbleStyle(
-                key = "preset:ink",
-                fillColor = Color(0xFFF6F3EE),
-                textColor = Color(0xFF222222),
-                linkColor = Color(0xFF1E293B),
-                mutedColor = Color(0xFF4B5563),
-                borderColor = Color(0xFFD6D3D1),
-                borderWidthDp = 0.8f,
-                leftAccentBarColor = Color(0xFF222222),
-                leftAccentBarWidthDp = 4f,
-                shapeKind = BubbleShapeKind.Rounded(3f, 14f, 3f, 14f),
-                fontFamily = FontFamily.Serif,
-                contentPadding = PaddingValues(start = 14.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-            )
-            "pixel" -> ResolvedChatBubbleStyle(
-                key = "preset:pixel",
-                fillColor = Color.White,
-                textColor = Color(0xFF222222),
-                linkColor = Color(0xFF1D4ED8),
-                mutedColor = Color(0xFF4B5563),
-                borderColor = Color(0xFF222222),
-                borderWidthDp = 2.5f,
-                shapeKind = BubbleShapeKind.Rounded(0f, 0f, 0f, 0f),
-                shadowColor = Color(0xFF222222),
-                shadowOffsetDp = 3.5f to 3.5f,
-                fontFamily = FontFamily.Monospace,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
-            )
-            "sakura" -> ResolvedChatBubbleStyle(
-                key = "preset:sakura",
-                fillColor = Color(0xFFFFE3EE),
-                fillBrush = Brush.linearGradient(listOf(Color(0xFFFFF0F5), Color(0xFFFFD6E7))),
-                textColor = Color(0xFF9B2C5A),
-                linkColor = Color(0xFFBE185D),
-                mutedColor = Color(0xFF9D174D),
-                borderColor = Color(0xFFFFB6D1),
-                borderWidthDp = 1.2f,
-                shapeKind = BubbleShapeKind.Rounded(16f, 16f, 16f, 4f),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                ornament = BubbleOrnament.PresetSakura,
-            )
-            "gold" -> ResolvedChatBubbleStyle(
-                key = "preset:gold",
-                fillColor = Color(0xFF533C00),
-                fillBrush = Brush.linearGradient(listOf(Color(0xFF3A2A00), Color(0xFF6B4E00), Color(0xFF3A2A00))),
-                textColor = Color(0xFFFFE27A),
-                linkColor = Color(0xFFFEF08A),
-                mutedColor = Color(0xFFFCD34D),
-                borderColor = Color(0xFFD4A017),
-                borderWidthDp = 1.5f,
-                shapeKind = BubbleShapeKind.Rounded(12f, 12f, 12f, 12f),
-                shadowColor = Color(0x55D4A017),
-                shadowOffsetDp = 0f to 2f,
-                fontWeight = FontWeight.SemiBold,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            )
-            "night" -> ResolvedChatBubbleStyle(
-                key = "preset:night",
-                fillColor = Color(0xFF2B245B),
-                fillBrush = Brush.linearGradient(listOf(Color(0xFF1B1E4B), Color(0xFF3B2A6B))),
-                textColor = Color(0xFFE8E6FF),
-                linkColor = Color(0xFFC4B5FD),
-                mutedColor = Color(0xFFC7D2FE),
-                borderColor = Color(0xFF5B4899),
-                borderWidthDp = 1f,
-                shapeKind = BubbleShapeKind.Rounded(14f, 14f, 14f, 14f),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                ornament = BubbleOrnament.PresetNightStars,
-            )
+            "mint" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:mint",
+                    fillColor = Color(0xFFDDFBEE),
+                    fillBrush = Brush.linearGradient(listOf(Color(0xFFECFDF5), Color(0xFFD1FAE5))),
+                    textColor = Color(0xFF064E3B),
+                    linkColor = Color(0xFF047857),
+                    mutedColor = Color(0xFF065F46),
+                    borderColor = Color(0xFF6EE7B7),
+                    borderWidthDp = 2f,
+                    shapeKind = BubbleShapeKind.Rounded(18f, 6f, 18f, 18f),
+                    shadowColor = Color(0xFFA7F3D0),
+                    shadowOffsetDp = 0f to 3f,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    ornament = BubbleOrnament.PresetMint,
+                )
+            "bunny" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:bunny",
+                    fillColor = Color(0xFFFDFAFF),
+                    textColor = Color(0xFF4C1D95),
+                    linkColor = Color(0xFF6D28D9),
+                    mutedColor = Color(0xFF5B21B6),
+                    borderColor = Color(0xFFDDD6FE),
+                    borderWidthDp = 2f,
+                    shapeKind = BubbleShapeKind.Rounded(18f, 18f, 18f, 18f),
+                    shadowColor = Color(0xFFEDE9FE),
+                    shadowOffsetDp = 0f to 3f,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    ornament = BubbleOrnament.PresetBunny,
+                )
+            "lemon" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:lemon",
+                    fillColor = Color(0xFFFEF0A6),
+                    fillBrush = Brush.linearGradient(listOf(Color(0xFFFEF9C3), Color(0xFFFDE68A))),
+                    textColor = Color(0xFF713F12),
+                    linkColor = Color(0xFF854D0E),
+                    mutedColor = Color(0xFF854D0E),
+                    borderColor = Color(0xFFFACC15),
+                    borderWidthDp = 2f,
+                    shapeKind = BubbleShapeKind.Rounded(16f, 16f, 16f, 16f),
+                    shadowColor = Color(0xFFFCD34D),
+                    shadowOffsetDp = 0f to 3f,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    ornament = BubbleOrnament.PresetLemon,
+                )
+            "laowu" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:laowu",
+                    fillColor = Color(0xFFFFEBA8),
+                    fillBrush = Brush.linearGradient(listOf(Color(0xFFFFF6D6), Color(0xFFFFE08A))),
+                    textColor = Color(0xFF5A3B00),
+                    linkColor = Color(0xFFB45309),
+                    mutedColor = Color(0xFF78350F),
+                    borderColor = Color(0xFFE0A800),
+                    borderWidthDp = 2f,
+                    shapeKind = BubbleShapeKind.Rounded(4f, 16f, 16f, 16f),
+                    shadowColor = Color(0x55E0A800),
+                    shadowOffsetDp = 3f to 3f,
+                    fontWeight = FontWeight.Medium,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    ornament = BubbleOrnament.PresetLaowu,
+                )
+            "cloud" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:cloud",
+                    fillColor = Color(0xFFEEF6FF),
+                    textColor = Color(0xFF1D4E89),
+                    linkColor = Color(0xFF1E40AF),
+                    mutedColor = Color(0xFF3B6EA8),
+                    borderColor = Color(0xFFC9E0FF),
+                    borderWidthDp = 1.2f,
+                    shapeKind = BubbleShapeKind.Rounded(20f, 20f, 20f, 20f),
+                    shadowColor = Color(0xFFC9E0FF),
+                    shadowOffsetDp = 0f to 2f,
+                    contentPadding = PaddingValues(horizontal = 13.dp, vertical = 8.dp),
+                )
+            "candy" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:candy",
+                    fillColor = Color(0xFFFFEBF4),
+                    textColor = Color(0xFFB0306A),
+                    linkColor = Color(0xFF9D174D),
+                    mutedColor = Color(0xFF9D174D),
+                    borderColor = Color(0xFFFF9AC4),
+                    borderWidthDp = 1.5f,
+                    shapeKind = BubbleShapeKind.Rounded(16f, 16f, 16f, 16f),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    ornament = BubbleOrnament.PresetCandyStripes,
+                )
+            "neon" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:neon",
+                    fillColor = Color(0xFF0D0F1A),
+                    textColor = Color(0xFF9FF7FF),
+                    linkColor = Color(0xFF67E8F9),
+                    mutedColor = Color(0xFF67E8F9),
+                    borderColor = Color(0xFF37E8FF),
+                    borderWidthDp = 1.5f,
+                    shapeKind = BubbleShapeKind.Rounded(10f, 10f, 10f, 10f),
+                    shadowColor = Color(0x9937E8FF),
+                    shadowOffsetDp = 0f to 2f,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                )
+            "paper" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:paper",
+                    fillColor = Color(0xFFFFFBE6),
+                    textColor = Color(0xFF4A4030),
+                    linkColor = Color(0xFF78350F),
+                    mutedColor = Color(0xFF6B5E48),
+                    borderColor = Color(0xFFE9DFB8),
+                    borderWidthDp = 1f,
+                    shapeKind = BubbleShapeKind.Rounded(2f, 2f, 2f, 2f),
+                    shadowColor = Color(0x20000000),
+                    shadowOffsetDp = 2f to 3f,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    ornament = BubbleOrnament.PresetPaperLines,
+                )
+            "ink" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:ink",
+                    fillColor = Color(0xFFF6F3EE),
+                    textColor = Color(0xFF222222),
+                    linkColor = Color(0xFF1E293B),
+                    mutedColor = Color(0xFF4B5563),
+                    borderColor = Color(0xFFD6D3D1),
+                    borderWidthDp = 0.8f,
+                    leftAccentBarColor = Color(0xFF222222),
+                    leftAccentBarWidthDp = 4f,
+                    shapeKind = BubbleShapeKind.Rounded(3f, 14f, 3f, 14f),
+                    fontFamily = FontFamily.Serif,
+                    contentPadding = PaddingValues(start = 14.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                )
+            "pixel" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:pixel",
+                    fillColor = Color.White,
+                    textColor = Color(0xFF222222),
+                    linkColor = Color(0xFF1D4ED8),
+                    mutedColor = Color(0xFF4B5563),
+                    borderColor = Color(0xFF222222),
+                    borderWidthDp = 2.5f,
+                    shapeKind = BubbleShapeKind.Rounded(0f, 0f, 0f, 0f),
+                    shadowColor = Color(0xFF222222),
+                    shadowOffsetDp = 3.5f to 3.5f,
+                    fontFamily = FontFamily.Monospace,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
+                )
+            "sakura" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:sakura",
+                    fillColor = Color(0xFFFFE3EE),
+                    fillBrush = Brush.linearGradient(listOf(Color(0xFFFFF0F5), Color(0xFFFFD6E7))),
+                    textColor = Color(0xFF9B2C5A),
+                    linkColor = Color(0xFFBE185D),
+                    mutedColor = Color(0xFF9D174D),
+                    borderColor = Color(0xFFFFB6D1),
+                    borderWidthDp = 1.2f,
+                    shapeKind = BubbleShapeKind.Rounded(16f, 16f, 16f, 4f),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    ornament = BubbleOrnament.PresetSakura,
+                )
+            "gold" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:gold",
+                    fillColor = Color(0xFF533C00),
+                    fillBrush = Brush.linearGradient(listOf(Color(0xFF3A2A00), Color(0xFF6B4E00), Color(0xFF3A2A00))),
+                    textColor = Color(0xFFFFE27A),
+                    linkColor = Color(0xFFFEF08A),
+                    mutedColor = Color(0xFFFCD34D),
+                    borderColor = Color(0xFFD4A017),
+                    borderWidthDp = 1.5f,
+                    shapeKind = BubbleShapeKind.Rounded(12f, 12f, 12f, 12f),
+                    shadowColor = Color(0x55D4A017),
+                    shadowOffsetDp = 0f to 2f,
+                    fontWeight = FontWeight.SemiBold,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                )
+            "night" ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:night",
+                    fillColor = Color(0xFF2B245B),
+                    fillBrush = Brush.linearGradient(listOf(Color(0xFF1B1E4B), Color(0xFF3B2A6B))),
+                    textColor = Color(0xFFE8E6FF),
+                    linkColor = Color(0xFFC4B5FD),
+                    mutedColor = Color(0xFFC7D2FE),
+                    borderColor = Color(0xFF5B4899),
+                    borderWidthDp = 1f,
+                    shapeKind = BubbleShapeKind.Rounded(14f, 14f, 14f, 14f),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    ornament = BubbleOrnament.PresetNightStars,
+                )
             "yinlu" -> {
                 val bg = if (isDarkTheme) Color(0xFF273E2D) else Color(0xFFF1F8DC)
                 val fg = if (isDarkTheme) Color(0xFFD6EDB3) else Color(0xFF31482D)
@@ -6841,17 +7489,17 @@ object ChatBubbleCosmetics {
                     ornament = BubbleOrnament.PresetYinlu,
                 )
             }
-            else -> ResolvedChatBubbleStyle(
-                key = "preset:$id",
-                fillColor = if (isDarkTheme) Color(0xFF1C3028) else Color(0xFFFAF9F5),
-                textColor = if (isDarkTheme) Color(0xFFECFDF5) else Color(0xFF172D25),
-                linkColor = Color(0xFF2D6A4F),
-                mutedColor = if (isDarkTheme) Color(0xFFA7F3D0) else Color(0xFF52796F),
-                borderColor = if (isDarkTheme) Color(0xFF2D4A3E) else Color(0xFFD9DFD5),
-                borderWidthDp = 1f,
-            )
+            else ->
+                ResolvedChatBubbleStyle(
+                    key = "preset:$id",
+                    fillColor = if (isDarkTheme) Color(0xFF1C3028) else Color(0xFFFAF9F5),
+                    textColor = if (isDarkTheme) Color(0xFFECFDF5) else Color(0xFF172D25),
+                    linkColor = Color(0xFF2D6A4F),
+                    mutedColor = if (isDarkTheme) Color(0xFFA7F3D0) else Color(0xFF52796F),
+                    borderColor = if (isDarkTheme) Color(0xFF2D4A3E) else Color(0xFFD9DFD5),
+                    borderWidthDp = 1f,
+                )
         }
-    }
 
     private fun applyCustomCssOverride(
         base: ResolvedChatBubbleStyle,
@@ -6861,15 +7509,24 @@ object ChatBubbleCosmetics {
         val nextBrush = css.bgGradientColors?.let { Brush.linearGradient(it) } ?: if (css.bgColor != null) null else base.fillBrush
         val preferredFg = css.textColor ?: base.textColor
         val safeFg = ensureReadableForeground(preferredFg, nextBg)
-        val nextShape = when {
-            css.cornerRadiiDp != null && css.cornerRadiiDp.size >= 4 -> BubbleShapeKind.Rounded(
-                css.cornerRadiiDp[0], css.cornerRadiiDp[1], css.cornerRadiiDp[2], css.cornerRadiiDp[3],
-            )
-            css.cornerRadiusDp != null -> BubbleShapeKind.Rounded(
-                css.cornerRadiusDp, css.cornerRadiusDp, css.cornerRadiusDp, css.cornerRadiusDp,
-            )
-            else -> base.shapeKind
-        }
+        val nextShape =
+            when {
+                css.cornerRadiiDp != null && css.cornerRadiiDp.size >= 4 ->
+                    BubbleShapeKind.Rounded(
+                        css.cornerRadiiDp[0],
+                        css.cornerRadiiDp[1],
+                        css.cornerRadiiDp[2],
+                        css.cornerRadiiDp[3],
+                    )
+                css.cornerRadiusDp != null ->
+                    BubbleShapeKind.Rounded(
+                        css.cornerRadiusDp,
+                        css.cornerRadiusDp,
+                        css.cornerRadiusDp,
+                        css.cornerRadiusDp,
+                    )
+                else -> base.shapeKind
+            }
         return base.copy(
             key = "custom",
             fillColor = nextBg,
@@ -6898,15 +7555,24 @@ object ChatBubbleCosmetics {
         val bg = css.bgColor ?: defaultBg
         val brush = css.bgGradientColors?.let { Brush.linearGradient(it) }
         val fg = ensureReadableForeground(css.textColor ?: defaultFg, bg)
-        val shape = when {
-            css.cornerRadiiDp != null && css.cornerRadiiDp.size >= 4 -> BubbleShapeKind.Rounded(
-                css.cornerRadiiDp[0], css.cornerRadiiDp[1], css.cornerRadiiDp[2], css.cornerRadiiDp[3],
-            )
-            css.cornerRadiusDp != null -> BubbleShapeKind.Rounded(
-                css.cornerRadiusDp, css.cornerRadiusDp, css.cornerRadiusDp, css.cornerRadiusDp,
-            )
-            else -> BubbleShapeKind.Rounded(15f, 15f, 15f, 15f)
-        }
+        val shape =
+            when {
+                css.cornerRadiiDp != null && css.cornerRadiiDp.size >= 4 ->
+                    BubbleShapeKind.Rounded(
+                        css.cornerRadiiDp[0],
+                        css.cornerRadiiDp[1],
+                        css.cornerRadiiDp[2],
+                        css.cornerRadiiDp[3],
+                    )
+                css.cornerRadiusDp != null ->
+                    BubbleShapeKind.Rounded(
+                        css.cornerRadiusDp,
+                        css.cornerRadiusDp,
+                        css.cornerRadiusDp,
+                        css.cornerRadiusDp,
+                    )
+                else -> BubbleShapeKind.Rounded(15f, 15f, 15f, 15f)
+            }
         return ResolvedChatBubbleStyle(
             key = "custom",
             fillColor = bg,

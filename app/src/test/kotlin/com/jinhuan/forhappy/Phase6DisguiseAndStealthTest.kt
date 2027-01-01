@@ -18,7 +18,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class Phase6DisguiseAndStealthTest {
-
     @Test
     fun mapStickerToSafeEmojiConvertsPackKeysAndPreservesUnicode() {
         assertEquals("👍", DisguiseSanitizer.mapStickerToSafeEmoji(""))
@@ -63,8 +62,9 @@ class Phase6DisguiseAndStealthTest {
 
     @Test
     fun sanitizeSummaryScrubsAllGiveawayTermsAndTokensInDisguiseModes() {
-        val leaky = "来尽欢 ForHappy (52dmeme.com) 的图廊和鱼鱼谷摸鱼领 10 D币 / 5.0 LDC，" +
-            "开启 ECH 与 Edge IP [mygo:happy] [书房摘录]第1章"
+        val leaky =
+            "来尽欢 ForHappy (52dmeme.com) 的图廊和鱼鱼谷摸鱼领 10 D币 / 5.0 LDC，" +
+                "开启 ECH 与 Edge IP [mygo:happy] [书房摘录]第1章"
 
         // Normal mode leaves strings unchanged
         assertEquals(leaky, DisguiseSanitizer.sanitizeSummaryForDisguise(leaky, AppDisguiseMode.NONE))
@@ -98,18 +98,20 @@ class Phase6DisguiseAndStealthTest {
             assertEquals(emptyList<String>(), DisguiseSanitizer.findForbiddenTerms(cleanGroupTitle))
             assertFalse(cleanGroupTitle.contains("11月"))
         }
-        val mediaOnlyMeme = MemeItem(
-            id = 8801L,
-            image = "https://img.52dmeme.com/test.webp",
-            images = listOf(MemeMediaItem(u = "https://img.52dmeme.com/test.webp")),
-        )
+        val mediaOnlyMeme =
+            MemeItem(
+                id = 8801L,
+                image = "https://img.52dmeme.com/test.webp",
+                images = listOf(MemeMediaItem(u = "https://img.52dmeme.com/test.webp")),
+            )
         assertNull(feishuMemeOptionalText(mediaOnlyMeme))
 
-        val captionedMeme = MemeItem(
-            id = 8802L,
-            content = "尽欢图廊摸鱼素材",
-            images = listOf(MemeMediaItem(u = "https://img.52dmeme.com/test.webp")),
-        )
+        val captionedMeme =
+            MemeItem(
+                id = 8802L,
+                content = "尽欢图廊摸鱼素材",
+                images = listOf(MemeMediaItem(u = "https://img.52dmeme.com/test.webp")),
+            )
         val cleanedCaption = feishuMemeOptionalText(captionedMeme).orEmpty()
         assertEquals(emptyList<String>(), DisguiseSanitizer.findForbiddenTerms(cleanedCaption))
         FeishuDisguiseHelpers.IM_NAMES.forEach { name ->
@@ -124,12 +126,13 @@ class Phase6DisguiseAndStealthTest {
 
     @Test
     fun stealthStateTransitionsPreserveBlurAndReturnDisguiseInvariants() {
-        val start = PrivacyStealthConfig(
-            disguiseMode = AppDisguiseMode.NONE,
-            blurAllEnabled = false,
-            autoBlurOnEnterDisguise = true,
-            keepBlurAfterBossExit = true,
-        )
+        val start =
+            PrivacyStealthConfig(
+                disguiseMode = AppDisguiseMode.NONE,
+                blurAllEnabled = false,
+                autoBlurOnEnterDisguise = true,
+                keepBlurAfterBossExit = true,
+            )
 
         // Enter Feishu disguise -> saves blurBeforeDisguise=false & sets blurAllEnabled=true
         val inFeishu = DisguiseSanitizer.applyDisguiseSwitch(start, AppDisguiseMode.FEISHU)

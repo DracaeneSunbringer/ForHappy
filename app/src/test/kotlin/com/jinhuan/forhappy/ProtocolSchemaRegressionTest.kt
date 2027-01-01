@@ -21,10 +21,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProtocolSchemaRegressionTest {
-
     @Test
     fun rustNetStatusDecodesStringLogsFromSelectorSnapshot() {
-        val raw = """
+        val raw =
+            """
             {
               "running": true,
               "port": 41867,
@@ -41,7 +41,7 @@ class ProtocolSchemaRegressionTest {
                 "select: winner 104.16.1.1 (52 ms, ech=true, src=vendor_doh)"
               ]
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val status = ForHappyJson.decodeFromString<RustNetStatus>(raw)
         assertTrue(status.running)
@@ -54,7 +54,8 @@ class ProtocolSchemaRegressionTest {
 
     @Test
     fun memeDetailAndPuzzleDecodeExactSiteJsonFields() {
-        val detailRaw = """
+        val detailRaw =
+            """
             {
               "meme": {
                 "id": 12665,
@@ -86,7 +87,7 @@ class ProtocolSchemaRegressionTest {
                 }
               }
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val detail = ForHappyJson.decodeFromString<MemeDetailResponse>(detailRaw)
         val meme: MemeItem? = detail.resolvedMeme
@@ -97,12 +98,19 @@ class ProtocolSchemaRegressionTest {
         assertTrue(meme.isFaved)
         assertEquals("白鸟", meme.authorDisplay)
         assertEquals("Base64试试", meme.puzzle?.hint)
-        assertEquals("SGVsbG8=", meme.puzzle?.current?.data?.text)
+        assertEquals(
+            "SGVsbG8=",
+            meme.puzzle
+                ?.current
+                ?.data
+                ?.text,
+        )
     }
 
     @Test
     fun chatMessageDecodesNestedUserReplyAndMediaFields() {
-        val msgRaw = """
+        val msgRaw =
+            """
             {
               "id": 5001,
               "body": "[qq:1] 看看 No.12665",
@@ -123,7 +131,7 @@ class ProtocolSchemaRegressionTest {
                 {"u": "/img/c.png", "w": 400, "h": 300}
               ]
             }
-        """.trimIndent()
+            """.trimIndent()
 
         val msg = ForHappyJson.decodeFromString<ChatMessage>(msgRaw)
         assertEquals("伊地知虹夏", msg.displayAuthor)
@@ -138,25 +146,27 @@ class ProtocolSchemaRegressionTest {
     fun isleCropStageDetectsMaturity() {
         val now = IsleClockRules.ISLE_LAUNCH + 10_000L
         val maturePlantedAt = now - 3600L // turnip growMin = 30 -> definitely >= 3
-        val stage = IsleClockRules.cropStage(
-            cropId = "turnip",
-            plantedAt = maturePlantedAt,
-            bonusSec = 0L,
-            harvestsDone = 0,
-            autoWatered = false,
-            nowSec = now,
-        )
+        val stage =
+            IsleClockRules.cropStage(
+                cropId = "turnip",
+                plantedAt = maturePlantedAt,
+                bonusSec = 0L,
+                harvestsDone = 0,
+                autoWatered = false,
+                nowSec = now,
+            )
         assertEquals(3, stage)
     }
 
     @Test
     fun stickerPacksSharingKeyProvideDistinctTabKeys() {
-        val raw = """
+        val raw =
+            """
             [
               {"key": "ld", "tab": "ld-bili", "label": "L站·B站", "ext": "png", "items": ["bili_001"]},
               {"key": "ld", "tab": "ld-tieba", "label": "L站·贴吧", "ext": "png", "items": ["tieba_001"]}
             ]
-        """.trimIndent()
+            """.trimIndent()
         val packs = ForHappyJson.decodeFromString(ListSerializer(StickerPack.serializer()), raw)
         assertEquals(2, packs.size)
         assertEquals("ld-bili", packs[0].tabKey)
@@ -165,7 +175,8 @@ class ProtocolSchemaRegressionTest {
 
     @Test
     fun redpackMetaParsesGuessDcoinAndRegularRedpacks() {
-        val guessMsgRaw = """
+        val guessMsgRaw =
+            """
             {
               "id": 8801,
               "body": "",
@@ -180,7 +191,7 @@ class ProtocolSchemaRegressionTest {
                 "ldc_response_mode": "similarity"
               }
             }
-        """.trimIndent()
+            """.trimIndent()
         val guessMsg = ForHappyJson.decodeFromString<ChatMessage>(guessMsgRaw)
         val meta = guessMsg.parseRedpackMeta()
         assertNotNull(meta)
@@ -190,7 +201,8 @@ class ProtocolSchemaRegressionTest {
         assertTrue(meta.subline.contains("50 D币"))
         assertEquals("进入猜词专区", meta.actionLabel)
 
-        val ldcMsgRaw = """
+        val ldcMsgRaw =
+            """
             {
               "id": 8802,
               "body": "",
@@ -204,7 +216,7 @@ class ProtocolSchemaRegressionTest {
                 "opened": 4
               }
             }
-        """.trimIndent()
+            """.trimIndent()
         val ldcMeta = ForHappyJson.decodeFromString<ChatMessage>(ldcMsgRaw).parseRedpackMeta()!!
         assertFalse(ldcMeta.isGuessGame)
         assertFalse(ldcMeta.isDcoin)
@@ -214,7 +226,8 @@ class ProtocolSchemaRegressionTest {
 
     @Test
     fun guessRoomOverviewDecodesMixedNumericAndStringTotals() {
-        val raw = """
+        val raw =
+            """
             {
               "now": 1794886000.5,
               "round": {
@@ -244,18 +257,24 @@ class ProtocolSchemaRegressionTest {
               "facts": { "items": [] },
               "negative": { "items": [] }
             }
-        """.trimIndent()
+            """.trimIndent()
         val parsed = ForHappyJson.decodeFromString<GuessRoomOverviewResponse>(raw)
         assertNotNull(parsed.round)
         assertEquals(8801L, parsed.round?.messageId)
         assertEquals("10.5", parsed.round?.totalText)
-        assertEquals(listOf("correct", "present", "absent"), parsed.guesses.items.first().characterMatches)
+        assertEquals(
+            listOf("correct", "present", "absent"),
+            parsed.guesses.items
+                .first()
+                .characterMatches,
+        )
         assertEquals(1, parsed.round?.hints?.size)
     }
 
     @Test
     fun chatBoostsRepliesAndMemeQuickRepliesDecodeAccurately() {
-        val chatJson = """
+        val chatJson =
+            """
             {
               "id": 9102,
               "body": "看看这个",
@@ -271,7 +290,7 @@ class ProtocolSchemaRegressionTest {
                 { "emoji": "ld:distorted_face", "count": 2, "mine": true, "who": [{ "id": 42, "username": "ryo", "name": "山田凉" }] }
               ]
             }
-        """.trimIndent()
+            """.trimIndent()
         val msg = ForHappyJson.decodeFromString<ChatMessage>(chatJson)
         assertEquals(42L, msg.effectiveUserId)
         assertEquals("贝斯手", msg.resolvedTitle)
@@ -282,9 +301,15 @@ class ProtocolSchemaRegressionTest {
         assertTrue(msg.boosts[1].ai)
         assertEquals(78, msg.boosts[1].score)
         assertEquals("ld:distorted_face", msg.reactions.first().emoji)
-        assertEquals(1, msg.reactions.first().who.size)
+        assertEquals(
+            1,
+            msg.reactions
+                .first()
+                .who.size,
+        )
 
-        val memeJson = """
+        val memeJson =
+            """
             {
               "id": 12668,
               "title": "草图",
@@ -295,7 +320,7 @@ class ProtocolSchemaRegressionTest {
                 { "username": "nijika", "name": "虹夏", "text": "666", "n": 2, "mine": false }
               ]
             }
-        """.trimIndent()
+            """.trimIndent()
         val meme = ForHappyJson.decodeFromString<MemeItem>(memeJson)
         val me = MeUser(id = 1L, username = "hitori", name = "后藤独")
         val mergedReplies = meme.effectiveQuickReplies(me)
@@ -307,7 +332,8 @@ class ProtocolSchemaRegressionTest {
 
     @Test
     fun notifItemUnreadFollowsServerUnreadFieldWithoutReadProperty() {
-        val readItemJson = """
+        val readItemJson =
+            """
             {
               "kind": "comment",
               "name": "喜多郁代",
@@ -319,7 +345,7 @@ class ProtocolSchemaRegressionTest {
               "at": 1794880000,
               "unread": false
             }
-        """.trimIndent()
+            """.trimIndent()
         val readItem = ForHappyJson.decodeFromString<NotifItem>(readItemJson)
         assertFalse(readItem.isUnread)
         assertTrue(readItem.isPostNotif)
@@ -334,7 +360,8 @@ class ProtocolSchemaRegressionTest {
 
     @Test
     fun notifItemRoutingAndMeNotifPrefsCoverChatPostAndSystemAnnouncements() {
-        val payloadJson = """
+        val payloadJson =
+            """
             {
               "unread": 2,
               "items": [
@@ -358,7 +385,7 @@ class ProtocolSchemaRegressionTest {
                 }
               ]
             }
-        """.trimIndent()
+            """.trimIndent()
         val payload = ForHappyJson.decodeFromString<NotifsPayload>(payloadJson)
         assertEquals(2, payload.unread)
         assertEquals(2, payload.items.size)
@@ -378,7 +405,8 @@ class ProtocolSchemaRegressionTest {
         assertFalse(releaseNotif.isPostNotif)
         assertTrue(releaseNotif.detailBodyText().contains("第二段详细更新列表与修复日志"))
 
-        val meJson = """
+        val meJson =
+            """
             {
               "id": 1,
               "username": "hitori",
@@ -388,7 +416,7 @@ class ProtocolSchemaRegressionTest {
                 "chat_at": true
               }
             }
-        """.trimIndent()
+            """.trimIndent()
         val me = ForHappyJson.decodeFromString<MeUser>(meJson)
         assertFalse(me.isNotifEnabled("like"))
         assertTrue(me.isNotifEnabled("chat_at"))

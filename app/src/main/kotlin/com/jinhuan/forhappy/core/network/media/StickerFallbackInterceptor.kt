@@ -21,22 +21,22 @@ class StickerFallbackInterceptor(
     private val putCachedExt: (pack: String, name: String, ext: String) -> Unit,
     private val deleteCachedExt: (pack: String, name: String) -> Unit = { _, _ -> },
 ) : Interceptor {
-
     companion object {
         private val EXT_CANDIDATES = listOf("png", "gif", "webp")
         private val STICKER_PATH_REGEX = Regex("""^/stickers/([^/]+)/([^/]+)\.(png|gif|webp)$""", RegexOption.IGNORE_CASE)
 
-        fun forDatabase(db: ForHappyDatabase): StickerFallbackInterceptor = StickerFallbackInterceptor(
-            getCachedExt = { pack, name ->
-                runCatching { runBlocking { db.getStickerExt(pack, name) } }.getOrNull()
-            },
-            putCachedExt = { pack, name, ext ->
-                runCatching { runBlocking { db.putStickerExt(pack, name, ext) } }
-            },
-            deleteCachedExt = { pack, name ->
-                runCatching { runBlocking { db.deleteStickerExt(pack, name) } }
-            },
-        )
+        fun forDatabase(db: ForHappyDatabase): StickerFallbackInterceptor =
+            StickerFallbackInterceptor(
+                getCachedExt = { pack, name ->
+                    runCatching { runBlocking { db.getStickerExt(pack, name) } }.getOrNull()
+                },
+                putCachedExt = { pack, name, ext ->
+                    runCatching { runBlocking { db.putStickerExt(pack, name, ext) } }
+                },
+                deleteCachedExt = { pack, name ->
+                    runCatching { runBlocking { db.deleteStickerExt(pack, name) } }
+                },
+            )
     }
 
     private val memoryExtCache = ConcurrentHashMap<String, String>()
@@ -51,22 +51,29 @@ class StickerFallbackInterceptor(
         val reqExt = match.groupValues[3].lowercase()
         val cacheKey = "$pack:$name"
 
-        val knownExt = memoryExtCache[cacheKey] ?: getCachedExt(pack, name)?.lowercase()?.also {
-            if (it in EXT_CANDIDATES) {
-                memoryExtCache[cacheKey] = it
+        val knownExt =
+            memoryExtCache[cacheKey] ?: getCachedExt(pack, name)?.lowercase()?.also {
+                if (it in EXT_CANDIDATES) {
+                    memoryExtCache[cacheKey] = it
+                }
             }
-        }
 
         val candidates = (listOfNotNull(knownExt?.takeIf { it in EXT_CANDIDATES }, reqExt) + EXT_CANDIDATES).distinct()
 
         for (ext in candidates) {
-            val candidateReq = if (ext != reqExt) {
-                request.newBuilder()
-                    .url(request.url.newBuilder().encodedPath("/stickers/$pack/$name.$ext").build())
-                    .build()
-            } else {
-                request
-            }
+            val candidateReq =
+                if (ext != reqExt) {
+                    request
+                        .newBuilder()
+                        .url(
+                            request.url
+                                .newBuilder()
+                                .encodedPath("/stickers/$pack/$name.$ext")
+                                .build(),
+                        ).build()
+                } else {
+                    request
+                }
 
             val response = chain.proceed(candidateReq)
             if (isValidStickerImage(response)) {
@@ -87,7 +94,8 @@ class StickerFallbackInterceptor(
         if (knownExt != null) {
             deleteCachedExt(pack, name)
         }
-        return Response.Builder()
+        return Response
+            .Builder()
             .request(request)
             .protocol(Protocol.HTTP_1_1)
             .code(404)
@@ -109,7 +117,12 @@ class StickerFallbackInterceptor(
         return !ct.startsWith("image/")
     }
 
-    private fun rememberExt(cacheKey: String, pack: String, name: String, ext: String) {
+    private fun rememberExt(
+        cacheKey: String,
+        pack: String,
+        name: String,
+        ext: String,
+    ) {
         memoryExtCache[cacheKey] = ext
         putCachedExt(pack, name, ext)
     }

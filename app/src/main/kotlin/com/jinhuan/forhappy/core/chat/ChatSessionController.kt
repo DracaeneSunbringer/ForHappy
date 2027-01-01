@@ -88,21 +88,23 @@ class ChatSessionController(
         val newMessagesSinceLeaveByGroup: Map<Long, Int> = emptyMap(),
     ) {
         val groupUnreadCount: Int
-            get() = groups.sumOf { g ->
-                (if (g.muted) g.atMe else g.unread).coerceAtLeast(0)
-            }
+            get() =
+                groups.sumOf { g ->
+                    (if (g.muted) g.atMe else g.unread).coerceAtLeast(0)
+                }
 
         val dmUnreadCount: Int
-            get() = if (!dmEnabled) {
-                0
-            } else if (hasLoadedDmThreads) {
-                dmThreads.sumOf { t ->
-                    val muted = t.muted || (t.id in mutedDmIds)
-                    if (muted) 0 else t.unread.coerceAtLeast(0)
+            get() =
+                if (!dmEnabled) {
+                    0
+                } else if (hasLoadedDmThreads) {
+                    dmThreads.sumOf { t ->
+                        val muted = t.muted || (t.id in mutedDmIds)
+                        if (muted) 0 else t.unread.coerceAtLeast(0)
+                    }
+                } else {
+                    serverDmUnread.coerceAtLeast(0)
                 }
-            } else {
-                serverDmUnread.coerceAtLeast(0)
-            }
 
         val totalUnreadCount: Int
             get() = groupUnreadCount + dmUnreadCount
@@ -142,21 +144,25 @@ class ChatSessionController(
 
     init {
         if (db != null) {
-            val savedPinned = db.getKvBlocking(KV_PINNED_SESSIONS)?.let { raw ->
-                runCatching {
-                    ForHappyJson.decodeFromString(ListSerializer(String.serializer()), raw).toSet()
-                }.getOrNull()
-            }
-            val savedMutedDms = db.getKvBlocking(KV_MUTED_DMS)?.let { raw ->
-                runCatching {
-                    ForHappyJson.decodeFromString(ListSerializer(Long.serializer()), raw).toSet()
-                }.getOrNull()
-            }
-            val savedPolicy = ChatScrollPolicy.fromKey(
-                db.getKvBlocking(KV_SCROLL_POLICY) ?: db.getKvBlocking("ui.chat.scroll_policy"),
-            )
-            val savedClean = db.getKvBlocking(KV_CLEAN_DECO)?.let { it == "1" || it == "true" }
-                ?: (db.getKvBlocking("ui.chat.clean_mode") == "true")
+            val savedPinned =
+                db.getKvBlocking(KV_PINNED_SESSIONS)?.let { raw ->
+                    runCatching {
+                        ForHappyJson.decodeFromString(ListSerializer(String.serializer()), raw).toSet()
+                    }.getOrNull()
+                }
+            val savedMutedDms =
+                db.getKvBlocking(KV_MUTED_DMS)?.let { raw ->
+                    runCatching {
+                        ForHappyJson.decodeFromString(ListSerializer(Long.serializer()), raw).toSet()
+                    }.getOrNull()
+                }
+            val savedPolicy =
+                ChatScrollPolicy.fromKey(
+                    db.getKvBlocking(KV_SCROLL_POLICY) ?: db.getKvBlocking("ui.chat.scroll_policy"),
+                )
+            val savedClean =
+                db.getKvBlocking(KV_CLEAN_DECO)?.let { it == "1" || it == "true" }
+                    ?: (db.getKvBlocking("ui.chat.clean_mode") == "true")
             val savedDmEnabled = db.getKvBlocking(KV_DM_ENABLED)?.let { it != "0" && it != "false" } ?: true
             val savedSwipeSwitch = db.getKvBlocking(KV_SWIPE_SWITCH_GROUPS)?.let { it == "1" || it == "true" } ?: false
             _uiState.update { cur ->
@@ -196,30 +202,33 @@ class ChatSessionController(
 
     fun setActiveGroup(groupId: Long) {
         scope.launch {
-            val loadedFromDb = stateMutex.withLock {
-                if (messagesByGroup.containsKey(groupId)) {
-                    val existing = messagesByGroup[groupId].orEmpty()
-                    val changedGroup = _uiState.value.activeGroupId != groupId
-                    _uiState.value = _uiState.value.copy(
-                        activeGroupId = groupId,
-                        messages = existing,
-                        hasMoreOlder = hasMoreOlderByGroup[groupId] ?: false,
-                        isLoadingHistory = loadingOlderGroupIds.contains(groupId),
-                        replyTarget = if (changedGroup) null else _uiState.value.replyTarget,
-                        editTarget = if (changedGroup) null else _uiState.value.editTarget,
-                        lastError = null,
-                    )
-                    false
-                } else {
-                    true
+            val loadedFromDb =
+                stateMutex.withLock {
+                    if (messagesByGroup.containsKey(groupId)) {
+                        val existing = messagesByGroup[groupId].orEmpty()
+                        val changedGroup = _uiState.value.activeGroupId != groupId
+                        _uiState.value =
+                            _uiState.value.copy(
+                                activeGroupId = groupId,
+                                messages = existing,
+                                hasMoreOlder = hasMoreOlderByGroup[groupId] ?: false,
+                                isLoadingHistory = loadingOlderGroupIds.contains(groupId),
+                                replyTarget = if (changedGroup) null else _uiState.value.replyTarget,
+                                editTarget = if (changedGroup) null else _uiState.value.editTarget,
+                                lastError = null,
+                            )
+                        false
+                    } else {
+                        true
+                    }
                 }
-            }
 
             if (loadedFromDb) {
                 val cached = db?.loadChatMessages(groupId).orEmpty()
-                val loadedDraft = db?.getKv("$KV_DRAFT_PREFIX$groupId")?.let { raw ->
-                    runCatching { ForHappyJson.decodeFromString<GroupInputDrafts>(raw) }.getOrNull()
-                }
+                val loadedDraft =
+                    db?.getKv("$KV_DRAFT_PREFIX$groupId")?.let { raw ->
+                        runCatching { ForHappyJson.decodeFromString<GroupInputDrafts>(raw) }.getOrNull()
+                    }
                 stateMutex.withLock {
                     val seed = messagesByGroup[groupId] ?: cached
                     if (!messagesByGroup.containsKey(groupId) && cached.isNotEmpty()) {
@@ -227,21 +236,23 @@ class ChatSessionController(
                         hasMoreOlderByGroup.putIfAbsent(groupId, true)
                     }
                     val changedGroup = _uiState.value.activeGroupId != groupId
-                    val draftsMap = if (loadedDraft != null) {
-                        _uiState.value.draftsByGroup + (groupId to loadedDraft)
-                    } else {
-                        _uiState.value.draftsByGroup
-                    }
-                    _uiState.value = _uiState.value.copy(
-                        activeGroupId = groupId,
-                        messages = seed,
-                        hasMoreOlder = hasMoreOlderByGroup[groupId] ?: (seed.isNotEmpty()),
-                        isLoadingHistory = loadingOlderGroupIds.contains(groupId),
-                        replyTarget = if (changedGroup) null else _uiState.value.replyTarget,
-                        editTarget = if (changedGroup) null else _uiState.value.editTarget,
-                        draftsByGroup = draftsMap,
-                        lastError = null,
-                    )
+                    val draftsMap =
+                        if (loadedDraft != null) {
+                            _uiState.value.draftsByGroup + (groupId to loadedDraft)
+                        } else {
+                            _uiState.value.draftsByGroup
+                        }
+                    _uiState.value =
+                        _uiState.value.copy(
+                            activeGroupId = groupId,
+                            messages = seed,
+                            hasMoreOlder = hasMoreOlderByGroup[groupId] ?: (seed.isNotEmpty()),
+                            isLoadingHistory = loadingOlderGroupIds.contains(groupId),
+                            replyTarget = if (changedGroup) null else _uiState.value.replyTarget,
+                            editTarget = if (changedGroup) null else _uiState.value.editTarget,
+                            draftsByGroup = draftsMap,
+                            lastError = null,
+                        )
                 }
             }
 
@@ -250,7 +261,10 @@ class ChatSessionController(
         }
     }
 
-    fun draftForGroup(groupId: Long, mode: ChatInputMode): String {
+    fun draftForGroup(
+        groupId: Long,
+        mode: ChatInputMode,
+    ): String {
         val current = _uiState.value.draftsByGroup[groupId]
         if (current != null) return current.textFor(mode)
         val raw = db?.getKvBlocking("$KV_DRAFT_PREFIX$groupId") ?: return ""
@@ -259,7 +273,11 @@ class ChatSessionController(
         return decoded.textFor(mode)
     }
 
-    fun updateGroupDraft(groupId: Long, mode: ChatInputMode, text: String) {
+    fun updateGroupDraft(
+        groupId: Long,
+        mode: ChatInputMode,
+        text: String,
+    ) {
         val prev = _uiState.value.draftsByGroup[groupId] ?: GroupInputDrafts()
         val next = prev.withText(mode, text)
         _uiState.update { cur ->
@@ -273,9 +291,10 @@ class ChatSessionController(
     }
 
     fun toggleSessionPinned(sessionKey: String) {
-        val next = _uiState.value.pinnedSessionKeys.let { cur ->
-            if (sessionKey in cur) cur - sessionKey else cur + sessionKey
-        }
+        val next =
+            _uiState.value.pinnedSessionKeys.let { cur ->
+                if (sessionKey in cur) cur - sessionKey else cur + sessionKey
+            }
         _uiState.update { it.copy(pinnedSessionKeys = next) }
         db?.let { database ->
             scope.launch {
@@ -287,7 +306,10 @@ class ChatSessionController(
         }
     }
 
-    fun setGroupMutedLocal(groupId: Long, muted: Boolean) {
+    fun setGroupMutedLocal(
+        groupId: Long,
+        muted: Boolean,
+    ) {
         _uiState.update { cur ->
             cur.copy(
                 groups = cur.groups.map { g -> if (g.id == groupId) g.copy(muted = muted) else g },
@@ -295,10 +317,14 @@ class ChatSessionController(
         }
     }
 
-    fun setDmMutedLocal(threadId: Long, muted: Boolean) {
-        val nextMuted = _uiState.value.mutedDmIds.let { cur ->
-            if (muted) cur + threadId else cur - threadId
-        }
+    fun setDmMutedLocal(
+        threadId: Long,
+        muted: Boolean,
+    ) {
+        val nextMuted =
+            _uiState.value.mutedDmIds.let { cur ->
+                if (muted) cur + threadId else cur - threadId
+            }
         _uiState.update { cur ->
             cur.copy(
                 mutedDmIds = nextMuted,
@@ -346,13 +372,17 @@ class ChatSessionController(
         }
     }
 
-    fun updateActiveGuessRound(groupId: Long, round: GuessRound?) {
+    fun updateActiveGuessRound(
+        groupId: Long,
+        round: GuessRound?,
+    ) {
         _uiState.update { cur ->
-            val next = if (round != null && round.messageId > 0L && round.state == "open") {
-                cur.activeGuessRoundByGroup + (groupId to round)
-            } else {
-                cur.activeGuessRoundByGroup - groupId
-            }
+            val next =
+                if (round != null && round.messageId > 0L && round.state == "open") {
+                    cur.activeGuessRoundByGroup + (groupId to round)
+                } else {
+                    cur.activeGuessRoundByGroup - groupId
+                }
             cur.copy(activeGuessRoundByGroup = next)
         }
     }
@@ -384,8 +414,9 @@ class ChatSessionController(
         val resp = fetchAroundFn(groupId, targetMsgId) ?: return false
         resp.now?.let { ServerClock.calibrateFromServerSec(it) }
         stateMutex.withLock {
-            val currentLive = messagesByGroup[groupId]
-                ?: if (_uiState.value.activeGroupId == groupId) _uiState.value.messages else emptyList()
+            val currentLive =
+                messagesByGroup[groupId]
+                    ?: if (_uiState.value.activeGroupId == groupId) _uiState.value.messages else emptyList()
             if (_uiState.value.aroundJumpActiveByGroup[groupId] != true && currentLive.isNotEmpty()) {
                 savedLiveTailByGroup[groupId] = currentLive
                 savedLiveLastIdByGroup[groupId] = lastIdByGroup[groupId] ?: 0L
@@ -444,50 +475,77 @@ class ChatSessionController(
 
         if (filter != "dm") {
             snap.groups.forEach { grp ->
-                val item = UnifiedSessionItem.Group(
-                    group = grp,
-                    isPinned = "g:${grp.id}" in snap.pinnedSessionKeys,
-                    hasActiveGuess = (snap.activeGuessRoundByGroup[grp.id]?.state == "open") ||
-                        grp.activeGuessMid > 0L ||
-                        grp.activeGuessSummary.isNotBlank(),
-                )
+                val item =
+                    UnifiedSessionItem.Group(
+                        group = grp,
+                        isPinned = "g:${grp.id}" in snap.pinnedSessionKeys,
+                        hasActiveGuess =
+                            (snap.activeGuessRoundByGroup[grp.id]?.state == "open") ||
+                                grp.activeGuessMid > 0L ||
+                                grp.activeGuessSummary.isNotBlank(),
+                    )
                 items += item
             }
         }
         if (snap.dmEnabled && filter != "groups" && filter != "at") {
             snap.dmThreads.forEach { thread ->
-                items += UnifiedSessionItem.Dm(
-                    thread = thread,
-                    isPinned = "d:${thread.id}" in snap.pinnedSessionKeys,
-                    isMuted = thread.muted || (thread.id in snap.mutedDmIds),
-                )
+                items +=
+                    UnifiedSessionItem.Dm(
+                        thread = thread,
+                        isPinned = "d:${thread.id}" in snap.pinnedSessionKeys,
+                        isMuted = thread.muted || (thread.id in snap.mutedDmIds),
+                    )
             }
         }
 
-        val filtered = items.filter { item ->
-            val filterOk = when (filter) {
-                "at" -> item.hasMention
-                "unread" -> item.unreadCount > 0 || (item.isMuted && when (item) {
-                    is UnifiedSessionItem.Group -> item.group.unread > 0 || item.group.atMe > 0
-                    is UnifiedSessionItem.Dm -> item.thread.unread > 0
-                })
-                else -> true
-            }
-            if (!filterOk) return@filter false
-            if (q.isEmpty()) return@filter true
-            when (item) {
-                is UnifiedSessionItem.Group -> {
-                    item.group.name.lowercase().contains(q) ||
-                        item.group.desc.orEmpty().lowercase().contains(q) ||
-                        item.group.latest?.text.orEmpty().lowercase().contains(q)
+        val filtered =
+            items.filter { item ->
+                val filterOk =
+                    when (filter) {
+                        "at" -> item.hasMention
+                        "unread" ->
+                            item.unreadCount > 0 || (
+                                item.isMuted &&
+                                    when (item) {
+                                        is UnifiedSessionItem.Group -> item.group.unread > 0 || item.group.atMe > 0
+                                        is UnifiedSessionItem.Dm -> item.thread.unread > 0
+                                    }
+                            )
+                        else -> true
+                    }
+                if (!filterOk) return@filter false
+                if (q.isEmpty()) return@filter true
+                when (item) {
+                    is UnifiedSessionItem.Group -> {
+                        item.group.name
+                            .lowercase()
+                            .contains(q) ||
+                            item.group.desc
+                                .orEmpty()
+                                .lowercase()
+                                .contains(q) ||
+                            item.group.latest
+                                ?.text
+                                .orEmpty()
+                                .lowercase()
+                                .contains(q)
+                    }
+                    is UnifiedSessionItem.Dm -> {
+                        item.thread.peerName
+                            .orEmpty()
+                            .lowercase()
+                            .contains(q) ||
+                            item.thread.peerUsername
+                                .orEmpty()
+                                .lowercase()
+                                .contains(q) ||
+                            item.thread.lastBody
+                                .orEmpty()
+                                .lowercase()
+                                .contains(q)
+                    }
                 }
-                is UnifiedSessionItem.Dm -> {
-                    item.thread.peerName.orEmpty().lowercase().contains(q) ||
-                        item.thread.peerUsername.orEmpty().lowercase().contains(q) ||
-                        item.thread.lastBody.orEmpty().lowercase().contains(q)
-                }
             }
-        }
 
         return filtered.sortedWith(
             compareByDescending<UnifiedSessionItem> { it.isPinned }
@@ -506,38 +564,40 @@ class ChatSessionController(
 
     fun startPolling() {
         if (pollJob?.isActive == true) return
-        pollJob = scope.launch {
-            refreshGroups()
-            val initialGid = _uiState.value.activeGroupId
-            val needsSeed = stateMutex.withLock { !messagesByGroup.containsKey(initialGid) }
-            if (needsSeed && db != null) {
-                val cached = db.loadChatMessages(initialGid)
-                if (cached.isNotEmpty()) {
-                    stateMutex.withLock {
-                        if (!messagesByGroup.containsKey(initialGid)) {
-                            messagesByGroup[initialGid] = cached
-                            hasMoreOlderByGroup.putIfAbsent(initialGid, true)
-                            if (_uiState.value.activeGroupId == initialGid && _uiState.value.messages.isEmpty()) {
-                                _uiState.value = _uiState.value.copy(
-                                    messages = cached,
-                                    hasMoreOlder = hasMoreOlderByGroup[initialGid] ?: true,
-                                )
+        pollJob =
+            scope.launch {
+                refreshGroups()
+                val initialGid = _uiState.value.activeGroupId
+                val needsSeed = stateMutex.withLock { !messagesByGroup.containsKey(initialGid) }
+                if (needsSeed && db != null) {
+                    val cached = db.loadChatMessages(initialGid)
+                    if (cached.isNotEmpty()) {
+                        stateMutex.withLock {
+                            if (!messagesByGroup.containsKey(initialGid)) {
+                                messagesByGroup[initialGid] = cached
+                                hasMoreOlderByGroup.putIfAbsent(initialGid, true)
+                                if (_uiState.value.activeGroupId == initialGid && _uiState.value.messages.isEmpty()) {
+                                    _uiState.value =
+                                        _uiState.value.copy(
+                                            messages = cached,
+                                            hasMoreOlder = hasMoreOlderByGroup[initialGid] ?: true,
+                                        )
+                                }
                             }
                         }
                     }
                 }
-            }
-            var pollCycle = 0
-            while (isActive) {
-                val gid = _uiState.value.activeGroupId
-                val needsFastCatchup = pollOnce(gid)
-                pollCycle += 1
-                if (pollCycle % 6 == 0) {
-                    refreshGroups()
+                var pollCycle = 0
+                while (isActive) {
+                    val gid = _uiState.value.activeGroupId
+                    val needsFastCatchup = pollOnce(gid)
+                    pollCycle += 1
+                    if (pollCycle % 6 == 0) {
+                        refreshGroups()
+                    }
+                    delay(if (needsFastCatchup) 250L else BackgroundGate.pollingIntervalMs(3_000L))
                 }
-                delay(if (needsFastCatchup) 250L else BackgroundGate.pollingIntervalMs(3_000L))
             }
-        }
     }
 
     fun stopPolling() {
@@ -552,20 +612,22 @@ class ChatSessionController(
         if (fetched != null) {
             stateMutex.withLock {
                 val currentId = _uiState.value.activeGroupId
-                val resolvedId = if (fetched.any { it.id == currentId && it.joined }) {
-                    currentId
-                } else {
-                    fetched.firstOrNull { it.joined }?.id ?: fetched.firstOrNull()?.id ?: currentId
-                }
-                val reconciled = fetched.map { g ->
-                    val sent = sentReadByGroup[g.id] ?: 0L
-                    val headId = maxOf(g.effectiveLatestId, g.effectiveLastRead)
-                    if (sent > 0L && sent >= headId) {
-                        g.copy(unread = 0, atMe = 0, lastReadId = maxOf(g.lastReadId, sent), lastRead = maxOf(g.lastRead, sent))
+                val resolvedId =
+                    if (fetched.any { it.id == currentId && it.joined }) {
+                        currentId
                     } else {
-                        g
+                        fetched.firstOrNull { it.joined }?.id ?: fetched.firstOrNull()?.id ?: currentId
                     }
-                }
+                val reconciled =
+                    fetched.map { g ->
+                        val sent = sentReadByGroup[g.id] ?: 0L
+                        val headId = maxOf(g.effectiveLatestId, g.effectiveLastRead)
+                        if (sent > 0L && sent >= headId) {
+                            g.copy(unread = 0, atMe = 0, lastReadId = maxOf(g.lastReadId, sent), lastRead = maxOf(g.lastRead, sent))
+                        } else {
+                            g
+                        }
+                    }
                 _uiState.update { cur ->
                     cur.copy(
                         groups = reconciled,
@@ -599,8 +661,9 @@ class ChatSessionController(
     ) {
         val snap = _uiState.value
         val storedMsgs = stateMutex.withLock { messagesByGroup[groupId] }
-        val maxMsgId = storedMsgs?.lastOrNull { it.id > 0L }?.id
-            ?: if (snap.activeGroupId == groupId) snap.messages.lastOrNull { it.id > 0L }?.id ?: 0L else 0L
+        val maxMsgId =
+            storedMsgs?.lastOrNull { it.id > 0L }?.id
+                ?: if (snap.activeGroupId == groupId) snap.messages.lastOrNull { it.id > 0L }?.id ?: 0L else 0L
         val group = snap.groups.firstOrNull { it.id == groupId }
         val upTo = maxOf(explicitUpToId, maxMsgId, group?.effectiveLatestId ?: 0L)
         if (upTo <= 0L) return
@@ -617,178 +680,194 @@ class ChatSessionController(
             val cur = _uiState.value
             val groupMsgs = messagesByGroup[groupId] ?: if (cur.activeGroupId == groupId) cur.messages else emptyList()
             val leftUnread = groupMsgs.count { it.id > upTo && !it.mine && !it.deleted }
-            val updatedGroups = cur.groups.map { g ->
-                if (g.id == groupId) {
-                    g.copy(
-                        unread = leftUnread,
-                        atMe = if (leftUnread == 0) 0 else g.atMe,
-                        lastReadId = maxOf(g.lastReadId, upTo),
-                        lastRead = maxOf(g.lastRead, upTo),
-                    )
-                } else {
-                    g
+            val updatedGroups =
+                cur.groups.map { g ->
+                    if (g.id == groupId) {
+                        g.copy(
+                            unread = leftUnread,
+                            atMe = if (leftUnread == 0) 0 else g.atMe,
+                            lastReadId = maxOf(g.lastReadId, upTo),
+                            lastRead = maxOf(g.lastRead, upTo),
+                        )
+                    } else {
+                        g
+                    }
                 }
-            }
             _uiState.value = cur.copy(groups = updatedGroups)
         }
     }
 
     suspend fun pollOnce(groupId: Long): Boolean {
-        val moreRemaining = pollLockFor(groupId).withLock {
-            if (_uiState.value.aroundJumpActiveByGroup[groupId] == true && (lastIdByGroup[groupId] ?: 0L) == 0L) {
-                return@withLock false
-            }
-            var after = lastIdByGroup[groupId] ?: 0L
-            if (after == 0L) {
-                val resp = fetchMessagesFn(groupId, 0L, 0L, null) ?: return@withLock false
-                resp.now?.let { nowSec ->
-                    ServerClock.calibrateFromServerSec(nowSec)
-                    sinceSecByGroup[groupId] = nowSec.toLong()
+        val moreRemaining =
+            pollLockFor(groupId).withLock {
+                if (_uiState.value.aroundJumpActiveByGroup[groupId] == true && (lastIdByGroup[groupId] ?: 0L) == 0L) {
+                    return@withLock false
                 }
-
-                val (mergedList, overlaps) = stateMutex.withLock {
-                    val current = messagesByGroup[groupId]
-                        ?: if (_uiState.value.activeGroupId == groupId) _uiState.value.messages else emptyList()
-                    val cachedSrv = current.filter { it.id > 0L }.sortedBy { it.id }
-                    val freshSrv = resp.items.filter { it.id > 0L }.sortedBy { it.id }
-                    val hasOverlap = cachedSrv.isNotEmpty() && freshSrv.isNotEmpty() &&
-                        freshSrv.first().id <= cachedSrv.last().id
-                    val base = if (hasOverlap) current else current.filter { it.id <= 0L }
-                    val merged = mergeServerDelta(
-                        current = base,
-                        newItems = resp.items,
-                        changedItems = resp.changed,
-                        isLiveIncremental = false,
-                    )
-                    val hasMore = if (hasOverlap && cachedSrv.first().id < freshSrv.first().id) {
-                        (hasMoreOlderByGroup[groupId] ?: true) || resp.more
-                    } else {
-                        resp.more
-                    }
-                    messagesByGroup[groupId] = merged
-                    hasMoreOlderByGroup[groupId] = hasMore
-                    merged.filter { it.id > 0L }.maxOfOrNull { it.id }?.let { lastIdByGroup[groupId] = it }
-
-                    if (_uiState.value.activeGroupId == groupId) {
-                        _uiState.value = _uiState.value.copy(
-                            messages = merged,
-                            hasMoreOlder = hasMore,
-                            isPollingActive = true,
-                            lastError = null,
-                        )
-                    }
-                    merged to hasOverlap
-                }
-
-                if (overlaps) {
-                    db?.saveChatMessages(groupId, mergedList)
-                } else {
-                    db?.replaceGroupServerMessages(groupId, mergedList)
-                }
-                false
-            } else {
-                var batch = 0
-                var moreCatchup = false
-                var latestMerged: List<ChatMessage>? = null
-                while (batch < 5) {
-                    val since = sinceSecByGroup[groupId] ?: 0L
-                    val resp = fetchMessagesFn(groupId, after, since, null) ?: break
+                var after = lastIdByGroup[groupId] ?: 0L
+                if (after == 0L) {
+                    val resp = fetchMessagesFn(groupId, 0L, 0L, null) ?: return@withLock false
                     resp.now?.let { nowSec ->
                         ServerClock.calibrateFromServerSec(nowSec)
                         sinceSecByGroup[groupId] = nowSec.toLong()
                     }
-                    val nextAfter = maxOfId(resp.items, after)
-                    val advanced = nextAfter != null && nextAfter > after
 
-                    stateMutex.withLock {
-                        val isAroundJumping = _uiState.value.aroundJumpActiveByGroup[groupId] == true
-                        if (isAroundJumping) {
-                            val tailBase = savedLiveTailByGroup[groupId].orEmpty()
-                            val tailMerged = mergeServerDelta(
-                                current = tailBase,
-                                newItems = resp.items,
-                                changedItems = resp.changed,
-                                isLiveIncremental = true,
-                            )
-                            savedLiveTailByGroup[groupId] = tailMerged
-                            if (nextAfter != null) {
-                                lastIdByGroup[groupId] = nextAfter
-                                savedLiveLastIdByGroup[groupId] = nextAfter
-                            }
-                            val added = resp.items.count { it.id > after && !it.deleted }
-                            if (added > 0) {
-                                _uiState.update { cur ->
-                                    val prevCnt = cur.newMessagesSinceLeaveByGroup[groupId] ?: 0
-                                    cur.copy(
-                                        newMessagesSinceLeaveByGroup = cur.newMessagesSinceLeaveByGroup + (groupId to (prevCnt + added)),
-                                    )
+                    val (mergedList, overlaps) =
+                        stateMutex.withLock {
+                            val current =
+                                messagesByGroup[groupId]
+                                    ?: if (_uiState.value.activeGroupId == groupId) _uiState.value.messages else emptyList()
+                            val cachedSrv = current.filter { it.id > 0L }.sortedBy { it.id }
+                            val freshSrv = resp.items.filter { it.id > 0L }.sortedBy { it.id }
+                            val hasOverlap =
+                                cachedSrv.isNotEmpty() && freshSrv.isNotEmpty() &&
+                                    freshSrv.first().id <= cachedSrv.last().id
+                            val base = if (hasOverlap) current else current.filter { it.id <= 0L }
+                            val merged =
+                                mergeServerDelta(
+                                    current = base,
+                                    newItems = resp.items,
+                                    changedItems = resp.changed,
+                                    isLiveIncremental = false,
+                                )
+                            val hasMore =
+                                if (hasOverlap && cachedSrv.first().id < freshSrv.first().id) {
+                                    (hasMoreOlderByGroup[groupId] ?: true) || resp.more
+                                } else {
+                                    resp.more
                                 }
-                            }
-                        } else {
-                            val current = messagesByGroup[groupId]
-                                ?: if (_uiState.value.activeGroupId == groupId) _uiState.value.messages else emptyList()
-                            var merged = mergeServerDelta(
-                                current = current,
-                                newItems = resp.items,
-                                changedItems = resp.changed,
-                                isLiveIncremental = true,
-                            )
-                            var hasMore = hasMoreOlderByGroup[groupId]
-                                ?: if (_uiState.value.activeGroupId == groupId) _uiState.value.hasMoreOlder else false
-
-                            if (isChatForegroundAtBottom && _uiState.value.activeGroupId == groupId && merged.size > 400) {
-                                merged = merged.drop(merged.size - 320)
-                                hasMore = true
-                            }
-
                             messagesByGroup[groupId] = merged
                             hasMoreOlderByGroup[groupId] = hasMore
-                            latestMerged = merged
-                            if (nextAfter != null) {
-                                lastIdByGroup[groupId] = nextAfter
-                            }
-
-                            val newlyArrivedUnread = resp.items.count { it.id > after && !it.mine && !it.deleted }
-                            val shouldIncrementUnread = newlyArrivedUnread > 0 &&
-                                !(isChatForegroundAtBottom && _uiState.value.activeGroupId == groupId)
-                            val updatedGroups = if (shouldIncrementUnread) {
-                                _uiState.value.groups.map { g ->
-                                    if (g.id == groupId) g.copy(unread = (g.unread + newlyArrivedUnread).coerceAtMost(99)) else g
-                                }
-                            } else {
-                                _uiState.value.groups
-                            }
+                            merged.filter { it.id > 0L }.maxOfOrNull { it.id }?.let { lastIdByGroup[groupId] = it }
 
                             if (_uiState.value.activeGroupId == groupId) {
-                                _uiState.value = _uiState.value.copy(
-                                    groups = updatedGroups,
-                                    messages = merged,
-                                    hasMoreOlder = hasMore,
-                                    isPollingActive = true,
-                                    lastError = null,
-                                )
-                            } else if (shouldIncrementUnread) {
-                                _uiState.value = _uiState.value.copy(groups = updatedGroups)
+                                _uiState.value =
+                                    _uiState.value.copy(
+                                        messages = merged,
+                                        hasMoreOlder = hasMore,
+                                        isPollingActive = true,
+                                        lastError = null,
+                                    )
+                            }
+                            merged to hasOverlap
+                        }
+
+                    if (overlaps) {
+                        db?.saveChatMessages(groupId, mergedList)
+                    } else {
+                        db?.replaceGroupServerMessages(groupId, mergedList)
+                    }
+                    false
+                } else {
+                    var batch = 0
+                    var moreCatchup = false
+                    var latestMerged: List<ChatMessage>? = null
+                    while (batch < 5) {
+                        val since = sinceSecByGroup[groupId] ?: 0L
+                        val resp = fetchMessagesFn(groupId, after, since, null) ?: break
+                        resp.now?.let { nowSec ->
+                            ServerClock.calibrateFromServerSec(nowSec)
+                            sinceSecByGroup[groupId] = nowSec.toLong()
+                        }
+                        val nextAfter = maxOfId(resp.items, after)
+                        val advanced = nextAfter != null && nextAfter > after
+
+                        stateMutex.withLock {
+                            val isAroundJumping = _uiState.value.aroundJumpActiveByGroup[groupId] == true
+                            if (isAroundJumping) {
+                                val tailBase = savedLiveTailByGroup[groupId].orEmpty()
+                                val tailMerged =
+                                    mergeServerDelta(
+                                        current = tailBase,
+                                        newItems = resp.items,
+                                        changedItems = resp.changed,
+                                        isLiveIncremental = true,
+                                    )
+                                savedLiveTailByGroup[groupId] = tailMerged
+                                if (nextAfter != null) {
+                                    lastIdByGroup[groupId] = nextAfter
+                                    savedLiveLastIdByGroup[groupId] = nextAfter
+                                }
+                                val added = resp.items.count { it.id > after && !it.deleted }
+                                if (added > 0) {
+                                    _uiState.update { cur ->
+                                        val prevCnt = cur.newMessagesSinceLeaveByGroup[groupId] ?: 0
+                                        cur.copy(
+                                            newMessagesSinceLeaveByGroup = cur.newMessagesSinceLeaveByGroup + (groupId to (prevCnt + added)),
+                                        )
+                                    }
+                                }
+                            } else {
+                                val current =
+                                    messagesByGroup[groupId]
+                                        ?: if (_uiState.value.activeGroupId == groupId) _uiState.value.messages else emptyList()
+                                var merged =
+                                    mergeServerDelta(
+                                        current = current,
+                                        newItems = resp.items,
+                                        changedItems = resp.changed,
+                                        isLiveIncremental = true,
+                                    )
+                                var hasMore =
+                                    hasMoreOlderByGroup[groupId]
+                                        ?: if (_uiState.value.activeGroupId == groupId) _uiState.value.hasMoreOlder else false
+
+                                if (isChatForegroundAtBottom && _uiState.value.activeGroupId == groupId && merged.size > 400) {
+                                    merged = merged.drop(merged.size - 320)
+                                    hasMore = true
+                                }
+
+                                messagesByGroup[groupId] = merged
+                                hasMoreOlderByGroup[groupId] = hasMore
+                                latestMerged = merged
+                                if (nextAfter != null) {
+                                    lastIdByGroup[groupId] = nextAfter
+                                }
+
+                                val newlyArrivedUnread = resp.items.count { it.id > after && !it.mine && !it.deleted }
+                                val shouldIncrementUnread =
+                                    newlyArrivedUnread > 0 &&
+                                        !(isChatForegroundAtBottom && _uiState.value.activeGroupId == groupId)
+                                val updatedGroups =
+                                    if (shouldIncrementUnread) {
+                                        _uiState.value.groups.map { g ->
+                                            if (g.id == groupId) g.copy(unread = (g.unread + newlyArrivedUnread).coerceAtMost(99)) else g
+                                        }
+                                    } else {
+                                        _uiState.value.groups
+                                    }
+
+                                if (_uiState.value.activeGroupId == groupId) {
+                                    _uiState.value =
+                                        _uiState.value.copy(
+                                            groups = updatedGroups,
+                                            messages = merged,
+                                            hasMoreOlder = hasMore,
+                                            isPollingActive = true,
+                                            lastError = null,
+                                        )
+                                } else if (shouldIncrementUnread) {
+                                    _uiState.value = _uiState.value.copy(groups = updatedGroups)
+                                }
                             }
                         }
+
+                        if (nextAfter != null) {
+                            after = nextAfter
+                        }
+                        moreCatchup = resp.more && advanced
+                        batch++
+                        if (!moreCatchup) break
                     }
 
-                    if (nextAfter != null) {
-                        after = nextAfter
-                    }
-                    moreCatchup = resp.more && advanced
-                    batch++
-                    if (!moreCatchup) break
+                    latestMerged?.let { db?.saveChatMessages(groupId, it) }
+                    moreCatchup
                 }
-
-                latestMerged?.let { db?.saveChatMessages(groupId, it) }
-                moreCatchup
             }
-        }
 
-        val newestId = stateMutex.withLock {
-            messagesByGroup[groupId]?.lastOrNull { it.id > 0L }?.id ?: 0L
-        }
+        val newestId =
+            stateMutex.withLock {
+                messagesByGroup[groupId]?.lastOrNull { it.id > 0L }?.id ?: 0L
+            }
         if (isChatForegroundAtBottom &&
             _uiState.value.activeGroupId == groupId &&
             _uiState.value.aroundJumpActiveByGroup[groupId] != true &&
@@ -826,19 +905,22 @@ class ChatSessionController(
         }
         try {
             return pollLockFor(gid).withLock {
-                val oldestId = stateMutex.withLock {
-                    val curList = messagesByGroup[gid]
-                        ?: if (_uiState.value.activeGroupId == gid) _uiState.value.messages else emptyList()
-                    curList.firstOrNull { it.id > 0L }?.id
-                } ?: return@withLock 0
+                val oldestId =
+                    stateMutex.withLock {
+                        val curList =
+                            messagesByGroup[gid]
+                                ?: if (_uiState.value.activeGroupId == gid) _uiState.value.messages else emptyList()
+                        curList.firstOrNull { it.id > 0L }?.id
+                    } ?: return@withLock 0
 
-                val resp = try {
-                    fetchMessagesFn(gid, 0L, 0L, oldestId)
-                } catch (ce: CancellationException) {
-                    throw ce
-                } catch (_: Throwable) {
-                    null
-                }
+                val resp =
+                    try {
+                        fetchMessagesFn(gid, 0L, 0L, oldestId)
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (_: Throwable) {
+                        null
+                    }
                 if (resp == null) {
                     _uiState.update { cur ->
                         cur.copy(olderLoadFailedByGroup = cur.olderLoadFailedByGroup + (gid to true))
@@ -846,35 +928,43 @@ class ChatSessionController(
                     return@withLock 0
                 }
 
-                val (prependedCount, merged) = stateMutex.withLock {
-                    val base = messagesByGroup[gid]
-                        ?: if (_uiState.value.activeGroupId == gid) _uiState.value.messages else emptyList()
-                    val existingIds = base.asSequence().filter { it.id > 0L }.map { it.id }.toHashSet()
-                    val mergedList = mergeServerDelta(
-                        current = base,
-                        newItems = resp.items,
-                        changedItems = resp.changed,
-                        isLiveIncremental = false,
-                    )
-                    val hasOlderReturned = resp.items.any { it.id in 1L until oldestId }
-                    val count = mergedList.count { it.id > 0L && it.id < oldestId && !existingIds.contains(it.id) }
-                    val effectiveMore = resp.more && hasOlderReturned
-                    messagesByGroup[gid] = mergedList
-                    hasMoreOlderByGroup[gid] = effectiveMore
-                    _uiState.update { cur ->
-                        val clearFail = cur.olderLoadFailedByGroup - gid
-                        if (cur.activeGroupId == gid) {
-                            cur.copy(
-                                messages = mergedList,
-                                hasMoreOlder = effectiveMore,
-                                olderLoadFailedByGroup = clearFail,
+                val (prependedCount, merged) =
+                    stateMutex.withLock {
+                        val base =
+                            messagesByGroup[gid]
+                                ?: if (_uiState.value.activeGroupId == gid) _uiState.value.messages else emptyList()
+                        val existingIds =
+                            base
+                                .asSequence()
+                                .filter { it.id > 0L }
+                                .map { it.id }
+                                .toHashSet()
+                        val mergedList =
+                            mergeServerDelta(
+                                current = base,
+                                newItems = resp.items,
+                                changedItems = resp.changed,
+                                isLiveIncremental = false,
                             )
-                        } else {
-                            cur.copy(olderLoadFailedByGroup = clearFail)
+                        val hasOlderReturned = resp.items.any { it.id in 1L until oldestId }
+                        val count = mergedList.count { it.id > 0L && it.id < oldestId && !existingIds.contains(it.id) }
+                        val effectiveMore = resp.more && hasOlderReturned
+                        messagesByGroup[gid] = mergedList
+                        hasMoreOlderByGroup[gid] = effectiveMore
+                        _uiState.update { cur ->
+                            val clearFail = cur.olderLoadFailedByGroup - gid
+                            if (cur.activeGroupId == gid) {
+                                cur.copy(
+                                    messages = mergedList,
+                                    hasMoreOlder = effectiveMore,
+                                    olderLoadFailedByGroup = clearFail,
+                                )
+                            } else {
+                                cur.copy(olderLoadFailedByGroup = clearFail)
+                            }
                         }
+                        count to mergedList
                     }
-                    count to mergedList
-                }
 
                 db?.saveChatMessages(gid, merged)
                 prependedCount
@@ -905,36 +995,39 @@ class ChatSessionController(
         val gid = _uiState.value.activeGroupId
         val reply = _uiState.value.replyTarget
         val localId = UUID.randomUUID().toString()
-        val optimistic = ChatMessage(
-            id = 0L,
-            groupId = gid,
-            body = body,
-            mine = true,
-            replyTo = reply?.let {
-                ChatReplyPreview(
-                    id = it.id,
-                    body = it.body,
-                    text = it.body,
-                    userId = it.userId,
-                    name = it.displayAuthor,
-                    username = it.resolvedUsername,
-                    avatar = it.resolvedAvatar,
-                )
-            },
-            createdAt = ServerClock.serverNowSec(),
-            localId = localId,
-            deliveryState = "sending",
-        )
+        val optimistic =
+            ChatMessage(
+                id = 0L,
+                groupId = gid,
+                body = body,
+                mine = true,
+                replyTo =
+                    reply?.let {
+                        ChatReplyPreview(
+                            id = it.id,
+                            body = it.body,
+                            text = it.body,
+                            userId = it.userId,
+                            name = it.displayAuthor,
+                            username = it.resolvedUsername,
+                            avatar = it.resolvedAvatar,
+                        )
+                    },
+                createdAt = ServerClock.serverNowSec(),
+                localId = localId,
+                deliveryState = "sending",
+            )
 
         stateMutex.withLock {
             val current = messagesByGroup[gid] ?: if (_uiState.value.activeGroupId == gid) _uiState.value.messages else emptyList()
             val updated = current + optimistic
             messagesByGroup[gid] = updated
             if (_uiState.value.activeGroupId == gid) {
-                _uiState.value = _uiState.value.copy(
-                    messages = updated,
-                    replyTarget = null,
-                )
+                _uiState.value =
+                    _uiState.value.copy(
+                        messages = updated,
+                        replyTarget = null,
+                    )
             }
         }
         return sendInternal(gid, optimistic, retry = false)
@@ -942,20 +1035,25 @@ class ChatSessionController(
 
     suspend fun retryFailedMessage(localId: String) {
         val gid = _uiState.value.activeGroupId
-        val target = stateMutex.withLock {
-            val list = messagesByGroup[gid] ?: _uiState.value.messages
-            val found = list.firstOrNull { it.localId == localId } ?: return@withLock null
-            val updated = list.map { if (it.localId == localId) it.copy(deliveryState = "sending") else it }
-            messagesByGroup[gid] = updated
-            if (_uiState.value.activeGroupId == gid) {
-                _uiState.value = _uiState.value.copy(messages = updated)
-            }
-            found
-        } ?: return
+        val target =
+            stateMutex.withLock {
+                val list = messagesByGroup[gid] ?: _uiState.value.messages
+                val found = list.firstOrNull { it.localId == localId } ?: return@withLock null
+                val updated = list.map { if (it.localId == localId) it.copy(deliveryState = "sending") else it }
+                messagesByGroup[gid] = updated
+                if (_uiState.value.activeGroupId == gid) {
+                    _uiState.value = _uiState.value.copy(messages = updated)
+                }
+                found
+            } ?: return
         sendInternal(gid, target, retry = true)
     }
 
-    private suspend fun sendInternal(gid: Long, inflight: ChatMessage, retry: Boolean): ChatMessage? {
+    private suspend fun sendInternal(
+        gid: Long,
+        inflight: ChatMessage,
+        retry: Boolean,
+    ): ChatMessage? {
         val result = sendMessageFn(gid, inflight.body, inflight.replyTo?.id, retry)
         var confirmedMessage: ChatMessage? = null
         result.fold(
@@ -963,15 +1061,18 @@ class ChatSessionController(
                 confirmedMessage = confirmed
                 if (confirmed != null) {
                     stateMutex.withLock {
-                        val base = messagesByGroup[gid]
-                            ?: if (_uiState.value.activeGroupId == gid) _uiState.value.messages else emptyList()
-                        val updated = base.mapNotNull { m ->
-                            when {
-                                m.localId == inflight.localId -> confirmed.copy(deliveryState = "sent")
-                                m.id == confirmed.id && m.id > 0L -> null
-                                else -> m
-                            }
-                        }.sortedWith(messageComparator)
+                        val base =
+                            messagesByGroup[gid]
+                                ?: if (_uiState.value.activeGroupId == gid) _uiState.value.messages else emptyList()
+                        val updated =
+                            base
+                                .mapNotNull { m ->
+                                    when {
+                                        m.localId == inflight.localId -> confirmed.copy(deliveryState = "sent")
+                                        m.id == confirmed.id && m.id > 0L -> null
+                                        else -> m
+                                    }
+                                }.sortedWith(messageComparator)
                         messagesByGroup[gid] = updated
                         if (_uiState.value.activeGroupId == gid) {
                             _uiState.value = _uiState.value.copy(messages = updated)
@@ -987,17 +1088,20 @@ class ChatSessionController(
             },
             onFailure = { err ->
                 stateMutex.withLock {
-                    val base = messagesByGroup[gid]
-                        ?: if (_uiState.value.activeGroupId == gid) _uiState.value.messages else emptyList()
-                    val updated = base.map {
-                        if (it.localId == inflight.localId) it.copy(deliveryState = "failed") else it
-                    }
+                    val base =
+                        messagesByGroup[gid]
+                            ?: if (_uiState.value.activeGroupId == gid) _uiState.value.messages else emptyList()
+                    val updated =
+                        base.map {
+                            if (it.localId == inflight.localId) it.copy(deliveryState = "failed") else it
+                        }
                     messagesByGroup[gid] = updated
                     if (_uiState.value.activeGroupId == gid) {
-                        _uiState.value = _uiState.value.copy(
-                            messages = updated,
-                            lastError = err.message ?: "发送失败",
-                        )
+                        _uiState.value =
+                            _uiState.value.copy(
+                                messages = updated,
+                                lastError = err.message ?: "发送失败",
+                            )
                     }
                 }
             },
@@ -1009,27 +1113,33 @@ class ChatSessionController(
         val settled = updated.copy(deliveryState = "sent")
         if (settled.id <= 0L) return
         val targetGid = if (settled.groupId > 0L) settled.groupId else _uiState.value.activeGroupId
-        val updatedInWindow = stateMutex.withLock {
-            val base = messagesByGroup[targetGid]
-                ?: if (_uiState.value.activeGroupId == targetGid) _uiState.value.messages else emptyList()
-            val existing = base.firstOrNull { it.id == settled.id } ?: return@withLock false
-            val preserved = settled.copy(floor = settled.floor ?: existing.floor)
-            val next = refreshReferences(
-                messages = base.map { if (it.id == preserved.id) preserved else it },
-                source = preserved,
-            )
-            messagesByGroup[targetGid] = next
-            if (_uiState.value.activeGroupId == targetGid) {
-                _uiState.value = _uiState.value.copy(messages = next)
+        val updatedInWindow =
+            stateMutex.withLock {
+                val base =
+                    messagesByGroup[targetGid]
+                        ?: if (_uiState.value.activeGroupId == targetGid) _uiState.value.messages else emptyList()
+                val existing = base.firstOrNull { it.id == settled.id } ?: return@withLock false
+                val preserved = settled.copy(floor = settled.floor ?: existing.floor)
+                val next =
+                    refreshReferences(
+                        messages = base.map { if (it.id == preserved.id) preserved else it },
+                        source = preserved,
+                    )
+                messagesByGroup[targetGid] = next
+                if (_uiState.value.activeGroupId == targetGid) {
+                    _uiState.value = _uiState.value.copy(messages = next)
+                }
+                true
             }
-            true
-        }
         if (updatedInWindow) {
             db?.saveChatMessages(targetGid, listOf(settled))
         }
     }
 
-    suspend fun toggleReaction(msgId: Long, emoji: String) {
+    suspend fun toggleReaction(
+        msgId: Long,
+        emoji: String,
+    ) {
         val directMsg = runCatching { postReactionMsgFn(msgId, emoji) }.getOrNull()
         if (directMsg != null) {
             applyUpdatedServerMessage(directMsg)
@@ -1040,7 +1150,10 @@ class ChatSessionController(
         }
     }
 
-    suspend fun sendBoost(msgId: Long, text: String): Result<Unit> {
+    suspend fun sendBoost(
+        msgId: Long,
+        text: String,
+    ): Result<Unit> {
         val res = postBoostFn(msgId, text)
         return res.fold(
             onSuccess = { msg ->
@@ -1092,17 +1205,19 @@ class ChatSessionController(
         for (inc in newItems) {
             if (inc.id > 0L) {
                 val prev = byServerId[inc.id]
-                byServerId[inc.id] = inc.copy(
-                    floor = inc.floor ?: prev?.floor,
-                    deliveryState = "sent",
-                )
+                byServerId[inc.id] =
+                    inc.copy(
+                        floor = inc.floor ?: prev?.floor,
+                        deliveryState = "sent",
+                    )
                 if (inc.mine) {
                     val incNorm = ChatRichTextParser.normalizeForMatch(inc.body)
                     val incReplyId = inc.replyTo?.id
-                    val matchIdx = remainingInflight.indexOfFirst { inf ->
-                        ChatRichTextParser.normalizeForMatch(inf.body) == incNorm &&
-                            inf.replyTo?.id == incReplyId
-                    }
+                    val matchIdx =
+                        remainingInflight.indexOfFirst { inf ->
+                            ChatRichTextParser.normalizeForMatch(inf.body) == incNorm &&
+                                inf.replyTo?.id == incReplyId
+                        }
                     if (matchIdx >= 0) {
                         remainingInflight.removeAt(matchIdx)
                     }
@@ -1124,10 +1239,11 @@ class ChatSessionController(
             if (chg.id > 0L) {
                 val existing = byServerId[chg.id]
                 if (existing != null) {
-                    val updated = chg.copy(
-                        floor = chg.floor ?: existing.floor,
-                        deliveryState = "sent",
-                    )
+                    val updated =
+                        chg.copy(
+                            floor = chg.floor ?: existing.floor,
+                            deliveryState = "sent",
+                        )
                     byServerId[chg.id] = updated
                     for ((keyId, item) in byServerId) {
                         val ref = item.replyTo
@@ -1146,8 +1262,11 @@ class ChatSessionController(
         return combined
     }
 
-    private fun refreshReferences(messages: List<ChatMessage>, source: ChatMessage): List<ChatMessage> {
-        return messages.map { m ->
+    private fun refreshReferences(
+        messages: List<ChatMessage>,
+        source: ChatMessage,
+    ): List<ChatMessage> =
+        messages.map { m ->
             val ref = m.replyTo
             if (ref != null && ref.id == source.id) {
                 m.copy(replyTo = updatedReplyPreview(ref, source))
@@ -1155,10 +1274,12 @@ class ChatSessionController(
                 m
             }
         }
-    }
 
-    private fun updatedReplyPreview(ref: ChatReplyPreview, source: ChatMessage): ChatReplyPreview {
-        return if (source.deleted) {
+    private fun updatedReplyPreview(
+        ref: ChatReplyPreview,
+        source: ChatMessage,
+    ): ChatReplyPreview =
+        if (source.deleted) {
             ref.copy(deleted = true, body = "", text = null)
         } else {
             val summary = ChatRichTextParser.previewSummary(source.body).take(200)
@@ -1168,18 +1289,21 @@ class ChatSessionController(
                 text = summary.ifBlank { ref.text },
             )
         }
-    }
 
-    private val messageComparator = Comparator<ChatMessage> { a, b ->
-        when {
-            a.id > 0L && b.id > 0L -> a.id.compareTo(b.id)
-            a.id > 0L -> -1
-            b.id > 0L -> 1
-            else -> a.createdAt.compareTo(b.createdAt)
+    private val messageComparator =
+        Comparator<ChatMessage> { a, b ->
+            when {
+                a.id > 0L && b.id > 0L -> a.id.compareTo(b.id)
+                a.id > 0L -> -1
+                b.id > 0L -> 1
+                else -> a.createdAt.compareTo(b.createdAt)
+            }
         }
-    }
 
-    private fun maxOfId(items: List<ChatMessage>, fallback: Long): Long? {
+    private fun maxOfId(
+        items: List<ChatMessage>,
+        fallback: Long,
+    ): Long? {
         val mx = items.maxOfOrNull { it.id } ?: return null
         return maxOf(mx, fallback)
     }

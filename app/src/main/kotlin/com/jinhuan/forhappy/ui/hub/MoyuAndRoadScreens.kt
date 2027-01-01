@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -40,7 +39,6 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.EmojiEvents
@@ -89,7 +87,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinhuan.forhappy.core.chat.ChatSessionController
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.model.ChatGroup
@@ -138,7 +135,10 @@ suspend fun loadMoyuConfig(api: ForHappyApiClient): MoyuConfig {
         .getOrDefault(MoyuConfig())
 }
 
-suspend fun saveMoyuConfig(api: ForHappyApiClient, cfg: MoyuConfig) {
+suspend fun saveMoyuConfig(
+    api: ForHappyApiClient,
+    cfg: MoyuConfig,
+) {
     val raw = ForHappyJson.encodeToString(MoyuConfig.serializer(), cfg)
     api.putPref(KV_MOYU_CONFIG, raw)
 }
@@ -190,41 +190,44 @@ fun MoyuCalendarDialog(
     var showGroupPicker by remember { mutableStateOf(false) }
     var candidateGroups by remember { mutableStateOf<List<ChatGroup>>(emptyList()) }
 
-    val draftConfig = remember(
-        startHm,
-        offHm,
-        payDayText,
-        salaryText,
-        workDaysText,
-        showInWallHeader,
-        showPetOnCard,
-        holidays,
-    ) {
-        MoyuConfig(
-            startHm = startHm.ifBlank { "09:00" },
-            offHm = offHm.ifBlank { "18:00" },
-            payDay = (payDayText.toIntOrNull() ?: 10).coerceIn(1, 31),
-            monthlySalary = salaryText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
-            workDaysPerMonth = (workDaysText.toDoubleOrNull() ?: 21.75).coerceIn(1.0, 31.0),
-            showInWallHeader = showInWallHeader,
-            showPetOnCard = showPetOnCard,
-            dailyHours = initialConfig.dailyHours,
-            holidays = holidays.take(20),
-        )
-    }
+    val draftConfig =
+        remember(
+            startHm,
+            offHm,
+            payDayText,
+            salaryText,
+            workDaysText,
+            showInWallHeader,
+            showPetOnCard,
+            holidays,
+        ) {
+            MoyuConfig(
+                startHm = startHm.ifBlank { "09:00" },
+                offHm = offHm.ifBlank { "18:00" },
+                payDay = (payDayText.toIntOrNull() ?: 10).coerceIn(1, 31),
+                monthlySalary = salaryText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0,
+                workDaysPerMonth = (workDaysText.toDoubleOrNull() ?: 21.75).coerceIn(1.0, 31.0),
+                showInWallHeader = showInWallHeader,
+                showPetOnCard = showPetOnCard,
+                dailyHours = initialConfig.dailyHours,
+                holidays = holidays.take(20),
+            )
+        }
 
-    val snapshot = remember(nowEpochSec, draftConfig) {
-        MoyuCalculator.compute(nowEpochSec, draftConfig)
-    }
-    val reportLines = remember(reportStyle, snapshot, todayStats, foregroundSec, me) {
-        MoyuCalculator.formatReportText(
-            style = reportStyle,
-            snapshot = snapshot,
-            today = todayStats,
-            foregroundSec = foregroundSec,
-            username = me?.username?.ifBlank { me.displayName } ?: "欢友",
-        )
-    }
+    val snapshot =
+        remember(nowEpochSec, draftConfig) {
+            MoyuCalculator.compute(nowEpochSec, draftConfig)
+        }
+    val reportLines =
+        remember(reportStyle, snapshot, todayStats, foregroundSec, me) {
+            MoyuCalculator.formatReportText(
+                style = reportStyle,
+                snapshot = snapshot,
+                today = todayStats,
+                foregroundSec = foregroundSec,
+                username = me?.username?.ifBlank { me.displayName } ?: "欢友",
+            )
+        }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -233,441 +236,463 @@ fun MoyuCalendarDialog(
         ConfigureFullscreenDialogWindow(darkStatusIcons = !palette.isDark)
         DialogBackOwnerScope {
             BackHandler(onBack = onDismiss)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.bg)
-                .imePadding(),
-        ) {
-            Surface(color = palette.surface) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .height(48.dp)
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("摸鱼日历", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        Text(snapshot.dayLabel, color = palette.muted, fontSize = 11.sp)
-                    }
-                }
-            }
-            HorizontalDivider(
-                color = if (palette.isModernUi) palette.glassBorder else palette.line,
-                thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
-            )
-
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg)
+                        .imePadding(),
             ) {
-                bannerText?.let { msg ->
-                    Surface(
-                        color = palette.primary.copy(alpha = 0.12f),
-                        shape = RoundedCornerShape(10.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(msg, color = palette.primary, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                            Text(
-                                "关闭",
-                                color = palette.muted,
-                                fontSize = 11.sp,
-                                modifier = Modifier.clickable { bannerText = null },
-                            )
-                        }
-                    }
-                }
-
-                // 1. Live Countdown Hero
-                Surface(
-                    color = palette.surface,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (palette.isModernUi && palette.cardBorder == Color.Transparent) Modifier else Modifier.border(1.dp, if (palette.isModernUi) palette.cardBorder else palette.line, RoundedCornerShape(16.dp))),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                snapshot.countdownText,
-                                color = palette.text,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            if (draftConfig.monthlySalary > 0.0 && !hideMoneyAmount) {
-                                Surface(
-                                    color = palette.gold.copy(alpha = 0.15f),
-                                    shape = RoundedCornerShape(999.dp),
-                                ) {
-                                    Text(
-                                        "今日 ${snapshot.formattedEarnedExact}",
-                                        color = palette.gold,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    )
-                                }
-                            }
-                        }
-                        LinearProgressIndicator(
-                            progress = { snapshot.progress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(999.dp)),
-                            color = palette.primary,
-                            trackColor = palette.surface2,
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            MoyuCountdownPill("距周末", "${snapshot.daysToWeekend}天")
-                            MoyuCountdownPill("距发薪", "${snapshot.daysToPayday}天")
-                            MoyuCountdownPill("距元旦", "${snapshot.daysToNewYear}天")
-                            snapshot.holidayCountdowns.forEach { (name, days) ->
-                                MoyuCountdownPill(name, "${days}天")
-                            }
-                        }
-                    }
-                }
-
-                // 2. Cumulative Foreground Moyu + Today Stats
-                Surface(
-                    color = palette.surface,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (palette.isModernUi && palette.cardBorder == Color.Transparent) Modifier else Modifier.border(1.dp, if (palette.isModernUi) palette.cardBorder else palette.line, RoundedCornerShape(16.dp))),
-                ) {
+                Surface(color = palette.surface) {
                     Row(
-                        modifier = Modifier.padding(16.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .height(48.dp)
+                                .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("累计前台摸鱼", color = palette.muted, fontSize = 12.sp)
-                            Text(
-                                MoyuCalculator.formatHms(foregroundSec),
-                                color = palette.text,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                "今日看帖 ${todayStats?.seen ?: 0} · 发图 ${todayStats?.posts ?: 0} · 群聊 ${todayStats?.msgs ?: 0}",
-                                color = palette.muted,
-                                fontSize = 12.sp,
-                            )
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
                         }
-                        OutlinedButton(
-                            onClick = {
-                                onResetForeground()
-                                bannerText = "今日摸鱼计时已清零"
-                            },
-                        ) {
-                            Text("清零", fontSize = 12.sp)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("摸鱼日历", color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            Text(snapshot.dayLabel, color = palette.muted, fontSize = 11.sp)
                         }
                     }
                 }
+                HorizontalDivider(
+                    color = if (palette.isModernUi) palette.glassBorder else palette.line,
+                    thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
+                )
 
-                // 3. 3-Style Daily Report Generator
-                Surface(
-                    color = palette.surface,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (palette.isModernUi && palette.cardBorder == Color.Transparent) Modifier else Modifier.border(1.dp, if (palette.isModernUi) palette.cardBorder else palette.line, RoundedCornerShape(16.dp))),
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text("每日摸鱼日报", color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    bannerText?.let { msg ->
+                        Surface(
+                            color = palette.primary.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(10.dp),
                         ) {
-                            listOf(
-                                "A" to "版式A · 温馨卡片",
-                                "B" to "版式B · 极简战报",
-                                "C" to "版式C · 摸鱼证书",
-                            ).forEach { (id, label) ->
-                                FilterChip(
-                                    selected = reportStyle == id,
-                                    onClick = { reportStyle = id },
-                                    label = { Text(label, fontSize = 12.sp) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = palette.primary.copy(alpha = 0.14f),
-                                        selectedLabelColor = palette.primary,
-                                    ),
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(msg, color = palette.primary, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                Text(
+                                    "关闭",
+                                    color = palette.muted,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.clickable { bannerText = null },
                                 )
                             }
                         }
+                    }
 
-                        val (cardBg, titleColor, subColor, accentBorder) = when (reportStyle) {
-                            "B" -> listOf(Color(0xFF132219), Color.White, Color(0xFFB8D1C2), Color(0xFF34A853))
-                            "C" -> listOf(Color(0xFFFDF5E6), Color(0xFF3D290A), Color(0xFF6B532C), Color(0xFFC58C24))
-                            else -> listOf(Color(0xFFF6F4EE), Color(0xFF1B241E), Color(0xFF5A655E), Color(0xFF1B7F4B))
-                        }
-                        Box(
-                            modifier = Modifier
+                    // 1. Live Countdown Hero
+                    Surface(
+                        color = palette.surface,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier =
+                            Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(cardBg)
-                                .border(1.dp, accentBorder.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                                .padding(14.dp),
+                                .then(if (palette.isModernUi && palette.cardBorder == Color.Transparent) Modifier else Modifier.border(1.dp, if (palette.isModernUi) palette.cardBorder else palette.line, RoundedCornerShape(16.dp))),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                reportLines.forEachIndexed { idx, line ->
-                                    Text(
-                                        line,
-                                        color = if (idx == 0) titleColor else subColor,
-                                        fontSize = if (idx == 0) 15.sp else 12.sp,
-                                        fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.Normal,
-                                    )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    snapshot.countdownText,
+                                    color = palette.text,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                if (draftConfig.monthlySalary > 0.0 && !hideMoneyAmount) {
+                                    Surface(
+                                        color = palette.gold.copy(alpha = 0.15f),
+                                        shape = RoundedCornerShape(999.dp),
+                                    ) {
+                                        Text(
+                                            "今日 ${snapshot.formattedEarnedExact}",
+                                            color = palette.gold,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        )
+                                    }
                                 }
                             }
-                        }
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedButton(
-                                enabled = !busyAction,
-                                onClick = {
-                                    busyAction = true
-                                    scope.launch {
-                                        val bytes = withContext(Dispatchers.Default) {
-                                            MoyuCalculator.renderReportPng(
-                                                style = reportStyle,
-                                                snapshot = snapshot,
-                                                today = todayStats,
-                                                foregroundSec = foregroundSec,
-                                                username = me?.username?.ifBlank { me.displayName } ?: "欢友",
-                                            )
-                                        }
-                                        val res = saveImageBytesToSystemGallery(context, bytes, ext = "png", mime = "image/png")
-                                        busyAction = false
-                                        bannerText = res.fold(onSuccess = { it }, onFailure = { it.message ?: "保存失败" })
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
+                            LinearProgressIndicator(
+                                progress = { snapshot.progress },
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(8.dp)
+                                        .clip(RoundedCornerShape(999.dp)),
+                                color = palette.primary,
+                                trackColor = palette.surface2,
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("保存图片", fontSize = 13.sp)
-                            }
-                            Button(
-                                enabled = !busyAction,
-                                onClick = {
-                                    if (me == null) {
-                                        onRequireLogin()
-                                        return@Button
-                                    }
-                                    scope.launch {
-                                        val existing = chatController?.uiState?.value?.groups.orEmpty().filter { it.joined }
-                                        candidateGroups = if (existing.isNotEmpty()) {
-                                            existing
-                                        } else {
-                                            api.fetchChatGroups().filter { it.joined }
-                                        }
-                                        if (candidateGroups.isEmpty()) {
-                                            bannerText = "暂无已加入群聊，无法发送"
-                                        } else {
-                                            showGroupPicker = true
-                                        }
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = palette.primary,
-                                    contentColor = palette.onPrimary,
-                                ),
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("发到群聊", fontSize = 13.sp)
+                                MoyuCountdownPill("距周末", "${snapshot.daysToWeekend}天")
+                                MoyuCountdownPill("距发薪", "${snapshot.daysToPayday}天")
+                                MoyuCountdownPill("距元旦", "${snapshot.daysToNewYear}天")
+                                snapshot.holidayCountdowns.forEach { (name, days) ->
+                                    MoyuCountdownPill(name, "${days}天")
+                                }
                             }
                         }
                     }
-                }
 
-                // 4. Attendance & Salary Config (moyu.config.v2)
-                Surface(
-                    color = palette.surface,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (palette.isModernUi && palette.cardBorder == Color.Transparent) Modifier else Modifier.border(1.dp, if (palette.isModernUi) palette.cardBorder else palette.line, RoundedCornerShape(16.dp))),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    // 2. Cumulative Foreground Moyu + Today Stats
+                    Surface(
+                        color = palette.surface,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .then(if (palette.isModernUi && palette.cardBorder == Color.Transparent) Modifier else Modifier.border(1.dp, if (palette.isModernUi) palette.cardBorder else palette.line, RoundedCornerShape(16.dp))),
                     ) {
-                        Text("出勤与薪资设置", color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ForHappyTextField(
-                                value = startHm,
-                                onValueChange = { startHm = it },
-                                label = "上班 HH:MM",
-                                singleLine = true,
-                                modifier = Modifier.weight(1f),
-                            )
-                            ForHappyTextField(
-                                value = offHm,
-                                onValueChange = { offHm = it },
-                                label = "下班 HH:MM",
-                                singleLine = true,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ForHappyTextField(
-                                value = payDayText,
-                                onValueChange = { payDayText = it.filter(Char::isDigit).take(2) },
-                                label = "发薪日(1-31)",
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f),
-                            )
-                            ForHappyTextField(
-                                value = salaryText,
-                                onValueChange = { salaryText = it.filter { c -> c.isDigit() || c == '.' } },
-                                label = "月薪(元,0隐藏)",
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        ForHappyTextField(
-                            value = workDaysText,
-                            onValueChange = { workDaysText = it.filter { c -> c.isDigit() || c == '.' } },
-                            label = "月工作天数(默认 21.75)",
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("在壁纸流顶栏显示今日收益", color = palette.text, fontSize = 13.sp)
-                                Text("伪装模式与老板键下会自动隐藏", color = palette.muted, fontSize = 11.sp)
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("累计前台摸鱼", color = palette.muted, fontSize = 12.sp)
+                                Text(
+                                    MoyuCalculator.formatHms(foregroundSec),
+                                    color = palette.text,
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    "今日看帖 ${todayStats?.seen ?: 0} · 发图 ${todayStats?.posts ?: 0} · 群聊 ${todayStats?.msgs ?: 0}",
+                                    color = palette.muted,
+                                    fontSize = 12.sp,
+                                )
                             }
-                            Switch(checked = showInWallHeader, onCheckedChange = { showInWallHeader = it })
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("摸鱼卡片角标显示宠物", color = palette.text, fontSize = 13.sp)
-                                Text("点击角标可快速跳转鱼鱼谷", color = palette.muted, fontSize = 11.sp)
-                            }
-                            Switch(checked = showPetOnCard, onCheckedChange = { showPetOnCard = it })
-                        }
-
-                        HorizontalDivider(
-                color = if (palette.isModernUi) palette.glassBorder else palette.line,
-                thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
-            )
-                        Text(
-                            "自定义假日 (${holidays.size}/20)",
-                            color = palette.text,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                        holidays.forEachIndexed { index, item ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
+                            OutlinedButton(
+                                onClick = {
+                                    onResetForeground()
+                                    bannerText = "今日摸鱼计时已清零"
+                                },
                             ) {
-                                Text("${item.name} · ${item.dateIso}", color = palette.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                                IconButton(
-                                    onClick = { holidays = holidays.toMutableList().apply { removeAt(index) } },
-                                    modifier = Modifier.size(30.dp),
+                                Text("清零", fontSize = 12.sp)
+                            }
+                        }
+                    }
+
+                    // 3. 3-Style Daily Report Generator
+                    Surface(
+                        color = palette.surface,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .then(if (palette.isModernUi && palette.cardBorder == Color.Transparent) Modifier else Modifier.border(1.dp, if (palette.isModernUi) palette.cardBorder else palette.line, RoundedCornerShape(16.dp))),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text("每日摸鱼日报", color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                listOf(
+                                    "A" to "版式A · 温馨卡片",
+                                    "B" to "版式B · 极简战报",
+                                    "C" to "版式C · 摸鱼证书",
+                                ).forEach { (id, label) ->
+                                    FilterChip(
+                                        selected = reportStyle == id,
+                                        onClick = { reportStyle = id },
+                                        label = { Text(label, fontSize = 12.sp) },
+                                        colors =
+                                            FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = palette.primary.copy(alpha = 0.14f),
+                                                selectedLabelColor = palette.primary,
+                                            ),
+                                    )
+                                }
+                            }
+
+                            val (cardBg, titleColor, subColor, accentBorder) =
+                                when (reportStyle) {
+                                    "B" -> listOf(Color(0xFF132219), Color.White, Color(0xFFB8D1C2), Color(0xFF34A853))
+                                    "C" -> listOf(Color(0xFFFDF5E6), Color(0xFF3D290A), Color(0xFF6B532C), Color(0xFFC58C24))
+                                    else -> listOf(Color(0xFFF6F4EE), Color(0xFF1B241E), Color(0xFF5A655E), Color(0xFF1B7F4B))
+                                }
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(cardBg)
+                                        .border(1.dp, accentBorder.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                                        .padding(14.dp),
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    reportLines.forEachIndexed { idx, line ->
+                                        Text(
+                                            line,
+                                            color = if (idx == 0) titleColor else subColor,
+                                            fontSize = if (idx == 0) 15.sp else 12.sp,
+                                            fontWeight = if (idx == 0) FontWeight.Bold else FontWeight.Normal,
+                                        )
+                                    }
+                                }
+                            }
+
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedButton(
+                                    enabled = !busyAction,
+                                    onClick = {
+                                        busyAction = true
+                                        scope.launch {
+                                            val bytes =
+                                                withContext(Dispatchers.Default) {
+                                                    MoyuCalculator.renderReportPng(
+                                                        style = reportStyle,
+                                                        snapshot = snapshot,
+                                                        today = todayStats,
+                                                        foregroundSec = foregroundSec,
+                                                        username = me?.username?.ifBlank { me.displayName } ?: "欢友",
+                                                    )
+                                                }
+                                            val res = saveImageBytesToSystemGallery(context, bytes, ext = "png", mime = "image/png")
+                                            busyAction = false
+                                            bannerText = res.fold(onSuccess = { it }, onFailure = { it.message ?: "保存失败" })
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
                                 ) {
-                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "删除", tint = palette.muted, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("保存图片", fontSize = 13.sp)
+                                }
+                                Button(
+                                    enabled = !busyAction,
+                                    onClick = {
+                                        if (me == null) {
+                                            onRequireLogin()
+                                            return@Button
+                                        }
+                                        scope.launch {
+                                            val existing =
+                                                chatController
+                                                    ?.uiState
+                                                    ?.value
+                                                    ?.groups
+                                                    .orEmpty()
+                                                    .filter { it.joined }
+                                            candidateGroups =
+                                                if (existing.isNotEmpty()) {
+                                                    existing
+                                                } else {
+                                                    api.fetchChatGroups().filter { it.joined }
+                                                }
+                                            if (candidateGroups.isEmpty()) {
+                                                bannerText = "暂无已加入群聊，无法发送"
+                                            } else {
+                                                showGroupPicker = true
+                                            }
+                                        }
+                                    },
+                                    colors =
+                                        ButtonDefaults.buttonColors(
+                                            containerColor = palette.primary,
+                                            contentColor = palette.onPrimary,
+                                        ),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("发到群聊", fontSize = 13.sp)
                                 }
                             }
                         }
-                        if (holidays.size < 20) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                    }
+
+                    // 4. Attendance & Salary Config (moyu.config.v2)
+                    Surface(
+                        color = palette.surface,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .then(if (palette.isModernUi && palette.cardBorder == Color.Transparent) Modifier else Modifier.border(1.dp, if (palette.isModernUi) palette.cardBorder else palette.line, RoundedCornerShape(16.dp))),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text("出勤与薪资设置", color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ForHappyTextField(
-                                    value = newHolidayName,
-                                    onValueChange = { newHolidayName = it },
-                                    label = "假日名",
+                                    value = startHm,
+                                    onValueChange = { startHm = it },
+                                    label = "上班 HH:MM",
                                     singleLine = true,
                                     modifier = Modifier.weight(1f),
                                 )
                                 ForHappyTextField(
-                                    value = newHolidayDate,
-                                    onValueChange = { newHolidayDate = it },
-                                    label = "YYYY-MM-DD",
+                                    value = offHm,
+                                    onValueChange = { offHm = it },
+                                    label = "下班 HH:MM",
                                     singleLine = true,
-                                    modifier = Modifier.weight(1.2f),
+                                    modifier = Modifier.weight(1f),
                                 )
-                                IconButton(
-                                    onClick = {
-                                        val cleanName = newHolidayName.trim()
-                                        val cleanDate = newHolidayDate.trim()
-                                        val parsedOk = runCatching { java.time.LocalDate.parse(cleanDate) }.isSuccess
-                                        if (cleanName.isNotEmpty() && parsedOk) {
-                                            holidays = (holidays + MoyuCustomHoliday(cleanName, cleanDate)).take(20)
-                                            newHolidayName = ""
-                                            newHolidayDate = ""
-                                        } else {
-                                            bannerText = "请填写假日名及有效 YYYY-MM-DD 日期"
-                                        }
-                                    },
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ForHappyTextField(
+                                    value = payDayText,
+                                    onValueChange = { payDayText = it.filter(Char::isDigit).take(2) },
+                                    label = "发薪日(1-31)",
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                ForHappyTextField(
+                                    value = salaryText,
+                                    onValueChange = { salaryText = it.filter { c -> c.isDigit() || c == '.' } },
+                                    label = "月薪(元,0隐藏)",
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            ForHappyTextField(
+                                value = workDaysText,
+                                onValueChange = { workDaysText = it.filter { c -> c.isDigit() || c == '.' } },
+                                label = "月工作天数(默认 21.75)",
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("在壁纸流顶栏显示今日收益", color = palette.text, fontSize = 13.sp)
+                                    Text("伪装模式与老板键下会自动隐藏", color = palette.muted, fontSize = 11.sp)
+                                }
+                                Switch(checked = showInWallHeader, onCheckedChange = { showInWallHeader = it })
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("摸鱼卡片角标显示宠物", color = palette.text, fontSize = 13.sp)
+                                    Text("点击角标可快速跳转鱼鱼谷", color = palette.muted, fontSize = 11.sp)
+                                }
+                                Switch(checked = showPetOnCard, onCheckedChange = { showPetOnCard = it })
+                            }
+
+                            HorizontalDivider(
+                                color = if (palette.isModernUi) palette.glassBorder else palette.line,
+                                thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
+                            )
+                            Text(
+                                "自定义假日 (${holidays.size}/20)",
+                                color = palette.text,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
+                            holidays.forEachIndexed { index, item ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Icon(Icons.Rounded.Add, contentDescription = "添加假日", tint = palette.primary)
+                                    Text("${item.name} · ${item.dateIso}", color = palette.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                    IconButton(
+                                        onClick = { holidays = holidays.toMutableList().apply { removeAt(index) } },
+                                        modifier = Modifier.size(30.dp),
+                                    ) {
+                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "删除", tint = palette.muted, modifier = Modifier.size(18.dp))
+                                    }
                                 }
                             }
-                        }
-
-                        Button(
-                            onClick = {
-                                scope.launch {
-                                    saveMoyuConfig(api, draftConfig)
-                                    onConfigSaved(draftConfig)
-                                    bannerText = "摸鱼配置已保存到本地"
+                            if (holidays.size < 20) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                                    ForHappyTextField(
+                                        value = newHolidayName,
+                                        onValueChange = { newHolidayName = it },
+                                        label = "假日名",
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    ForHappyTextField(
+                                        value = newHolidayDate,
+                                        onValueChange = { newHolidayDate = it },
+                                        label = "YYYY-MM-DD",
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1.2f),
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            val cleanName = newHolidayName.trim()
+                                            val cleanDate = newHolidayDate.trim()
+                                            val parsedOk = runCatching { java.time.LocalDate.parse(cleanDate) }.isSuccess
+                                            if (cleanName.isNotEmpty() && parsedOk) {
+                                                holidays = (holidays + MoyuCustomHoliday(cleanName, cleanDate)).take(20)
+                                                newHolidayName = ""
+                                                newHolidayDate = ""
+                                            } else {
+                                                bannerText = "请填写假日名及有效 YYYY-MM-DD 日期"
+                                            }
+                                        },
+                                    ) {
+                                        Icon(Icons.Rounded.Add, contentDescription = "添加假日", tint = palette.primary)
+                                    }
                                 }
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = palette.primary,
-                                contentColor = palette.onPrimary,
-                            ),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text("保存设置")
+                            }
+
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        saveMoyuConfig(api, draftConfig)
+                                        onConfigSaved(draftConfig)
+                                        bannerText = "摸鱼配置已保存到本地"
+                                    }
+                                },
+                                colors =
+                                    ButtonDefaults.buttonColors(
+                                        containerColor = palette.primary,
+                                        contentColor = palette.onPrimary,
+                                    ),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("保存设置")
+                            }
                         }
                     }
+                    Spacer(Modifier.navigationBarsPadding())
                 }
-                Spacer(Modifier.navigationBarsPadding())
             }
-        }
         }
     }
 
@@ -684,56 +709,62 @@ fun MoyuCalendarDialog(
                         Surface(
                             color = palette.surface2,
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    showGroupPicker = false
-                                    busyAction = true
-                                    scope.launch {
-                                        val bytes = withContext(Dispatchers.Default) {
-                                            MoyuCalculator.renderReportPng(
-                                                style = reportStyle,
-                                                snapshot = snapshot,
-                                                today = todayStats,
-                                                foregroundSec = foregroundSec,
-                                                username = me?.username?.ifBlank { me.displayName } ?: "欢友",
-                                            )
-                                        }
-                                        val up = api.uploadMediaBytes(
-                                            bytes = bytes,
-                                            fileName = "moyu_${snapshot.dayLabel}.png",
-                                            mimeType = "image/png",
-                                            forWhat = "chat",
-                                        )
-                                        bannerText = up.fold(
-                                            onSuccess = { uploaded ->
-                                                val mediaArr = JsonArray(
-                                                    listOf(
-                                                        buildJsonObject {
-                                                            put("key", JsonPrimitive(uploaded.key))
-                                                            put("w", JsonPrimitive(900))
-                                                            put("h", JsonPrimitive(560))
-                                                        },
-                                                    ),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        showGroupPicker = false
+                                        busyAction = true
+                                        scope.launch {
+                                            val bytes =
+                                                withContext(Dispatchers.Default) {
+                                                    MoyuCalculator.renderReportPng(
+                                                        style = reportStyle,
+                                                        snapshot = snapshot,
+                                                        today = todayStats,
+                                                        foregroundSec = foregroundSec,
+                                                        username = me?.username?.ifBlank { me.displayName } ?: "欢友",
+                                                    )
+                                                }
+                                            val up =
+                                                api.uploadMediaBytes(
+                                                    bytes = bytes,
+                                                    fileName = "moyu_${snapshot.dayLabel}.png",
+                                                    mimeType = "image/png",
+                                                    forWhat = "chat",
                                                 )
-                                                val sent = api.sendChatMessageWithMedia(
-                                                    groupId = grp.id,
-                                                    body = "今日摸鱼日报 (${reportStyle}版)",
-                                                    media = mediaArr,
-                                                )
-                                                sent.fold(
-                                                    onSuccess = {
-                                                        chatController?.refreshGroups()
-                                                        "已发送到「${grp.name}」"
+                                            bannerText =
+                                                up.fold(
+                                                    onSuccess = { uploaded ->
+                                                        val mediaArr =
+                                                            JsonArray(
+                                                                listOf(
+                                                                    buildJsonObject {
+                                                                        put("key", JsonPrimitive(uploaded.key))
+                                                                        put("w", JsonPrimitive(900))
+                                                                        put("h", JsonPrimitive(560))
+                                                                    },
+                                                                ),
+                                                            )
+                                                        val sent =
+                                                            api.sendChatMessageWithMedia(
+                                                                groupId = grp.id,
+                                                                body = "今日摸鱼日报 (${reportStyle}版)",
+                                                                media = mediaArr,
+                                                            )
+                                                        sent.fold(
+                                                            onSuccess = {
+                                                                chatController?.refreshGroups()
+                                                                "已发送到「${grp.name}」"
+                                                            },
+                                                            onFailure = { it.message ?: "发送失败" },
+                                                        )
                                                     },
-                                                    onFailure = { it.message ?: "发送失败" },
+                                                    onFailure = { it.message ?: "日报图上传失败" },
                                                 )
-                                            },
-                                            onFailure = { it.message ?: "日报图上传失败" },
-                                        )
-                                        busyAction = false
-                                    }
-                                },
+                                            busyAction = false
+                                        }
+                                    },
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -756,7 +787,10 @@ fun MoyuCalendarDialog(
 }
 
 @Composable
-private fun MoyuCountdownPill(label: String, value: String) {
+private fun MoyuCountdownPill(
+    label: String,
+    value: String,
+) {
     val palette = LocalForHappyPalette.current
     Surface(
         color = palette.surface2,
@@ -811,29 +845,36 @@ fun NativeRoadDialog(
         }
     }
 
-    val filteredItems = remember(items, kindFilter, statusFilter) {
-        items.filter { item ->
-            val kindOk = when (kindFilter) {
-                "all" -> true
-                "idea" -> item.kind.lowercase() in setOf("idea", "feat", "feature")
-                "bug" -> item.kind.lowercase() == "bug"
-                "wish" -> item.kind.lowercase() == "wish"
-                "improve" -> item.kind.lowercase() in setOf("improve", "tweak", "opt")
-                else -> item.kind.lowercase() == kindFilter
+    val filteredItems =
+        remember(items, kindFilter, statusFilter) {
+            items.filter { item ->
+                val kindOk =
+                    when (kindFilter) {
+                        "all" -> true
+                        "idea" -> item.kind.lowercase() in setOf("idea", "feat", "feature")
+                        "bug" -> item.kind.lowercase() == "bug"
+                        "wish" -> item.kind.lowercase() == "wish"
+                        "improve" -> item.kind.lowercase() in setOf("improve", "tweak", "opt")
+                        else -> item.kind.lowercase() == kindFilter
+                    }
+                val rawStatus =
+                    item.status
+                        .orEmpty()
+                        .lowercase()
+                        .ifBlank { "open" }
+                val statusOk =
+                    when (statusFilter) {
+                        "all" -> true
+                        "open" -> rawStatus in setOf("open", "new", "pending")
+                        "planned" -> rawStatus == "planned"
+                        "doing" -> rawStatus in setOf("doing", "in_progress", "wip")
+                        "done" -> rawStatus in setOf("done", "shipped", "resolved")
+                        "wontfix" -> rawStatus in setOf("wontfix", "closed", "rejected")
+                        else -> rawStatus == statusFilter
+                    }
+                kindOk && statusOk
             }
-            val rawStatus = item.status.orEmpty().lowercase().ifBlank { "open" }
-            val statusOk = when (statusFilter) {
-                "all" -> true
-                "open" -> rawStatus in setOf("open", "new", "pending")
-                "planned" -> rawStatus == "planned"
-                "doing" -> rawStatus in setOf("doing", "in_progress", "wip")
-                "done" -> rawStatus in setOf("done", "shipped", "resolved")
-                "wontfix" -> rawStatus in setOf("wontfix", "closed", "rejected")
-                else -> rawStatus == statusFilter
-            }
-            kindOk && statusOk
         }
-    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -842,292 +883,304 @@ fun NativeRoadDialog(
         ConfigureFullscreenDialogWindow(darkStatusIcons = !palette.isDark)
         DialogBackOwnerScope {
             BackHandler(onBack = onDismiss)
-        val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.bg),
-        ) {
-            Surface(color = palette.surface) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .height(48.dp)
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
+            val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg),
+            ) {
+                Surface(color = palette.surface) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .height(48.dp)
+                                .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
+                        }
+                        Text(
+                            "鞭打路线图 · /road",
+                            color = palette.text,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = { reload() }) {
+                            Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = palette.muted)
+                        }
+                        Surface(
+                            color = palette.primary,
+                            shape = RoundedCornerShape(999.dp),
+                            modifier =
+                                Modifier.clickable {
+                                    if (me == null) onRequireLogin() else showCreateDialog = true
+                                },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(Icons.Rounded.Add, contentDescription = null, tint = palette.onPrimary, modifier = Modifier.size(15.dp))
+                                Text("鞭打", color = palette.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
                 }
-                Text(
-                    "鞭打路线图 · /road",
-                    color = palette.text,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
+                HorizontalDivider(
+                    color = if (palette.isModernUi) palette.glassBorder else palette.line,
+                    thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
                 )
-                IconButton(onClick = { reload() }) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = palette.muted)
-                }
-                Surface(
-                    color = palette.primary,
-                    shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier.clickable {
-                        if (me == null) onRequireLogin() else showCreateDialog = true
-                    },
+
+                // 4 kind filters + 5 status filters
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(palette.surface)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, tint = palette.onPrimary, modifier = Modifier.size(15.dp))
-                        Text("鞭打", color = palette.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        listOf(
+                            "all" to "全部",
+                            "idea" to "💡 点子",
+                            "bug" to "🐛 Bug",
+                            "wish" to "✨ 许愿",
+                            "improve" to "🔧 改进",
+                        ).forEach { (id, label) ->
+                            FilterChip(
+                                selected = kindFilter == id,
+                                onClick = { kindFilter = id },
+                                label = { Text(label, fontSize = 12.sp) },
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        listOf(
+                            "all" to "状态不限",
+                            "open" to "待处理",
+                            "planned" to "已规划",
+                            "doing" to "进行中",
+                            "done" to "已完成",
+                            "wontfix" to "暂不考虑",
+                        ).forEach { (id, label) ->
+                            FilterChip(
+                                selected = statusFilter == id,
+                                onClick = { statusFilter = id },
+                                label = { Text(label, fontSize = 11.sp) },
+                            )
+                        }
                     }
                 }
-                }
-            }
-            HorizontalDivider(
-                color = if (palette.isModernUi) palette.glassBorder else palette.line,
-                thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
-            )
-
-            // 4 kind filters + 5 status filters
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(palette.surface)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    listOf(
-                        "all" to "全部",
-                        "idea" to "💡 点子",
-                        "bug" to "🐛 Bug",
-                        "wish" to "✨ 许愿",
-                        "improve" to "🔧 改进",
-                    ).forEach { (id, label) ->
-                        FilterChip(
-                            selected = kindFilter == id,
-                            onClick = { kindFilter = id },
-                            label = { Text(label, fontSize = 12.sp) },
-                        )
-                    }
-                }
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    listOf(
-                        "all" to "状态不限",
-                        "open" to "待处理",
-                        "planned" to "已规划",
-                        "doing" to "进行中",
-                        "done" to "已完成",
-                        "wontfix" to "暂不考虑",
-                    ).forEach { (id, label) ->
-                        FilterChip(
-                            selected = statusFilter == id,
-                            onClick = { statusFilter = id },
-                            label = { Text(label, fontSize = 11.sp) },
-                        )
-                    }
-                }
-            }
-            HorizontalDivider(
-                color = if (palette.isModernUi) palette.glassBorder else palette.line,
-                thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
-            )
-
-            feedbackBanner?.let { msg ->
-                Text(
-                    msg,
-                    color = palette.primary,
-                    fontSize = 12.sp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(palette.primary.copy(alpha = 0.08f))
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                HorizontalDivider(
+                    color = if (palette.isModernUi) palette.glassBorder else palette.line,
+                    thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
                 )
-            }
 
-            if (loading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = palette.primary)
-                }
-            } else if (filteredItems.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("当前筛选下暂无条目", color = palette.muted, fontSize = 14.sp)
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        start = 14.dp,
-                        top = 14.dp,
-                        end = 14.dp,
-                        bottom = 14.dp + navBottomPad,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(filteredItems, key = { it.id }) { item ->
-                        Surface(
-                            color = palette.surface,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier
+                feedbackBanner?.let { msg ->
+                    Text(
+                        msg,
+                        color = palette.primary,
+                        fontSize = 12.sp,
+                        modifier =
+                            Modifier
                                 .fillMaxWidth()
-                                .then(
-                                    if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
-                                        Modifier
-                                    } else {
-                                        Modifier.border(
-                                            1.dp,
-                                            if (palette.isModernUi) palette.cardBorder else palette.line,
-                                            RoundedCornerShape(14.dp),
-                                        )
-                                    },
-                                ),
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Surface(color = palette.surface2, shape = RoundedCornerShape(6.dp)) {
-                                        Text(
-                                            roadKindLabel(item.kind),
-                                            color = palette.text,
-                                            fontSize = 11.sp,
-                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                        )
-                                    }
-                                    val stLabel = roadStatusLabel(item.status)
-                                    Surface(color = palette.primary.copy(alpha = 0.12f), shape = RoundedCornerShape(6.dp)) {
-                                        Text(
-                                            stLabel,
-                                            color = palette.primary,
-                                            fontSize = 11.sp,
-                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                        )
-                                    }
-                                    Spacer(Modifier.weight(1f))
-                                    Text(
-                                        item.user?.displayName ?: item.authorName ?: "欢友",
-                                        color = palette.muted,
-                                        fontSize = 11.sp,
-                                    )
-                                }
-                                Text(item.title, color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                if (item.body.isNotBlank()) {
-                                    Text(item.body, color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp)
-                                }
-                                item.reply?.takeIf { it.isNotBlank() }?.let { replyText ->
-                                    Surface(
-                                        color = palette.surface2,
-                                        shape = RoundedCornerShape(8.dp),
-                                    ) {
-                                        Text(
-                                            "站长回复：$replyText",
-                                            color = palette.text,
-                                            fontSize = 12.sp,
-                                            modifier = Modifier.padding(10.dp),
-                                        )
-                                    }
-                                }
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    val upActive = item.effectiveMyVote == 1
-                                    val downActive = item.effectiveMyVote == -1
-                                    Surface(
-                                        color = if (upActive) palette.primary.copy(alpha = 0.16f) else palette.surface2,
-                                        shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.clickable {
-                                            if (me == null) {
-                                                onRequireLogin()
+                                .background(palette.primary.copy(alpha = 0.08f))
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
+
+                if (loading) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = palette.primary)
+                    }
+                } else if (filteredItems.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("当前筛选下暂无条目", color = palette.muted, fontSize = 14.sp)
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding =
+                            androidx.compose.foundation.layout.PaddingValues(
+                                start = 14.dp,
+                                top = 14.dp,
+                                end = 14.dp,
+                                bottom = 14.dp + navBottomPad,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        items(filteredItems, key = { it.id }) { item ->
+                            Surface(
+                                color = palette.surface,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .then(
+                                            if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
+                                                Modifier
                                             } else {
-                                                val target = if (upActive) 0 else 1
-                                                scope.launch {
-                                                    val res = api.voteRoadItem(item.id, target)
-                                                    if (res != null) {
-                                                        val newScore = res["score"]?.jsonPrimitive?.intOrNull ?: (item.displayScore + (target - item.effectiveMyVote))
-                                                        items = items.map {
-                                                            if (it.id == item.id) it.copy(score = newScore, my = target, myVote = target) else it
-                                                        }
-                                                    } else {
-                                                        feedbackBanner = "投票失败，请稍后重试"
-                                                    }
-                                                }
-                                            }
-                                        },
+                                                Modifier.border(
+                                                    1.dp,
+                                                    if (palette.isModernUi) palette.cardBorder else palette.line,
+                                                    RoundedCornerShape(14.dp),
+                                                )
+                                            },
+                                        ),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Icon(
-                                                Icons.Rounded.KeyboardArrowUp,
-                                                contentDescription = "赞同",
-                                                tint = if (upActive) palette.primary else palette.text,
-                                                modifier = Modifier.size(16.dp),
-                                            )
+                                        Surface(color = palette.surface2, shape = RoundedCornerShape(6.dp)) {
                                             Text(
-                                                "${item.displayScore}",
-                                                color = if (upActive) palette.primary else palette.text,
+                                                roadKindLabel(item.kind),
+                                                color = palette.text,
+                                                fontSize = 11.sp,
+                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                            )
+                                        }
+                                        val stLabel = roadStatusLabel(item.status)
+                                        Surface(color = palette.primary.copy(alpha = 0.12f), shape = RoundedCornerShape(6.dp)) {
+                                            Text(
+                                                stLabel,
+                                                color = palette.primary,
+                                                fontSize = 11.sp,
+                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                            )
+                                        }
+                                        Spacer(Modifier.weight(1f))
+                                        Text(
+                                            item.user?.displayName ?: item.authorName ?: "欢友",
+                                            color = palette.muted,
+                                            fontSize = 11.sp,
+                                        )
+                                    }
+                                    Text(item.title, color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                    if (item.body.isNotBlank()) {
+                                        Text(item.body, color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp)
+                                    }
+                                    item.reply?.takeIf { it.isNotBlank() }?.let { replyText ->
+                                        Surface(
+                                            color = palette.surface2,
+                                            shape = RoundedCornerShape(8.dp),
+                                        ) {
+                                            Text(
+                                                "站长回复：$replyText",
+                                                color = palette.text,
                                                 fontSize = 12.sp,
-                                                fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.padding(10.dp),
                                             )
                                         }
                                     }
-                                    Surface(
-                                        color = if (downActive) palette.danger.copy(alpha = 0.16f) else palette.surface2,
-                                        shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.clickable {
-                                            if (me == null) {
-                                                onRequireLogin()
-                                            } else {
-                                                val target = if (downActive) 0 else -1
-                                                scope.launch {
-                                                    val res = api.voteRoadItem(item.id, target)
-                                                    if (res != null) {
-                                                        val newScore = res["score"]?.jsonPrimitive?.intOrNull ?: (item.displayScore + (target - item.effectiveMyVote))
-                                                        items = items.map {
-                                                            if (it.id == item.id) it.copy(score = newScore, my = target, myVote = target) else it
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        val upActive = item.effectiveMyVote == 1
+                                        val downActive = item.effectiveMyVote == -1
+                                        Surface(
+                                            color = if (upActive) palette.primary.copy(alpha = 0.16f) else palette.surface2,
+                                            shape = RoundedCornerShape(999.dp),
+                                            modifier =
+                                                Modifier.clickable {
+                                                    if (me == null) {
+                                                        onRequireLogin()
+                                                    } else {
+                                                        val target = if (upActive) 0 else 1
+                                                        scope.launch {
+                                                            val res = api.voteRoadItem(item.id, target)
+                                                            if (res != null) {
+                                                                val newScore = res["score"]?.jsonPrimitive?.intOrNull ?: (item.displayScore + (target - item.effectiveMyVote))
+                                                                items =
+                                                                    items.map {
+                                                                        if (it.id == item.id) it.copy(score = newScore, my = target, myVote = target) else it
+                                                                    }
+                                                            } else {
+                                                                feedbackBanner = "投票失败，请稍后重试"
+                                                            }
                                                         }
                                                     }
-                                                }
-                                            }
-                                        },
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.KeyboardArrowDown,
-                                            contentDescription = "踩",
-                                            tint = if (downActive) palette.danger else palette.muted,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp).size(16.dp),
-                                        )
-                                    }
-                                    Spacer(Modifier.weight(1f))
-                                    Surface(
-                                        color = palette.surface2,
-                                        shape = RoundedCornerShape(999.dp),
-                                        modifier = Modifier.clickable { activeCommentItem = item },
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                },
                                         ) {
-                                            Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, tint = palette.muted, modifier = Modifier.size(14.dp))
-                                            Text("${item.comments} 评论", color = palette.muted, fontSize = 12.sp)
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Icon(
+                                                    Icons.Rounded.KeyboardArrowUp,
+                                                    contentDescription = "赞同",
+                                                    tint = if (upActive) palette.primary else palette.text,
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                                Text(
+                                                    "${item.displayScore}",
+                                                    color = if (upActive) palette.primary else palette.text,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                )
+                                            }
+                                        }
+                                        Surface(
+                                            color = if (downActive) palette.danger.copy(alpha = 0.16f) else palette.surface2,
+                                            shape = RoundedCornerShape(999.dp),
+                                            modifier =
+                                                Modifier.clickable {
+                                                    if (me == null) {
+                                                        onRequireLogin()
+                                                    } else {
+                                                        val target = if (downActive) 0 else -1
+                                                        scope.launch {
+                                                            val res = api.voteRoadItem(item.id, target)
+                                                            if (res != null) {
+                                                                val newScore = res["score"]?.jsonPrimitive?.intOrNull ?: (item.displayScore + (target - item.effectiveMyVote))
+                                                                items =
+                                                                    items.map {
+                                                                        if (it.id == item.id) it.copy(score = newScore, my = target, myVote = target) else it
+                                                                    }
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                        ) {
+                                            Icon(
+                                                Icons.Rounded.KeyboardArrowDown,
+                                                contentDescription = "踩",
+                                                tint = if (downActive) palette.danger else palette.muted,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp).size(16.dp),
+                                            )
+                                        }
+                                        Spacer(Modifier.weight(1f))
+                                        Surface(
+                                            color = palette.surface2,
+                                            shape = RoundedCornerShape(999.dp),
+                                            modifier = Modifier.clickable { activeCommentItem = item },
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            ) {
+                                                Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, tint = palette.muted, modifier = Modifier.size(14.dp))
+                                                Text("${item.comments} 评论", color = palette.muted, fontSize = 12.sp)
+                                            }
                                         }
                                     }
                                 }
@@ -1136,7 +1189,6 @@ fun NativeRoadDialog(
                     }
                 }
             }
-        }
         }
     }
 
@@ -1217,9 +1269,10 @@ fun NativeRoadDialog(
             me = me,
             onRequireLogin = onRequireLogin,
             onCommentPosted = {
-                items = items.map {
-                    if (it.id == targetItem.id) it.copy(comments = it.comments + 1) else it
-                }
+                items =
+                    items.map {
+                        if (it.id == targetItem.id) it.copy(comments = it.comments + 1) else it
+                    }
             },
             onDismiss = { activeCommentItem = null },
         )
@@ -1259,130 +1312,137 @@ private fun RoadCommentsDialog(
         ConfigureFullscreenDialogWindow(darkStatusIcons = !palette.isDark)
         DialogBackOwnerScope {
             BackHandler(onBack = onDismiss)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.bg)
-                .imePadding(),
-        ) {
-            Surface(color = palette.surface) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .height(48.dp)
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
-                    }
-                    Text(
-                        roadItem.title,
-                        color = palette.text,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            HorizontalDivider(
-                color = if (palette.isModernUi) palette.glassBorder else palette.line,
-                thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
-            )
-
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg)
+                        .imePadding(),
             ) {
-                if (loading) {
-                    item {
-                        Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = palette.primary)
-                        }
-                    }
-                } else if (comments.isEmpty()) {
-                    item {
-                        Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                            Text("暂无评论，抢个沙发吧", color = palette.muted, fontSize = 13.sp)
-                        }
-                    }
-                } else {
-                    items(comments, key = { it.id }) { cmt ->
-                        Surface(
-                            color = palette.surface,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
+                Surface(color = palette.surface) {
+                    Row(
+                        modifier =
+                            Modifier
                                 .fillMaxWidth()
-                                .border(1.dp, palette.line, RoundedCornerShape(12.dp)),
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    Text(cmt.displayAuthor, color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                    if (cmt.createdAt > 0L) {
-                                        Text(formatRoadTime(cmt.createdAt), color = palette.muted, fontSize = 11.sp)
+                                .statusBarsPadding()
+                                .height(48.dp)
+                                .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = palette.text)
+                        }
+                        Text(
+                            roadItem.title,
+                            color = palette.text,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                HorizontalDivider(
+                    color = if (palette.isModernUi) palette.glassBorder else palette.line,
+                    thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
+                )
+
+                LazyColumn(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    contentPadding =
+                        androidx.compose.foundation.layout
+                            .PaddingValues(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (loading) {
+                        item {
+                            Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = palette.primary)
+                            }
+                        }
+                    } else if (comments.isEmpty()) {
+                        item {
+                            Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                                Text("暂无评论，抢个沙发吧", color = palette.muted, fontSize = 13.sp)
+                            }
+                        }
+                    } else {
+                        items(comments, key = { it.id }) { cmt ->
+                            Surface(
+                                color = palette.surface,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, palette.line, RoundedCornerShape(12.dp)),
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Text(cmt.displayAuthor, color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                        if (cmt.createdAt > 0L) {
+                                            Text(formatRoadTime(cmt.createdAt), color = palette.muted, fontSize = 11.sp)
+                                        }
+                                    }
+                                    Text(cmt.body, color = palette.text, fontSize = 13.sp, lineHeight = 18.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(
+                    color = if (palette.isModernUi) palette.glassBorder else palette.line,
+                    thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
+                )
+                Surface(color = palette.surface) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        ForHappyTextField(
+                            value = draft,
+                            onValueChange = { draft = it },
+                            placeholder = "发表评论…",
+                            singleLine = true,
+                            minHeight = 40.dp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(
+                            enabled = draft.trim().isNotEmpty() && !sending,
+                            onClick = {
+                                if (me == null) {
+                                    onRequireLogin()
+                                    return@IconButton
+                                }
+                                sending = true
+                                scope.launch {
+                                    val ok = api.postRoadComment(roadItem.id, draft.trim()).isSuccess
+                                    sending = false
+                                    if (ok) {
+                                        draft = ""
+                                        onCommentPosted()
+                                        loadComments()
                                     }
                                 }
-                                Text(cmt.body, color = palette.text, fontSize = 13.sp, lineHeight = 18.sp)
-                            }
+                            },
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "发送", tint = palette.primary)
                         }
                     }
                 }
             }
-
-            HorizontalDivider(
-                color = if (palette.isModernUi) palette.glassBorder else palette.line,
-                thickness = if (palette.isModernUi) 0.5.dp else 1.dp,
-            )
-            Surface(color = palette.surface) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ForHappyTextField(
-                        value = draft,
-                        onValueChange = { draft = it },
-                        placeholder = "发表评论…",
-                        singleLine = true,
-                        minHeight = 40.dp,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(
-                        enabled = draft.trim().isNotEmpty() && !sending,
-                        onClick = {
-                            if (me == null) {
-                                onRequireLogin()
-                                return@IconButton
-                            }
-                            sending = true
-                            scope.launch {
-                                val ok = api.postRoadComment(roadItem.id, draft.trim()).isSuccess
-                                sending = false
-                                if (ok) {
-                                    draft = ""
-                                    onCommentPosted()
-                                    loadComments()
-                                }
-                            }
-                        },
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "发送", tint = palette.primary)
-                    }
-                }
-            }
-        }
         }
     }
 }
@@ -1396,34 +1456,38 @@ private data class HubLauncherOption(
     val requiresStandbyCheck: Boolean = false,
 )
 
-private val ISLE_GAME_OPTIONS = listOf(
-    HubLauncherOption("/pets", "/pets", "🎪", "鱼鱼游乐馆 · 小岛主城", "弹弹乐 · 鲸鱼桌球 · 鲸鱼保龄（小岛右下方进入）", requiresStandbyCheck = true),
-    HubLauncherOption("/pets#battle", "/pets#battle", "⚔️", "大肥鱼擂台", "站宠武道切磋 · 装备强化与战报排行", requiresStandbyCheck = true),
-    HubLauncherOption("/pets#fh-visit", "/pets#fh-visit", "🚤", "邻岛串门偷菜", "坐船拜访欢友小岛 · 帮忙浇水或挑战看门鱼", requiresStandbyCheck = true),
-    HubLauncherOption("/pets#fh-rank", "/pets#fh-rank", "🏆", "山谷排行榜", "小岛资产、游乐馆今日榜与总榜"),
-)
+private val ISLE_GAME_OPTIONS =
+    listOf(
+        HubLauncherOption("/pets", "/pets", "🎪", "鱼鱼游乐馆 · 小岛主城", "弹弹乐 · 鲸鱼桌球 · 鲸鱼保龄（小岛右下方进入）", requiresStandbyCheck = true),
+        HubLauncherOption("/pets#battle", "/pets#battle", "⚔️", "大肥鱼擂台", "站宠武道切磋 · 装备强化与战报排行", requiresStandbyCheck = true),
+        HubLauncherOption("/pets#fh-visit", "/pets#fh-visit", "🚤", "邻岛串门偷菜", "坐船拜访欢友小岛 · 帮忙浇水或挑战看门鱼", requiresStandbyCheck = true),
+        HubLauncherOption("/pets#fh-rank", "/pets#fh-rank", "🏆", "山谷排行榜", "小岛资产、游乐馆今日榜与总榜"),
+    )
 
-private val PETS_HUB_OPTIONS = listOf(
-    HubLauncherOption("/pets", "/pets", "🏝️", "进入小岛主画布", "种菜牧场、钓鱼挖矿、市场交易与游乐馆", requiresStandbyCheck = true),
-    HubLauncherOption("/pets#battle", "/pets#battle", "⚔️", "大肥鱼擂台", "站宠切磋竞技 · 武器词条与排行", requiresStandbyCheck = true),
-    HubLauncherOption("/pets#fh-visit", "/pets#fh-visit", "🚤", "邻岛串门", "拜访邻岛帮忙浇水或挑战看门大肥鱼", requiresStandbyCheck = true),
-    HubLauncherOption("/pets#fh-room", "/pets#fh-room", "🐋", "站宠养成屋", "抚摸喂养、互动动作与更换站宠", requiresStandbyCheck = true),
-    HubLauncherOption("/pets#fh-auto", "/pets#fh-auto", "🤖", "挂机管家配置", "离线策略、自动种植与自动售卖设置"),
-    HubLauncherOption("native_pets", "native_pets", "🛡️", "邻岛动态与协防战报（原生）", "查看成熟作物状态、协防日志与站宠数值"),
-)
+private val PETS_HUB_OPTIONS =
+    listOf(
+        HubLauncherOption("/pets", "/pets", "🏝️", "进入小岛主画布", "种菜牧场、钓鱼挖矿、市场交易与游乐馆", requiresStandbyCheck = true),
+        HubLauncherOption("/pets#battle", "/pets#battle", "⚔️", "大肥鱼擂台", "站宠切磋竞技 · 武器词条与排行", requiresStandbyCheck = true),
+        HubLauncherOption("/pets#fh-visit", "/pets#fh-visit", "🚤", "邻岛串门", "拜访邻岛帮忙浇水或挑战看门大肥鱼", requiresStandbyCheck = true),
+        HubLauncherOption("/pets#fh-room", "/pets#fh-room", "🐋", "站宠养成屋", "抚摸喂养、互动动作与更换站宠", requiresStandbyCheck = true),
+        HubLauncherOption("/pets#fh-auto", "/pets#fh-auto", "🤖", "挂机管家配置", "离线策略、自动种植与自动售卖设置"),
+        HubLauncherOption("native_pets", "native_pets", "🛡️", "邻岛动态与协防战报（原生）", "查看成熟作物状态、协防日志与站宠数值"),
+    )
 
-private val NOVELS_HUB_OPTIONS = listOf(
-    HubLauncherOption("/novels", "/novels", "📚", "书架与连载阅读", "浏览全站小说书架、接龙续写与正文摘录"),
-    HubLauncherOption("/novels/studio", "/novels/studio", "✍️", "创作工坊 (Studio)", "新建作品、设定角色世界观与 AI 协同创作"),
-)
+private val NOVELS_HUB_OPTIONS =
+    listOf(
+        HubLauncherOption("/novels", "/novels", "📚", "书架与连载阅读", "浏览全站小说书架、接龙续写与正文摘录"),
+        HubLauncherOption("/novels/studio", "/novels/studio", "✍️", "创作工坊 (Studio)", "新建作品、设定角色世界观与 AI 协同创作"),
+    )
 
-private val GACHA_HUB_OPTIONS = listOf(
-    HubLauncherOption("/me#fh-cards", "/me#fh-cards", "✨", "抽卡星匣（常驻 / 限定 / 金手指）", "十连/六十连/百连抽称号、升级与体验卡"),
-    HubLauncherOption("/me#fh-bubbles", "/me#fh-bubbles", "🐯", "52B 白虎巡展（角色卡与限定气泡）", "固定 5% 命中限定气泡 + 60 连一次结算"),
-    HubLauncherOption("native_cards52b", "native_cards52b", "📖", "52B 集卡图鉴（原生卡册）", "查看已收集卡面立绘、SSR/UR 进度与卡背"),
-    HubLauncherOption("/me#fh-raffle", "/me#fh-raffle", "🎁", "历史称号抽奖（旧场次明细）", "查看旧场次中奖结果、报名记录与退款状态"),
-    HubLauncherOption("/me#fh-records", "/me#fh-records", "📜", "我的抽卡参与记录", "查看历史十连/保底与称号获取记录"),
-)
+private val GACHA_HUB_OPTIONS =
+    listOf(
+        HubLauncherOption("/me#fh-cards", "/me#fh-cards", "✨", "抽卡星匣（常驻 / 限定 / 金手指）", "十连/六十连/百连抽称号、升级与体验卡"),
+        HubLauncherOption("/me#fh-bubbles", "/me#fh-bubbles", "🐯", "52B 白虎巡展（角色卡与限定气泡）", "固定 5% 命中限定气泡 + 60 连一次结算"),
+        HubLauncherOption("native_cards52b", "native_cards52b", "📖", "52B 集卡图鉴（原生卡册）", "查看已收集卡面立绘、SSR/UR 进度与卡背"),
+        HubLauncherOption("/me#fh-raffle", "/me#fh-raffle", "🎁", "历史称号抽奖（旧场次明细）", "查看旧场次中奖结果、报名记录与退款状态"),
+        HubLauncherOption("/me#fh-records", "/me#fh-records", "📜", "我的抽卡参与记录", "查看历史十连/保底与称号获取记录"),
+    )
 
 @Composable
 fun ArcadeLauncherSheet(
@@ -1541,10 +1605,11 @@ private fun HubLauncherModalSheet(
         contentColor = palette.text,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1570,28 +1635,29 @@ private fun HubLauncherModalSheet(
                 Surface(
                     color = palette.surface2,
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable(enabled = checkingId == null) {
-                            if (!opt.requiresStandbyCheck) {
-                                onDismiss()
-                                onSelectOption(opt)
-                            } else {
-                                checkingId = opt.id
-                                scope.launch {
-                                    runCatching { api.petCoordinator.fetchWorld() }
-                                    checkingId = null
-                                    val state = api.petCoordinator.uiState.value
-                                    if (state.arcadeStandbyActive) {
-                                        conflictOption = opt
-                                    } else {
-                                        onDismiss()
-                                        onSelectOption(opt)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(enabled = checkingId == null) {
+                                if (!opt.requiresStandbyCheck) {
+                                    onDismiss()
+                                    onSelectOption(opt)
+                                } else {
+                                    checkingId = opt.id
+                                    scope.launch {
+                                        runCatching { api.petCoordinator.fetchWorld() }
+                                        checkingId = null
+                                        val state = api.petCoordinator.uiState.value
+                                        if (state.arcadeStandbyActive) {
+                                            conflictOption = opt
+                                        } else {
+                                            onDismiss()
+                                            onSelectOption(opt)
+                                        }
                                     }
                                 }
-                            }
-                        },
+                            },
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
@@ -1599,10 +1665,11 @@ private fun HubLauncherModalSheet(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(palette.surface),
+                            modifier =
+                                Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(palette.surface),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(opt.emoji, fontSize = 22.sp)
@@ -1654,23 +1721,25 @@ private fun HubLauncherModalSheet(
     }
 }
 
-private val COMMUNITY_UPDATE_KINDS = listOf(
-    "all" to "全部",
-    "feature" to "新功能",
-    "fix" to "修复",
-    "polish" to "体验优化",
-    "art" to "美术",
-    "community" to "社区",
-)
+private val COMMUNITY_UPDATE_KINDS =
+    listOf(
+        "all" to "全部",
+        "feature" to "新功能",
+        "fix" to "修复",
+        "polish" to "体验优化",
+        "art" to "美术",
+        "community" to "社区",
+    )
 
-private fun communityKindLabel(kind: String): String = when (kind.lowercase()) {
-    "feature" -> "新功能"
-    "fix" -> "修复"
-    "polish" -> "体验优化"
-    "art" -> "美术"
-    "community" -> "社区"
-    else -> kind.ifBlank { "更新" }
-}
+private fun communityKindLabel(kind: String): String =
+    when (kind.lowercase()) {
+        "feature" -> "新功能"
+        "fix" -> "修复"
+        "polish" -> "体验优化"
+        "art" -> "美术"
+        "community" -> "社区"
+        else -> kind.ifBlank { "更新" }
+    }
 
 /**
  * Native Community Updates viewer backed by `GET /api/community-updates`,
@@ -1715,15 +1784,25 @@ fun CommunityUpdatesDialog(
     }
 
     val allUpdates = page?.updates.orEmpty()
-    val shownUpdates = remember(allUpdates, kindFilter) {
-        if (kindFilter == "all") allUpdates else allUpdates.filter { it.kind == kindFilter }
-    }
-    val contributorCount = remember(allUpdates) {
-        allUpdates.mapNotNull { it.author?.trim()?.lowercase()?.takeIf { a -> a.isNotBlank() } }.toSet().size
-    }
-    val latestDate = remember(allUpdates) {
-        allUpdates.mapNotNull { it.date?.takeIf { d -> d.isNotBlank() } }.maxOrNull() ?: "—"
-    }
+    val shownUpdates =
+        remember(allUpdates, kindFilter) {
+            if (kindFilter == "all") allUpdates else allUpdates.filter { it.kind == kindFilter }
+        }
+    val contributorCount =
+        remember(allUpdates) {
+            allUpdates
+                .mapNotNull {
+                    it.author
+                        ?.trim()
+                        ?.lowercase()
+                        ?.takeIf { a -> a.isNotBlank() }
+                }.toSet()
+                .size
+        }
+    val latestDate =
+        remember(allUpdates) {
+            allUpdates.mapNotNull { it.date?.takeIf { d -> d.isNotBlank() } }.maxOrNull() ?: "—"
+        }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -1734,17 +1813,19 @@ fun CommunityUpdatesDialog(
             BackHandler(onBack = onDismiss)
             val navBottomPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(palette.bg),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(palette.bg),
             ) {
                 Surface(color = palette.surface) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .height(ForHappyDimens.topBarHeight)
-                            .padding(horizontal = 8.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .height(ForHappyDimens.topBarHeight)
+                                .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconButton(onClick = onDismiss) {
@@ -1775,14 +1856,15 @@ fun CommunityUpdatesDialog(
 
                 if (allUpdates.isNotEmpty()) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(palette.surface)
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .background(palette.surface)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = "共 ${allUpdates.size} 条记录 · ${if (contributorCount > 0) "${contributorCount} 位贡献者 · " else ""}最近更新 $latestDate",
+                            text = "共 ${allUpdates.size} 条记录 · ${if (contributorCount > 0) "$contributorCount 位贡献者 · " else ""}最近更新 $latestDate",
                             color = palette.muted,
                             fontSize = 12.sp,
                         )
@@ -1839,12 +1921,13 @@ fun CommunityUpdatesDialog(
                     else -> {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = 14.dp,
-                                top = 12.dp,
-                                end = 14.dp,
-                                bottom = 14.dp + navBottomPad,
-                            ),
+                            contentPadding =
+                                PaddingValues(
+                                    start = 14.dp,
+                                    top = 12.dp,
+                                    end = 14.dp,
+                                    bottom = 14.dp + navBottomPad,
+                                ),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             if (page?.stale == true) {
@@ -1868,9 +1951,10 @@ fun CommunityUpdatesDialog(
                                 Surface(
                                     color = palette.surface,
                                     shape = shape,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .border(1.dp, palette.line.copy(alpha = 0.85f), shape),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .border(1.dp, palette.line.copy(alpha = 0.85f), shape),
                                 ) {
                                     Column(
                                         modifier = Modifier.padding(14.dp),
@@ -1914,9 +1998,10 @@ fun CommunityUpdatesDialog(
                                                 Surface(
                                                     color = palette.surface2,
                                                     shape = RoundedCornerShape(999.dp),
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(999.dp))
-                                                        .clickable { openExternalUrl("https://github.com/$author") },
+                                                    modifier =
+                                                        Modifier
+                                                            .clip(RoundedCornerShape(999.dp))
+                                                            .clickable { openExternalUrl("https://github.com/$author") },
                                                 ) {
                                                     Text(
                                                         "@$author ↗",
@@ -1930,11 +2015,12 @@ fun CommunityUpdatesDialog(
                                                 Surface(
                                                     color = palette.primary.copy(alpha = 0.10f),
                                                     shape = RoundedCornerShape(999.dp),
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(999.dp))
-                                                        .clickable {
-                                                            openExternalUrl("https://github.com/kourou25/jinhuan/issues/${item.issue}")
-                                                        },
+                                                    modifier =
+                                                        Modifier
+                                                            .clip(RoundedCornerShape(999.dp))
+                                                            .clickable {
+                                                                openExternalUrl("https://github.com/kourou25/jinhuan/issues/${item.issue}")
+                                                            },
                                                 ) {
                                                     Text(
                                                         "需求 #${item.issue} ↗",
@@ -1967,21 +2053,23 @@ fun CommunityUpdatesDialog(
     }
 }
 
-private fun roadKindLabel(kind: String): String = when (kind.lowercase()) {
-    "idea", "feat", "feature" -> "💡 点子"
-    "bug" -> "🐛 Bug"
-    "wish" -> "✨ 许愿"
-    "improve", "tweak", "opt" -> "🔧 改进"
-    else -> kind.ifBlank { "💡 建议" }
-}
+private fun roadKindLabel(kind: String): String =
+    when (kind.lowercase()) {
+        "idea", "feat", "feature" -> "💡 点子"
+        "bug" -> "🐛 Bug"
+        "wish" -> "✨ 许愿"
+        "improve", "tweak", "opt" -> "🔧 改进"
+        else -> kind.ifBlank { "💡 建议" }
+    }
 
-private fun roadStatusLabel(status: String?): String = when (status.orEmpty().lowercase()) {
-    "planned" -> "已规划"
-    "doing", "in_progress", "wip" -> "进行中"
-    "done", "shipped", "resolved" -> "已完成"
-    "wontfix", "closed", "rejected" -> "暂不考虑"
-    else -> "待处理"
-}
+private fun roadStatusLabel(status: String?): String =
+    when (status.orEmpty().lowercase()) {
+        "planned" -> "已规划"
+        "doing", "in_progress", "wip" -> "进行中"
+        "done", "shipped", "resolved" -> "已完成"
+        "wontfix", "closed", "rejected" -> "暂不考虑"
+        else -> "待处理"
+    }
 
 private fun formatRoadTime(epochSec: Long): String {
     val sdf = SimpleDateFormat("MM-dd HH:mm", Locale.CHINA)

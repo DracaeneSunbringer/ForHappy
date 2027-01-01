@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -35,7 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
@@ -43,13 +41,11 @@ import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -79,8 +75,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.jinhuan.forhappy.R
 import com.jinhuan.forhappy.core.chat.ChatSessionController
+import com.jinhuan.forhappy.core.cosmetics.BadgeAndCosmeticRegistry
 import com.jinhuan.forhappy.core.model.AccentColorConfig
 import com.jinhuan.forhappy.core.model.AppDisguiseMode
 import com.jinhuan.forhappy.core.model.AppIconAlias
@@ -89,14 +85,12 @@ import com.jinhuan.forhappy.core.model.AppUiStyle
 import com.jinhuan.forhappy.core.model.FolderItem
 import com.jinhuan.forhappy.core.model.MeUser
 import com.jinhuan.forhappy.core.model.MemeItem
-import com.jinhuan.forhappy.core.model.Owner52bCard
 import com.jinhuan.forhappy.core.model.Owner52bPack
 import com.jinhuan.forhappy.core.model.PrivacyStealthConfig
 import com.jinhuan.forhappy.core.model.ShortcutGestureMode
 import com.jinhuan.forhappy.core.model.WalletSummary
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
-import com.jinhuan.forhappy.core.cosmetics.BadgeAndCosmeticRegistry
 import com.jinhuan.forhappy.core.update.AppUpdateController
 import com.jinhuan.forhappy.core.update.UpdateStatus
 import com.jinhuan.forhappy.ui.components.BadgeArtIcon
@@ -124,14 +118,15 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val ME_STREAM_TABS = listOf(
-    "fav" to "收藏",
-    "like" to "喜欢",
-    "reply" to "回应",
-    "comment" to "评论",
-    "post" to "发布",
-    "seen" to "最近看过",
-)
+private val ME_STREAM_TABS =
+    listOf(
+        "fav" to "收藏",
+        "like" to "喜欢",
+        "reply" to "回应",
+        "comment" to "评论",
+        "post" to "发布",
+        "seen" to "最近看过",
+    )
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -244,61 +239,67 @@ fun MeScreen(
         if (me == null) return@LaunchedEffect
         streamLoading = true
         streamPage = 1
-        val resp = api.fetchMeItems(
-            tab = activeStreamTab,
-            page = 1,
-            query = searchQuery,
-            sort = sortMode,
-            folderId = if (activeStreamTab == "fav") selectedFolderId else null,
-        )
+        val resp =
+            api.fetchMeItems(
+                tab = activeStreamTab,
+                page = 1,
+                query = searchQuery,
+                sort = sortMode,
+                folderId = if (activeStreamTab == "fav") selectedFolderId else null,
+            )
         streamItems = resp.items
         streamMore = resp.more
         streamLoading = false
     }
 
-    val showUpdateDot = effectiveDisguise == AppDisguiseMode.NONE &&
-        !bossKeyActive &&
-        (updateState.status == UpdateStatus.AVAILABLE || updateState.status == UpdateStatus.READY_TO_INSTALL)
+    val showUpdateDot =
+        effectiveDisguise == AppDisguiseMode.NONE &&
+            !bossKeyActive &&
+            (updateState.status == UpdateStatus.AVAILABLE || updateState.status == UpdateStatus.READY_TO_INSTALL)
 
     val cosmeticCatalogRev by BadgeAndCosmeticRegistry.catalogRevision.collectAsState()
     val decoConfig = remember(me?.deco, sharedCleanRaw) { parseDecoConfig(me?.deco, sharedCleanRaw) }
-    val equippedIdentity = remember(
-        me?.deco,
-        me?.badges,
-        me?.officialTitles,
-        me?.isAdmin,
-        me?.isFancyGranted,
-        me?.cosmeticAccess,
-        palette.isDark,
-        cosmeticCatalogRev,
-    ) {
-        BadgeAndCosmeticRegistry.resolveEquippedIdentity(
-            decoJson = me?.deco,
-            badgesJson = me?.badges,
-            officialTitles = me?.officialTitles.orEmpty(),
-            where = "card",
-            isAdmin = me?.isAdmin == true,
-            hasFancyPermission = me?.isFancyGranted,
-            cosmeticAccess = me?.cosmeticAccess,
-            isDarkTheme = palette.isDark,
-        )
-    }
-    val ownedBadges = remember(me?.badges, me?.farmBadgeProgress) {
-        BadgeAndCosmeticRegistry.parseOwnedBadges(me?.badges, me?.farmBadgeProgress.orEmpty())
-    }
+    val equippedIdentity =
+        remember(
+            me?.deco,
+            me?.badges,
+            me?.officialTitles,
+            me?.isAdmin,
+            me?.isFancyGranted,
+            me?.cosmeticAccess,
+            palette.isDark,
+            cosmeticCatalogRev,
+        ) {
+            BadgeAndCosmeticRegistry.resolveEquippedIdentity(
+                decoJson = me?.deco,
+                badgesJson = me?.badges,
+                officialTitles = me?.officialTitles.orEmpty(),
+                where = "card",
+                isAdmin = me?.isAdmin == true,
+                hasFancyPermission = me?.isFancyGranted,
+                cosmeticAccess = me?.cosmeticAccess,
+                isDarkTheme = palette.isDark,
+            )
+        }
+    val ownedBadges =
+        remember(me?.badges, me?.farmBadgeProgress) {
+            BadgeAndCosmeticRegistry.parseOwnedBadges(me?.badges, me?.farmBadgeProgress.orEmpty())
+        }
     val renderAssetTiles = @Composable { rowModifier: Modifier ->
         Row(modifier = rowModifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val coinsVal = wallet?.let { NumberFormat.getNumberInstance(Locale.CHINA).format(it.resolvedCoins) } ?: "--"
             val total52b = cardPacks52b.sumOf { maxOf(it.total, it.cards.size) }
-            val owned52b = cardPacks52b.sumOf { p ->
-                if (p.cards.isNotEmpty()) p.cards.count { it.owned } else p.owned
-            }
-            val cardsVal = when {
-                me == null -> "--"
-                total52b > 0 -> "$owned52b/$total52b"
-                cards52bLoaded -> "0/0"
-                else -> "--"
-            }
+            val owned52b =
+                cardPacks52b.sumOf { p ->
+                    if (p.cards.isNotEmpty()) p.cards.count { it.owned } else p.owned
+                }
+            val cardsVal =
+                when {
+                    me == null -> "--"
+                    total52b > 0 -> "$owned52b/$total52b"
+                    cards52bLoaded -> "0/0"
+                    else -> "--"
+                }
 
             AssetGridCell(
                 emoji = "🪙",
@@ -332,9 +333,10 @@ fun MeScreen(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(palette.bg),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(palette.bg),
     ) {
         // Top Header: `我的`, `🔔`, `⚙•`
         Surface(color = if (palette.isModernUi) palette.glassSurface else palette.surface) {
@@ -342,10 +344,11 @@ fun MeScreen(
                 modifier = if (palette.isModernUi) Modifier.fillMaxWidth().statusBarsPadding() else Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (palette.isModernUi) 52.dp else ForHappyDimens.topBarHeight)
-                        .padding(horizontal = if (palette.isModernUi) 16.dp else 14.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(if (palette.isModernUi) 52.dp else ForHappyDimens.topBarHeight)
+                            .padding(horizontal = if (palette.isModernUi) 16.dp else 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -377,23 +380,25 @@ fun MeScreen(
 
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(if (palette.isModernUi) 36.dp else 40.dp)
-                                .clip(CircleShape)
-                                .let { if (palette.isModernUi) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
-                                .clickable {
-                                    settingsSubpageArg = null
-                                    showSettingsDialog = true
-                                },
+                            modifier =
+                                Modifier
+                                    .size(if (palette.isModernUi) 36.dp else 40.dp)
+                                    .clip(CircleShape)
+                                    .let { if (palette.isModernUi) it.background(palette.surface2.copy(alpha = 0.78f)) else it }
+                                    .clickable {
+                                        settingsSubpageArg = null
+                                        showSettingsDialog = true
+                                    },
                         ) {
                             Box(contentAlignment = Alignment.TopEnd) {
                                 Icon(Icons.Rounded.Settings, contentDescription = "设置", tint = palette.text, modifier = Modifier.size(if (palette.isModernUi) 19.dp else 21.dp))
                                 if (showUpdateDot) {
                                     Box(
-                                        modifier = Modifier
-                                            .size(7.dp)
-                                            .clip(CircleShape)
-                                            .background(palette.primary),
+                                        modifier =
+                                            Modifier
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(palette.primary),
                                     )
                                 }
                             }
@@ -415,33 +420,37 @@ fun MeScreen(
             item(key = "compact_profile_header") {
                 val isModern = palette.isModernUi
                 val heroShape = RoundedCornerShape(if (isModern) 24.dp else 0.dp)
-                val heroGlow = Brush.linearGradient(
-                    listOf(
-                        Color.Transparent,
-                        palette.primary.copy(alpha = if (palette.isDark) 0.14f else 0.07f),
-                    ),
-                )
+                val heroGlow =
+                    Brush.linearGradient(
+                        listOf(
+                            Color.Transparent,
+                            palette.primary.copy(alpha = if (palette.isDark) 0.14f else 0.07f),
+                        ),
+                    )
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Surface(
                         color = palette.surface,
                         shape = heroShape,
                         shadowElevation = if (isModern && !palette.isDark) 3.dp else 0.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .let { mod ->
-                                if (isModern) {
-                                    mod.padding(horizontal = 14.dp, vertical = 10.dp)
-                                        .then(if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, heroShape) else Modifier)
-                                } else {
-                                    mod
-                                }
-                            },
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .let { mod ->
+                                    if (isModern) {
+                                        mod
+                                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                                            .then(if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, heroShape) else Modifier)
+                                    } else {
+                                        mod
+                                    }
+                                },
                     ) {
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .let { if (isModern) it.background(heroGlow) else it }
-                                .padding(horizontal = if (isModern) 16.dp else 14.dp, vertical = if (isModern) 16.dp else 12.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .let { if (isModern) it.background(heroGlow) else it }
+                                    .padding(horizontal = if (isModern) 16.dp else 14.dp, vertical = if (isModern) 16.dp else 12.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Row(
@@ -450,9 +459,10 @@ fun MeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .clickable(enabled = !me?.avatar.isNullOrBlank()) { showAvatarFullscreen = true },
+                                    modifier =
+                                        Modifier
+                                            .clip(CircleShape)
+                                            .clickable(enabled = !me?.avatar.isNullOrBlank()) { showAvatarFullscreen = true },
                                 ) {
                                     ForHappyAvatar(
                                         username = me?.displayName ?: "guest",
@@ -467,28 +477,30 @@ fun MeScreen(
                                         Text("尚未登录", color = palette.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                         Text("登录 52dmeme.com 解锁 D币、集卡、收藏与同步", color = palette.muted, fontSize = 12.sp)
                                     } else {
-                                        val grad = remember(equippedIdentity.nickGradientHexes, decoConfig.nickGradient, palette.text) {
-                                            val fromIdentity = equippedIdentity.nickGradientHexes.map { parseSafeHex(it, palette.text) }
-                                            when {
-                                                fromIdentity.size >= 2 -> fromIdentity
-                                                decoConfig.nickGradient == "pine" -> listOf(Color(0xFF1B7F4B), Color(0xFF34A853))
-                                                decoConfig.nickGradient == "sunset" -> listOf(Color(0xFFEA580C), Color(0xFFEC4899))
-                                                decoConfig.nickGradient == "aurora" -> listOf(Color(0xFF06B6D4), Color(0xFF8B5CF6))
-                                                decoConfig.nickGradient == "gold" -> listOf(Color(0xFFD97706), Color(0xFFF59E0B))
-                                                else -> null
+                                        val grad =
+                                            remember(equippedIdentity.nickGradientHexes, decoConfig.nickGradient, palette.text) {
+                                                val fromIdentity = equippedIdentity.nickGradientHexes.map { parseSafeHex(it, palette.text) }
+                                                when {
+                                                    fromIdentity.size >= 2 -> fromIdentity
+                                                    decoConfig.nickGradient == "pine" -> listOf(Color(0xFF1B7F4B), Color(0xFF34A853))
+                                                    decoConfig.nickGradient == "sunset" -> listOf(Color(0xFFEA580C), Color(0xFFEC4899))
+                                                    decoConfig.nickGradient == "aurora" -> listOf(Color(0xFF06B6D4), Color(0xFF8B5CF6))
+                                                    decoConfig.nickGradient == "gold" -> listOf(Color(0xFFD97706), Color(0xFFF59E0B))
+                                                    else -> null
+                                                }
                                             }
-                                        }
                                         FlowRow(
                                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                                             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                                         ) {
                                             Text(
                                                 text = me.displayName,
-                                                style = if (grad != null) {
-                                                    TextStyle(brush = Brush.horizontalGradient(grad), fontSize = if (isModern) 19.sp else 18.sp, fontWeight = FontWeight.Bold)
-                                                } else {
-                                                    TextStyle(color = palette.text, fontSize = if (isModern) 19.sp else 18.sp, fontWeight = FontWeight.Bold)
-                                                },
+                                                style =
+                                                    if (grad != null) {
+                                                        TextStyle(brush = Brush.horizontalGradient(grad), fontSize = if (isModern) 19.sp else 18.sp, fontWeight = FontWeight.Bold)
+                                                    } else {
+                                                        TextStyle(color = palette.text, fontSize = if (isModern) 19.sp else 18.sp, fontWeight = FontWeight.Bold)
+                                                    },
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.align(Alignment.CenterVertically),
@@ -509,9 +521,12 @@ fun MeScreen(
                                                 )
                                             }
                                         }
-                                        val joinDate = me.createdAt?.takeIf { it > 0L }?.let {
-                                            " · ${SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).format(Date(it * 1000L))} 加入"
-                                        }.orEmpty()
+                                        val joinDate =
+                                            me.createdAt
+                                                ?.takeIf { it > 0L }
+                                                ?.let {
+                                                    " · ${SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).format(Date(it * 1000L))} 加入"
+                                                }.orEmpty()
                                         Text("@${me.username}$joinDate", color = palette.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         me.bio?.takeIf { it.isNotBlank() }?.let { bio ->
                                             Text(bio, color = palette.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -522,11 +537,12 @@ fun MeScreen(
                                 if (me != null) {
                                     Box(
                                         contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(CircleShape)
-                                            .let { if (isModern) it.background(palette.surface2.copy(alpha = 0.8f)) else it }
-                                            .clickable { showProfileEdit = true },
+                                        modifier =
+                                            Modifier
+                                                .size(36.dp)
+                                                .clip(CircleShape)
+                                                .let { if (isModern) it.background(palette.surface2.copy(alpha = 0.8f)) else it }
+                                                .clickable { showProfileEdit = true },
                                     ) {
                                         Icon(Icons.Rounded.Edit, contentDescription = "编辑资料", tint = palette.muted, modifier = Modifier.size(18.dp))
                                     }
@@ -541,21 +557,24 @@ fun MeScreen(
                             }
 
                             if (me != null) {
-                                val showcaseItems = remember(me.badges, me.officialTitles, decoConfig.showcaseKeys, cosmeticCatalogRev) {
-                                    BadgeAndCosmeticRegistry.resolveShowcaseItems(
-                                        badgesJson = me.badges,
-                                        officialTitles = me.officialTitles,
-                                        showcaseKeys = decoConfig.showcaseKeys,
-                                    ).first
-                                }
+                                val showcaseItems =
+                                    remember(me.badges, me.officialTitles, decoConfig.showcaseKeys, cosmeticCatalogRev) {
+                                        BadgeAndCosmeticRegistry
+                                            .resolveShowcaseItems(
+                                                badgesJson = me.badges,
+                                                officialTitles = me.officialTitles,
+                                                showcaseKeys = decoConfig.showcaseKeys,
+                                            ).first
+                                    }
                                 if (showcaseItems.isNotEmpty()) {
                                     Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(palette.surface2.copy(alpha = 0.65f))
-                                            .clickable { showDecoDialog = true }
-                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(palette.surface2.copy(alpha = 0.65f))
+                                                .clickable { showDecoDialog = true }
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
@@ -618,34 +637,42 @@ fun MeScreen(
             // Sticky 6-Tab Stream & Toolbar Header
             stickyHeader(key = "stream_sticky_header") {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(if (palette.isModernUi) palette.bg.copy(alpha = 0.96f) else palette.surface)
-                        .padding(top = 8.dp, bottom = 6.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .background(if (palette.isModernUi) palette.bg.copy(alpha = 0.96f) else palette.surface)
+                            .padding(top = 8.dp, bottom = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 14.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 14.dp),
                         horizontalArrangement = Arrangement.spacedBy(if (palette.isModernUi) 8.dp else 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         ME_STREAM_TABS.forEach { (tabId, label) ->
-                            val cnt = stats?.get(tabId)?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() && it != "0" }
+                            val cnt =
+                                stats
+                                    ?.get(tabId)
+                                    ?.jsonPrimitive
+                                    ?.contentOrNull
+                                    ?.takeIf { it.isNotBlank() && it != "0" }
                             val selected = activeStreamTab == tabId
                             val tabLabel = if (cnt != null) "$label $cnt" else label
                             if (palette.isModernUi) {
                                 Surface(
                                     color = if (selected) palette.primary else palette.surface2,
                                     shape = CircleShape,
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .clickable {
-                                            activeStreamTab = tabId
-                                            if (tabId != "fav") selectedFolderId = null
-                                        },
+                                    modifier =
+                                        Modifier
+                                            .clip(CircleShape)
+                                            .clickable {
+                                                activeStreamTab = tabId
+                                                if (tabId != "fav") selectedFolderId = null
+                                            },
                                 ) {
                                     Text(
                                         text = tabLabel,
@@ -663,10 +690,11 @@ fun MeScreen(
                                         if (tabId != "fav") selectedFolderId = null
                                     },
                                     label = { Text(tabLabel, fontSize = 12.sp) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = palette.primary.copy(alpha = 0.14f),
-                                        selectedLabelColor = palette.primary,
-                                    ),
+                                    colors =
+                                        FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = palette.primary.copy(alpha = 0.14f),
+                                            selectedLabelColor = palette.primary,
+                                        ),
                                 )
                             }
                         }
@@ -675,10 +703,11 @@ fun MeScreen(
                     // Folder chips for `fav` tab
                     if (me != null && activeStreamTab == "fav") {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = 14.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 14.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -687,12 +716,12 @@ fun MeScreen(
                                 Surface(
                                     color = if (allSelected) palette.primaryContainer else palette.surface2,
                                     shape = CircleShape,
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .then(
-                                            if (allSelected) Modifier.border(1.dp, palette.primary, CircleShape) else Modifier,
-                                        )
-                                        .clickable { selectedFolderId = null },
+                                    modifier =
+                                        Modifier
+                                            .clip(CircleShape)
+                                            .then(
+                                                if (allSelected) Modifier.border(1.dp, palette.primary, CircleShape) else Modifier,
+                                            ).clickable { selectedFolderId = null },
                                 ) {
                                     Text(
                                         text = "全部收藏",
@@ -713,22 +742,23 @@ fun MeScreen(
                                 Surface(
                                     color = if (selected) palette.primaryContainer else palette.surface2,
                                     shape = RoundedCornerShape(999.dp),
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .then(
-                                            when {
-                                                palette.isModernUi && !selected -> Modifier
-                                                else -> Modifier.border(
-                                                    1.dp,
-                                                    if (selected) palette.primary else palette.line,
-                                                    RoundedCornerShape(999.dp),
-                                                )
-                                            },
-                                        )
-                                        .combinedClickable(
-                                            onClick = { selectedFolderId = f.id },
-                                            onLongClick = { managingFolder = f },
-                                        ),
+                                    modifier =
+                                        Modifier
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .then(
+                                                when {
+                                                    palette.isModernUi && !selected -> Modifier
+                                                    else ->
+                                                        Modifier.border(
+                                                            1.dp,
+                                                            if (selected) palette.primary else palette.line,
+                                                            RoundedCornerShape(999.dp),
+                                                        )
+                                                },
+                                            ).combinedClickable(
+                                                onClick = { selectedFolderId = f.id },
+                                                onLongClick = { managingFolder = f },
+                                            ),
                                 ) {
                                     Text(
                                         text = "${f.name} (${f.count})",
@@ -741,9 +771,10 @@ fun MeScreen(
                             Surface(
                                 color = palette.surface2,
                                 shape = RoundedCornerShape(999.dp),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .clickable { showNewFolderDialog = true },
+                                modifier =
+                                    Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .clickable { showNewFolderDialog = true },
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
@@ -760,18 +791,20 @@ fun MeScreen(
                     // Sort + Search row
                     if (me != null) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Surface(
                                 color = palette.surface2,
                                 shape = RoundedCornerShape(if (palette.isModernUi) 999.dp else 8.dp),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(if (palette.isModernUi) 999.dp else 8.dp))
-                                    .clickable { sortMode = if (sortMode == "new") "old" else "new" },
+                                modifier =
+                                    Modifier
+                                        .clip(RoundedCornerShape(if (palette.isModernUi) 999.dp else 8.dp))
+                                        .clickable { sortMode = if (sortMode == "new") "old" else "new" },
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -800,9 +833,10 @@ fun MeScreen(
                                 Surface(
                                     color = palette.surface2,
                                     shape = RoundedCornerShape(if (palette.isModernUi) 999.dp else 8.dp),
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(if (palette.isModernUi) 999.dp else 8.dp))
-                                        .clickable { searchExpanded = true },
+                                    modifier =
+                                        Modifier
+                                            .clip(RoundedCornerShape(if (palette.isModernUi) 999.dp else 8.dp))
+                                            .clickable { searchExpanded = true },
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -845,9 +879,10 @@ fun MeScreen(
             } else {
                 items(streamItems.chunked(2)) { pair ->
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 5.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 5.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         pair.forEach { meme ->
@@ -872,13 +907,14 @@ fun MeScreen(
                                     streamLoadingMore = true
                                     val nextPage = streamPage + 1
                                     scope.launch {
-                                        val resp = api.fetchMeItems(
-                                            tab = activeStreamTab,
-                                            page = nextPage,
-                                            query = searchQuery,
-                                            sort = sortMode,
-                                            folderId = if (activeStreamTab == "fav") selectedFolderId else null,
-                                        )
+                                        val resp =
+                                            api.fetchMeItems(
+                                                tab = activeStreamTab,
+                                                page = nextPage,
+                                                query = searchQuery,
+                                                sort = sortMode,
+                                                folderId = if (activeStreamTab == "fav") selectedFolderId else null,
+                                            )
                                         streamItems = (streamItems + resp.items).distinctBy { it.id }
                                         streamMore = resp.more
                                         streamPage = nextPage
@@ -1085,16 +1121,16 @@ private fun AssetGridCell(
         color = if (palette.isModernUi) palette.surface else palette.surface2,
         shape = tileShape,
         shadowElevation = if (palette.isModernUi && !palette.isDark) 2.dp else 0.dp,
-        modifier = modifier
-            .then(
-                if (palette.isModernUi) {
-                    if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, tileShape) else Modifier
-                } else {
-                    Modifier.border(1.dp, palette.line, tileShape)
-                },
-            )
-            .clip(tileShape)
-            .clickable(onClick = onClick),
+        modifier =
+            modifier
+                .then(
+                    if (palette.isModernUi) {
+                        if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, tileShape) else Modifier
+                    } else {
+                        Modifier.border(1.dp, palette.line, tileShape)
+                    },
+                ).clip(tileShape)
+                .clickable(onClick = onClick),
     ) {
         Column(
             modifier = Modifier.padding(vertical = if (palette.isModernUi) 10.dp else 8.dp, horizontal = 4.dp),
@@ -1104,10 +1140,11 @@ private fun AssetGridCell(
             if (palette.isModernUi) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(palette.primaryContainer),
+                    modifier =
+                        Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(palette.primaryContainer),
                 ) {
                     Text(emoji, fontSize = 16.sp)
                 }
@@ -1137,41 +1174,44 @@ private fun MeStreamCard(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalForHappyPalette.current
-    val imgUrl = remember(meme.id, meme.primaryImageUrl) {
-        meme.primaryImageUrl?.let { MediaUrlRewriter.rewriteWithExtProxy(it) }
-    }
+    val imgUrl =
+        remember(meme.id, meme.primaryImageUrl) {
+            meme.primaryImageUrl?.let { MediaUrlRewriter.rewriteWithExtProxy(it) }
+        }
     val cardShape = RoundedCornerShape(if (palette.isModernUi) 16.dp else 12.dp)
     Surface(
         color = palette.surface,
         shape = cardShape,
         shadowElevation = if (palette.isModernUi && !palette.isDark) 2.dp else 0.dp,
-        modifier = modifier
-            .then(
-                if (palette.isModernUi) {
-                    if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, cardShape) else Modifier
-                } else {
-                    Modifier.border(1.dp, palette.line, cardShape)
-                },
-            )
-            .clip(cardShape)
-            .clickable(onClick = onClick),
+        modifier =
+            modifier
+                .then(
+                    if (palette.isModernUi) {
+                        if (palette.cardBorder != Color.Transparent) Modifier.border(1.dp, palette.cardBorder, cardShape) else Modifier
+                    } else {
+                        Modifier.border(1.dp, palette.line, cardShape)
+                    },
+                ).clip(cardShape)
+                .clickable(onClick = onClick),
     ) {
         Column {
             if (!imgUrl.isNullOrBlank()) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1.1f)
-                        .background(palette.surface2),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1.1f)
+                            .background(palette.surface2),
                 ) {
                     AsyncImage(
                         model = imgUrl,
                         imageLoader = api.imageLoader,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(if (blurEnabled) Modifier.blur(18.dp) else Modifier),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .then(if (blurEnabled) Modifier.blur(18.dp) else Modifier),
                     )
                     if (meme.imageCount > 1 || meme.images.size > 1) {
                         BadgePill(
@@ -1184,11 +1224,14 @@ private fun MeStreamCard(
                 }
             }
             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val snippet = (meme.title?.takeIf { it.isNotBlank() }
-                    ?: meme.text?.takeIf { it.isNotBlank() }
-                    ?: meme.body?.takeIf { it.isNotBlank() }
-                    ?: meme.caption?.takeIf { it.isNotBlank() }
-                    ?: "No.${meme.id}").trim()
+                val snippet =
+                    (
+                        meme.title?.takeIf { it.isNotBlank() }
+                            ?: meme.text?.takeIf { it.isNotBlank() }
+                            ?: meme.body?.takeIf { it.isNotBlank() }
+                            ?: meme.caption?.takeIf { it.isNotBlank() }
+                            ?: "No.${meme.id}"
+                    ).trim()
                 Text(snippet, color = palette.text, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 16.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("♥ ${meme.likeCount.coerceAtLeast(meme.likes)} · 💬 ${meme.comments}", color = palette.muted, fontSize = 10.sp)
@@ -1224,14 +1267,16 @@ fun PrivacyStealthSettingsContent(
                 Surface(
                     color = if (selected) palette.primary.copy(alpha = 0.08f) else palette.surface2.copy(alpha = 0.6f),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onChangeDisguise(mode) },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onChangeDisguise(mode) },
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1260,10 +1305,11 @@ fun PrivacyStealthSettingsContent(
                     selected = themeMode == mode,
                     onClick = { onChangeTheme(mode) },
                     label = { Text(mode.displayLabel(uiStyle), fontSize = 12.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = palette.primary,
-                        selectedLabelColor = palette.onPrimary,
-                    ),
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = palette.primary,
+                            selectedLabelColor = palette.onPrimary,
+                        ),
                 )
             }
         }
@@ -1305,10 +1351,11 @@ fun PrivacyStealthSettingsContent(
                     selected = privacyConfig.blurShortcut == gesture,
                     onClick = { onUpdatePrivacyConfig(privacyConfig.copy(blurShortcut = gesture)) },
                     label = { Text(gesture.label, fontSize = 11.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = palette.primary,
-                        selectedLabelColor = palette.onPrimary,
-                    ),
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = palette.primary,
+                            selectedLabelColor = palette.onPrimary,
+                        ),
                 )
             }
         }
@@ -1348,10 +1395,11 @@ fun PrivacyStealthSettingsContent(
                     selected = privacyConfig.bossVolumeShortcut == gesture,
                     onClick = { onUpdatePrivacyConfig(privacyConfig.copy(bossVolumeShortcut = gesture)) },
                     label = { Text(gesture.label, fontSize = 11.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = palette.primary,
-                        selectedLabelColor = palette.onPrimary,
-                    ),
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = palette.primary,
+                            selectedLabelColor = palette.onPrimary,
+                        ),
                 )
             }
         }
@@ -1370,18 +1418,18 @@ fun PrivacyStealthSettingsContent(
                         Surface(
                             color = if (selected) palette.primary.copy(alpha = 0.12f) else palette.surface2.copy(alpha = 0.72f),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .border(
-                                    width = if (selected) 1.5.dp else 1.dp,
-                                    color = if (selected) palette.primary else palette.line.copy(alpha = 0.6f),
-                                    shape = RoundedCornerShape(12.dp),
-                                )
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable {
-                                    applyLauncherIconAlias(context, alias)
-                                    onChangeIconAlias(alias)
-                                },
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .border(
+                                        width = if (selected) 1.5.dp else 1.dp,
+                                        color = if (selected) palette.primary else palette.line.copy(alpha = 0.6f),
+                                        shape = RoundedCornerShape(12.dp),
+                                    ).clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        applyLauncherIconAlias(context, alias)
+                                        onChangeIconAlias(alias)
+                                    },
                         ) {
                             Column(
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 9.dp),
@@ -1391,9 +1439,10 @@ fun PrivacyStealthSettingsContent(
                                 Image(
                                     painter = painterResource(alias.previewDrawableRes()),
                                     contentDescription = alias.title,
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(RoundedCornerShape(9.dp)),
+                                    modifier =
+                                        Modifier
+                                            .size(34.dp)
+                                            .clip(RoundedCornerShape(9.dp)),
                                 )
                                 Text(
                                     text = alias.title,

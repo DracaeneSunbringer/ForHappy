@@ -15,11 +15,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CosmeticsParityTest {
-
     @Test
     fun remDualFormBubbleAndTitleRenderParity() {
         val remSkin = BadgeAndCosmeticRegistry.resolveCommunitySkinMeta("rem-dual-form")!!
-        val remBubbleCss = """
+        val remBubbleCss =
+            """
             @property --phase { syntax: "<number>"; inherits: true; initial-value: 0; }
             @property --burst { syntax: "<number>"; inherits: true; initial-value: 0; }
             @keyframes rem-dual-cycle {
@@ -62,8 +62,9 @@ class CosmeticsParityTest {
               background: url("data:image/webp;base64,REMNIGHT") center / contain no-repeat;
               mask-image: linear-gradient(90deg, rgba(0, 0, 0, round(var(--phase))), rgba(0, 0, 0, round(var(--phase))));
             }
-        """.trimIndent()
-        val remTitleCss = """
+            """.trimIndent()
+        val remTitleCss =
+            """
             @property --phase { syntax: "<number>"; inherits: true; initial-value: 0; }
             @keyframes rem-title-cycle {
               50%, 98.3% { --phase: 1; }
@@ -97,19 +98,20 @@ class CosmeticsParityTest {
               background: url("data:image/webp;base64,TITLENIGHT") center / contain no-repeat;
               opacity: round(var(--phase));
             }
-        """.trimIndent()
+            """.trimIndent()
         ChatBubbleCosmetics.registerParsedCommunityCss("bubble", remSkin.bubbleCssSha!!, remBubbleCss)
         ChatBubbleCosmetics.registerParsedCommunityCss("title", remSkin.titleCssSha!!, remTitleCss)
 
-        val deco = buildJsonObject {
-            put(
-                "community",
-                buildJsonObject {
-                    put("title", JsonPrimitive("rem-dual-form"))
-                    put("bubble", JsonPrimitive("rem-dual-form"))
-                },
-            )
-        }
+        val deco =
+            buildJsonObject {
+                put(
+                    "community",
+                    buildJsonObject {
+                        put("title", JsonPrimitive("rem-dual-form"))
+                        put("bubble", JsonPrimitive("rem-dual-form"))
+                    },
+                )
+            }
 
         val lightBubble = ChatBubbleCosmetics.resolveBubbleFromDeco(deco, isDarkTheme = false)
         assertNotNull(lightBubble)
@@ -120,39 +122,78 @@ class CosmeticsParityTest {
         assertEquals(1, lightBubble.pseudoLayers.size)
         assertTrue(lightBubble.pseudoLayers[0].heightCapToParent)
         assertEquals(1f, lightBubble.pseudoLayers[0].aspectRatio ?: 0f, 0.01f)
-        assertTrue(lightBubble.pseudoLayers[0].bgImagesBottomToTop.firstOrNull()?.sourceUrl?.endsWith(":0") == true)
+        assertTrue(
+            lightBubble.pseudoLayers[0]
+                .bgImagesBottomToTop
+                .firstOrNull()
+                ?.sourceUrl
+                ?.endsWith(":0") == true,
+        )
 
         val darkBubble = ChatBubbleCosmetics.resolveBubbleFromDeco(deco, isDarkTheme = true)
         assertNotNull(darkBubble)
         assertNull(darkBubble?.nineSliceSpec)
         assertEquals(Color(0xFF141F37), darkBubble?.fillColor)
         assertEquals(1, darkBubble?.pseudoLayers?.size)
-        assertTrue(darkBubble?.pseudoLayers?.firstOrNull()?.bgImagesBottomToTop?.firstOrNull()?.sourceUrl?.endsWith(":1") == true)
+        assertTrue(
+            darkBubble
+                ?.pseudoLayers
+                ?.firstOrNull()
+                ?.bgImagesBottomToTop
+                ?.firstOrNull()
+                ?.sourceUrl
+                ?.endsWith(":1") == true,
+        )
 
         val lightId = BadgeAndCosmeticRegistry.resolveEquippedIdentity(decoJson = deco, where = "chat", isDarkTheme = false)
         val darkId = BadgeAndCosmeticRegistry.resolveEquippedIdentity(decoJson = deco, where = "chat", isDarkTheme = true)
         assertEquals("community:rem-dual-form", lightId.title?.key)
         assertNull(lightId.title?.leadingIconUrl)
         assertNull(lightId.title?.trailingIconUrl)
-        assertEquals(1, lightId.title?.communitySpec?.pseudoLayers?.size)
+        assertEquals(
+            1,
+            lightId.title
+                ?.communitySpec
+                ?.pseudoLayers
+                ?.size,
+        )
         assertTrue(
-            lightId.title?.communitySpec?.pseudoLayers?.firstOrNull()
-                ?.bgImagesBottomToTop?.firstOrNull()?.sourceUrl?.endsWith(":0") == true,
+            lightId.title
+                ?.communitySpec
+                ?.pseudoLayers
+                ?.firstOrNull()
+                ?.bgImagesBottomToTop
+                ?.firstOrNull()
+                ?.sourceUrl
+                ?.endsWith(":0") == true,
         )
         assertEquals("#e8f2ff", lightId.title?.bgHex?.lowercase())
         assertEquals("#202b49", darkId.title?.bgHex?.lowercase())
         assertNull(darkId.title?.leadingIconUrl)
-        assertEquals(1, darkId.title?.communitySpec?.pseudoLayers?.size)
+        assertEquals(
+            1,
+            darkId.title
+                ?.communitySpec
+                ?.pseudoLayers
+                ?.size,
+        )
         assertTrue(
-            darkId.title?.communitySpec?.pseudoLayers?.firstOrNull()
-                ?.bgImagesBottomToTop?.firstOrNull()?.sourceUrl?.endsWith(":1") == true,
+            darkId.title
+                ?.communitySpec
+                ?.pseudoLayers
+                ?.firstOrNull()
+                ?.bgImagesBottomToTop
+                ?.firstOrNull()
+                ?.sourceUrl
+                ?.endsWith(":1") == true,
         )
     }
 
     @Test
     fun p3rZeroHourFoolGenericCssParsesBorderImageInheritAndAspectRatio() {
         val p3rSkin = BadgeAndCosmeticRegistry.resolveCommunitySkinMeta("p3r-zero-hour-fool")!!
-        val p3rBubbleCss = """
+        val p3rBubbleCss =
+            """
             .cskin-bubble-p3r-zero-hour-fool {
               border-image-source: url("data:image/webp;base64,P3R");
               border-image-width: 0;
@@ -181,11 +222,12 @@ class CosmeticsParityTest {
                 linear-gradient(90deg, rgba(255,255,255,0.2), transparent) 0 0 / 12px 100% repeat-y,
                 radial-gradient(circle at 90% 20%, rgba(82,214,255,0.25), transparent);
             }
-        """.trimIndent()
+            """.trimIndent()
         ChatBubbleCosmetics.registerParsedCommunityCss("bubble", p3rSkin.bubbleCssSha!!, p3rBubbleCss)
-        val p3rDeco = buildJsonObject {
-            put("community", buildJsonObject { put("bubble", JsonPrimitive("p3r-zero-hour-fool")) })
-        }
+        val p3rDeco =
+            buildJsonObject {
+                put("community", buildJsonObject { put("bubble", JsonPrimitive("p3r-zero-hour-fool")) })
+            }
         val style = ChatBubbleCosmetics.resolveBubbleFromDeco(p3rDeco, isDarkTheme = false)!!
         assertNull(style.nineSliceSpec)
         assertEquals(BubbleShapeKind.Rounded(4.5f, 15f, 15f, 15f), style.shapeKind)
@@ -198,16 +240,17 @@ class CosmeticsParityTest {
     @Test
     fun brandNewUnknownCommunitySubmissionRendersWithoutCodeChanges() {
         val unknownSlug = "brand-new-2099"
-        val preDeco = buildJsonObject {
-            put(
-                "community",
-                buildJsonObject {
-                    put("title", JsonPrimitive(unknownSlug))
-                    put("badge", JsonPrimitive(unknownSlug))
-                    put("bubble", JsonPrimitive(unknownSlug))
-                },
-            )
-        }
+        val preDeco =
+            buildJsonObject {
+                put(
+                    "community",
+                    buildJsonObject {
+                        put("title", JsonPrimitive(unknownSlug))
+                        put("badge", JsonPrimitive(unknownSlug))
+                        put("bubble", JsonPrimitive(unknownSlug))
+                    },
+                )
+            }
         val preIdentity = BadgeAndCosmeticRegistry.resolveEquippedIdentity(decoJson = preDeco, where = "chat")
         assertEquals("catalog:$unknownSlug", preIdentity.title?.dynamicCssSpec)
         assertEquals("catalog:$unknownSlug", preIdentity.badge?.dynamicCssSpec)
@@ -215,7 +258,8 @@ class CosmeticsParityTest {
         val preBubble = ChatBubbleCosmetics.resolveBubbleFromDeco(preDeco)
         assertEquals("catalog:$unknownSlug", preBubble?.dynamicCssSpec)
 
-        val catalogJson = """
+        val catalogJson =
+            """
             {
               "entries": [
                 {
@@ -230,19 +274,21 @@ class CosmeticsParityTest {
                 }
               ]
             }
-        """.trimIndent()
+            """.trimIndent()
         BadgeAndCosmeticRegistry.updateCommunitySkinsCatalog(catalogJson)
         val syncedIdentity = BadgeAndCosmeticRegistry.resolveEquippedIdentity(decoJson = preDeco, where = "chat")
         assertTrue(syncedIdentity.badge?.art is BadgeArtKind.CommunityCssBadge)
-        val newTitleCss = """
+        val newTitleCss =
+            """
             .cskin-title-$unknownSlug {
               background: linear-gradient(90deg, #0ea5e9, #6366f1);
               color: #ffffff;
               padding: 2px 10px;
               border-radius: 999px;
             }
-        """.trimIndent()
-        val newBubbleCss = """
+            """.trimIndent()
+        val newBubbleCss =
+            """
             .cskin-bubble-$unknownSlug {
               background: #0f172a;
               border: 2px solid #38bdf8;
@@ -250,7 +296,7 @@ class CosmeticsParityTest {
               color: #e0f2fe;
               padding: 8px 14px;
             }
-        """.trimIndent()
+            """.trimIndent()
         assertTrue(ChatBubbleCosmetics.registerParsedCommunityCss("title", "t2099sha", newTitleCss))
         assertTrue(ChatBubbleCosmetics.registerParsedCommunityCss("bubble", "u2099sha", newBubbleCss))
 
@@ -266,7 +312,8 @@ class CosmeticsParityTest {
     @Test
     fun exact16050FloorDecoResolvesTitleLabelBadgeAndRemBubble() {
         val blackSkin = BadgeAndCosmeticRegistry.resolveCommunitySkinMeta("laowu-dispatch-black")!!
-        val blackTitleCss = """
+        val blackTitleCss =
+            """
             .cskin-title-laowu-dispatch-black {
               background: linear-gradient(135deg, #ffe88f, #ffd43b);
               color: #392b1c;
@@ -276,27 +323,29 @@ class CosmeticsParityTest {
             .cskin-title-laowu-dispatch-black::after {
               content: "俺拾的嘞";
             }
-        """.trimIndent()
+            """.trimIndent()
         ChatBubbleCosmetics.registerParsedCommunityCss("title", blackSkin.titleCssSha!!, blackTitleCss)
 
-        val deco16050 = buildJsonObject {
-            put(
-                "community",
-                buildJsonObject {
-                    put("title", JsonPrimitive("laowu-dispatch-black"))
-                    put("bubble", JsonPrimitive("rem-dual-form"))
-                },
-            )
-            put("bd", JsonPrimitive("scratch_draws"))
-            put("bs", JsonPrimitive("all"))
-            put("sc", JsonPrimitive("all"))
-        }
+        val deco16050 =
+            buildJsonObject {
+                put(
+                    "community",
+                    buildJsonObject {
+                        put("title", JsonPrimitive("laowu-dispatch-black"))
+                        put("bubble", JsonPrimitive("rem-dual-form"))
+                    },
+                )
+                put("bd", JsonPrimitive("scratch_draws"))
+                put("bs", JsonPrimitive("all"))
+                put("sc", JsonPrimitive("all"))
+            }
 
-        val identity = BadgeAndCosmeticRegistry.resolveEquippedIdentity(
-            decoJson = deco16050,
-            where = "chat",
-            isDarkTheme = true,
-        )
+        val identity =
+            BadgeAndCosmeticRegistry.resolveEquippedIdentity(
+                decoJson = deco16050,
+                where = "chat",
+                isDarkTheme = true,
+            )
         assertEquals("community:laowu-dispatch-black", identity.title?.key)
         assertEquals("俺拾的嘞", identity.title?.label)
         assertEquals("scratch_draws", identity.badge?.id)
@@ -308,7 +357,8 @@ class CosmeticsParityTest {
 
     @Test
     fun shadowDaoAndShadowPathTitleCssParseNineSliceWithoutInlineLightUrl() {
-        val shadowDaoTitleCss = """
+        val shadowDaoTitleCss =
+            """
             .cskin-title-shadow-dao {
               border-image-slice: 14 28 14 28 fill;
               border-image-width: 7px 14px 7px 14px;
@@ -318,7 +368,7 @@ class CosmeticsParityTest {
               border-image-source: url("data:image/png;base64,AAAA");
               color: #f3efe6;
             }
-        """.trimIndent()
+            """.trimIndent()
         val parsedDao = ChatBubbleCosmetics.parseCommunityTitleCss(shadowDaoTitleCss)
         assertNotNull(parsedDao)
         assertTrue(parsedDao?.hasNineSlice == true)
@@ -326,7 +376,8 @@ class CosmeticsParityTest {
         assertEquals(28f, parsedDao?.sliceRight ?: 0f, 0.01f)
         assertTrue(parsedDao?.darkHasImageVariant == true)
 
-        val shadowPathTitleCss = """
+        val shadowPathTitleCss =
+            """
             .cskin-title-shadow-path {
               border-image-slice: 16 32 16 32 fill;
               border-image-width: 8px 16px 8px 16px;
@@ -336,7 +387,7 @@ class CosmeticsParityTest {
               border-image-source: url("data:image/png;base64,BBBB");
               color: #f2f7f8;
             }
-        """.trimIndent()
+            """.trimIndent()
         val parsedPath = ChatBubbleCosmetics.parseCommunityTitleCss(shadowPathTitleCss)
         assertNotNull(parsedPath)
         assertTrue(parsedPath?.hasNineSlice == true)
@@ -346,11 +397,12 @@ class CosmeticsParityTest {
     @Test
     fun bsPostOnlyGatesCustomBadgeWhileFtIgnoresScPost() {
         // Case A1: `bs = "post"` hides custom `bd` in chat even when `sc = "all"`
-        val bdGatedDeco = buildJsonObject {
-            put("bd", JsonPrimitive("scratch_draws"))
-            put("bs", JsonPrimitive("post"))
-            put("sc", JsonPrimitive("all"))
-        }
+        val bdGatedDeco =
+            buildJsonObject {
+                put("bd", JsonPrimitive("scratch_draws"))
+                put("bs", JsonPrimitive("post"))
+                put("sc", JsonPrimitive("all"))
+            }
         assertNull(BadgeAndCosmeticRegistry.resolveEquippedIdentity(decoJson = bdGatedDeco, where = "chat").badge)
         assertEquals(
             "scratch_draws",
@@ -358,32 +410,34 @@ class CosmeticsParityTest {
         )
 
         // Case A2: `sc = "post"` does NOT hide custom `bd` in chat when `bs = "all"`
-        val scPostBdAllDeco = buildJsonObject {
-            put("bd", JsonPrimitive("scratch_draws"))
-            put("bs", JsonPrimitive("all"))
-            put("sc", JsonPrimitive("post"))
-        }
+        val scPostBdAllDeco =
+            buildJsonObject {
+                put("bd", JsonPrimitive("scratch_draws"))
+                put("bs", JsonPrimitive("all"))
+                put("sc", JsonPrimitive("post"))
+            }
         assertEquals(
             "scratch_draws",
             BadgeAndCosmeticRegistry.resolveEquippedIdentity(decoJson = scPostBdAllDeco, where = "chat").badge?.id,
         )
 
         // Case B: `ft = "gemini"` ignores `sc = "post"`, whereas `community` follows `sc = "post"`
-        val raffleAndCommDeco = buildJsonObject {
-            put("ft", JsonPrimitive("gemini"))
-            put("fn", JsonPrimitive(100))
-            put("fl", JsonPrimitive(50))
-            put("bd", JsonPrimitive("scratch_draws"))
-            put("bs", JsonPrimitive("post"))
-            put("sc", JsonPrimitive("post"))
-            put(
-                "community",
-                buildJsonObject {
-                    put("title", JsonPrimitive("laowu-dispatch-black"))
-                    put("bubble", JsonPrimitive("rem-dual-form"))
-                },
-            )
-        }
+        val raffleAndCommDeco =
+            buildJsonObject {
+                put("ft", JsonPrimitive("gemini"))
+                put("fn", JsonPrimitive(100))
+                put("fl", JsonPrimitive(50))
+                put("bd", JsonPrimitive("scratch_draws"))
+                put("bs", JsonPrimitive("post"))
+                put("sc", JsonPrimitive("post"))
+                put(
+                    "community",
+                    buildJsonObject {
+                        put("title", JsonPrimitive("laowu-dispatch-black"))
+                        put("bubble", JsonPrimitive("rem-dual-form"))
+                    },
+                )
+            }
         val chatId = BadgeAndCosmeticRegistry.resolveEquippedIdentity(decoJson = raffleAndCommDeco, where = "chat")
         assertEquals("raffle:gemini", chatId.title?.key)
         assertEquals("ft:gemini", chatId.badge?.id)
@@ -415,7 +469,8 @@ class CosmeticsParityTest {
 
     @Test
     fun gushenYinpaPureCssBubbleParsesWithoutFallingBackToNineSlice() {
-        val css = """
+        val css =
+            """
             .cskin-bubble-gushen-yinpa {
               min-height: 40px;
               border-radius: 18px;
@@ -435,7 +490,7 @@ class CosmeticsParityTest {
               border-color: #ffe65b;
               color: #fff3b0;
             }
-        """.trimIndent()
+            """.trimIndent()
         val parsed = ChatBubbleCosmetics.parseCommunityBubbleCss(css)
         assertNotNull(parsed)
         assertFalse(parsed!!.isNineSlice)
@@ -449,9 +504,10 @@ class CosmeticsParityTest {
         assertNotNull(cssSha)
         assertTrue(ChatBubbleCosmetics.registerParsedCommunityCss("bubble", cssSha!!, css))
 
-        val deco = buildJsonObject {
-            put("community", buildJsonObject { put("bubble", JsonPrimitive("gushen-yinpa")) })
-        }
+        val deco =
+            buildJsonObject {
+                put("community", buildJsonObject { put("bubble", JsonPrimitive("gushen-yinpa")) })
+            }
         val resolved = ChatBubbleCosmetics.resolveBubbleFromDeco(deco, isDarkTheme = true)
         assertNotNull(resolved)
         assertNull(resolved?.nineSliceSpec)
@@ -461,7 +517,8 @@ class CosmeticsParityTest {
     @Test
     fun remDualFormTimelineAnimatesBetweenDayAndNight() {
         val remSkin = BadgeAndCosmeticRegistry.resolveCommunitySkinMeta("rem-dual-form")!!
-        val remBubbleCss = """
+        val remBubbleCss =
+            """
             @property --phase { syntax: "<number>"; inherits: true; initial-value: 0; }
             @property --burst { syntax: "<number>"; inherits: true; initial-value: 0; }
             @keyframes rem-dual-cycle {
@@ -504,8 +561,9 @@ class CosmeticsParityTest {
               background: url("data:image/webp;base64,REMNIGHT") center / contain no-repeat;
               mask-image: linear-gradient(90deg, rgba(0, 0, 0, round(var(--phase))), rgba(0, 0, 0, round(var(--phase))));
             }
-        """.trimIndent()
-        val remTitleCss = """
+            """.trimIndent()
+        val remTitleCss =
+            """
             @property --phase { syntax: "<number>"; inherits: true; initial-value: 0; }
             @keyframes rem-title-cycle {
               50%, 98.3% { --phase: 1; }
@@ -539,19 +597,20 @@ class CosmeticsParityTest {
               background: url("data:image/webp;base64,TITLENIGHT") center / contain no-repeat;
               opacity: round(var(--phase));
             }
-        """.trimIndent()
+            """.trimIndent()
         ChatBubbleCosmetics.registerParsedCommunityCss("bubble", remSkin.bubbleCssSha!!, remBubbleCss)
         ChatBubbleCosmetics.registerParsedCommunityCss("title", remSkin.titleCssSha!!, remTitleCss)
 
-        val deco = buildJsonObject {
-            put(
-                "community",
-                buildJsonObject {
-                    put("title", JsonPrimitive("rem-dual-form"))
-                    put("bubble", JsonPrimitive("rem-dual-form"))
-                },
-            )
-        }
+        val deco =
+            buildJsonObject {
+                put(
+                    "community",
+                    buildJsonObject {
+                        put("title", JsonPrimitive("rem-dual-form"))
+                        put("bubble", JsonPrimitive("rem-dual-form"))
+                    },
+                )
+            }
         val resolvedBubble = ChatBubbleCosmetics.resolveBubbleFromDeco(deco, isDarkTheme = false)!!
         assertEquals(Color(0xFFE8F2FF), resolvedBubble.fillColor)
         val bubbleTimeline = resolvedBubble.animationTimeline
@@ -570,7 +629,8 @@ class CosmeticsParityTest {
 
     @Test
     fun keyframeUrlSwapAndCustomVarMotionPopulatePseudoTimelines() {
-        val swapCss = """
+        val swapCss =
+            """
             @keyframes tentacle-swap {
               0%, 100% { background-image: url("https://example.com/tentacle_a.webp"); }
               50% { background-image: url("https://example.com/tentacle_b.webp"); }
@@ -591,7 +651,7 @@ class CosmeticsParityTest {
               background: url("https://example.com/tentacle_a.webp") center / contain no-repeat;
               animation: tentacle-swap 2s steps(1) infinite;
             }
-        """.trimIndent()
+            """.trimIndent()
         val urls = ChatBubbleCosmetics.extractAllCssImageUrls(swapCss)
         assertTrue(urls.contains("https://example.com/tentacle_a.webp"))
         assertTrue(urls.contains("https://example.com/tentacle_b.webp"))
@@ -600,13 +660,15 @@ class CosmeticsParityTest {
         assertEquals(1, parsedSwap.pseudoLayers.size)
         val swapLayer = parsedSwap.pseudoLayers[0]
         assertEquals(2_000L, swapLayer.timelinePeriodMs)
-        val swappedIdxCount = swapLayer.timelineFrames
-            .mapNotNull { it.bgImagesBottomToTop.firstOrNull()?.urlIdx }
-            .distinct()
-            .size
+        val swappedIdxCount =
+            swapLayer.timelineFrames
+                .mapNotNull { it.bgImagesBottomToTop.firstOrNull()?.urlIdx }
+                .distinct()
+                .size
         assertTrue("Keyframe url() swap should produce >= 2 distinct URL indices", swappedIdxCount >= 2)
 
-        val customVarCss = """
+        val customVarCss =
+            """
             @property --look-x { syntax: "<length>"; inherits: true; initial-value: 0px; }
             @keyframes buddy-look {
               0%, 100% { --look-x: 0px; }
@@ -629,20 +691,22 @@ class CosmeticsParityTest {
               transform: translateX(var(--look-x));
               background: url("https://example.com/buddy.webp") center / contain no-repeat;
             }
-        """.trimIndent()
+            """.trimIndent()
         val parsedVar = ChatBubbleCosmetics.parseCommunityBubbleCss(customVarCss)!!
         assertEquals(1, parsedVar.pseudoLayers.size)
         assertEquals(4_000L, parsedVar.timelinePeriodMs)
-        val distinctX = parsedVar.timelineFrames
-            .mapNotNull { it.pseudoLayers.firstOrNull()?.offsetXDp }
-            .distinct()
+        val distinctX =
+            parsedVar.timelineFrames
+                .mapNotNull { it.pseudoLayers.firstOrNull()?.offsetXDp }
+                .distinct()
         assertTrue("Custom --var timeline should drive pseudo offsetXDp across frames: $distinctX", distinctX.size >= 2)
         assertTrue(distinctX.any { it >= 7f })
     }
 
     @Test
     fun keyframeTransformOpacityAndSpriteBadgeStepsParseGenerically() {
-        val visualCss = """
+        val visualCss =
+            """
             @keyframes float-pulse {
               0% { transform: translate(0px, 0px) scale(1) rotate(0deg); opacity: 1; }
               50% { transform: translate(4px, -6px) scale(1.2) rotate(12deg); opacity: 0.4; }
@@ -664,7 +728,7 @@ class CosmeticsParityTest {
               background: url("https://example.com/spark.webp") center / contain no-repeat;
               animation: float-pulse 2s linear infinite;
             }
-        """.trimIndent()
+            """.trimIndent()
         val parsedVisual = ChatBubbleCosmetics.parseCommunityBubbleCss(visualCss)!!
         val tracks = parsedVisual.pseudoLayers.first().visualAnim
         assertTrue("visualAnim tracks should be parsed from @keyframes", tracks.isNotEmpty())
@@ -679,7 +743,8 @@ class CosmeticsParityTest {
         assertEquals(12f, atHalf.rotateDeg, 0.2f)
         assertEquals(0.4f, atHalf.opacity ?: 0f, 0.05f)
 
-        val spriteBadgeCss = """
+        val spriteBadgeCss =
+            """
             @keyframes badge-spin {
               0% { background-position: 0% 0%; }
               100% { background-position: -400% 0%; }
@@ -690,98 +755,311 @@ class CosmeticsParityTest {
               background: url("https://example.com/sprite.png") 0% 0% / 400% 100% no-repeat;
               animation: badge-spin 0.8s steps(4, end) infinite;
             }
-        """.trimIndent()
+            """.trimIndent()
         val parsedBadge = ChatBubbleCosmetics.parseCommunityBadgeCss(spriteBadgeCss)!!
         assertEquals(4, parsedBadge.spriteCols)
         assertEquals(800L, parsedBadge.timelinePeriodMs)
-        val spriteCols = parsedBadge.timelineFrames.map { it.spriteCol }.distinct().sorted()
+        val spriteCols =
+            parsedBadge.timelineFrames
+                .map { it.spriteCol }
+                .distinct()
+                .sorted()
         assertEquals(listOf(0, 1, 2, 3), spriteCols)
     }
 
     @Test
     fun chickengunDecoFlagsAndAnimatedRasterHeaderDetection() {
-        val decoWithDisabledMotion = buildJsonObject {
-            put("ft", JsonPrimitive("chickengun"))
-            put("fn", JsonPrimitive(3500))
-            put("cg_motion", JsonPrimitive(false))
-            put("cg_fire", JsonPrimitive(false))
-        }
-        val resolvedDisabled = ChatBubbleCosmetics.resolveBubbleFromDeco(
-            deco = decoWithDisabledMotion,
-            isDarkTheme = false,
-            nowSec = 1_000_000L,
-        )
+        val decoWithDisabledMotion =
+            buildJsonObject {
+                put("ft", JsonPrimitive("chickengun"))
+                put("fn", JsonPrimitive(3500))
+                put("cg_motion", JsonPrimitive(false))
+                put("cg_fire", JsonPrimitive(false))
+            }
+        val resolvedDisabled =
+            ChatBubbleCosmetics.resolveBubbleFromDeco(
+                deco = decoWithDisabledMotion,
+                isDarkTheme = false,
+                nowSec = 1_000_000L,
+            )
         val ornamentDisabled = resolvedDisabled?.ornament as? BubbleOrnament.RaffleChickengun
         assertNotNull(ornamentDisabled)
         assertFalse(ornamentDisabled!!.cgMotion)
         assertFalse(ornamentDisabled.cgFire)
 
-        val decoDefaultEnabled = buildJsonObject {
-            put("ft", JsonPrimitive("chickengun"))
-            put("fn", JsonPrimitive(3500))
-        }
-        val resolvedDefault = ChatBubbleCosmetics.resolveBubbleFromDeco(
-            deco = decoDefaultEnabled,
-            isDarkTheme = false,
-            nowSec = 1_000_000L,
-        )
+        val decoDefaultEnabled =
+            buildJsonObject {
+                put("ft", JsonPrimitive("chickengun"))
+                put("fn", JsonPrimitive(3500))
+            }
+        val resolvedDefault =
+            ChatBubbleCosmetics.resolveBubbleFromDeco(
+                deco = decoDefaultEnabled,
+                isDarkTheme = false,
+                nowSec = 1_000_000L,
+            )
         val ornamentDefault = resolvedDefault?.ornament as? BubbleOrnament.RaffleChickengun
         assertNotNull(ornamentDefault)
         assertTrue(ornamentDefault!!.cgMotion)
         assertTrue(ornamentDefault.cgFire)
 
         // Minimal animated WebP (`RIFF....WEBP` + `VP8X` with anim bit 0x02) vs static VP8L WebP
-        val animWebp = byteArrayOf(
-            'R'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(), 'F'.code.toByte(),
-            22, 0, 0, 0,
-            'W'.code.toByte(), 'E'.code.toByte(), 'B'.code.toByte(), 'P'.code.toByte(),
-            'V'.code.toByte(), 'P'.code.toByte(), '8'.code.toByte(), 'X'.code.toByte(),
-            10, 0, 0, 0,
-            0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        )
-        val staticWebp = byteArrayOf(
-            'R'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(), 'F'.code.toByte(),
-            20, 0, 0, 0,
-            'W'.code.toByte(), 'E'.code.toByte(), 'B'.code.toByte(), 'P'.code.toByte(),
-            'V'.code.toByte(), 'P'.code.toByte(), '8'.code.toByte(), 'L'.code.toByte(),
-            8, 0, 0, 0,
-            0x2F, 0, 0, 0, 0, 0, 0, 0,
-        )
+        val animWebp =
+            byteArrayOf(
+                'R'.code.toByte(),
+                'I'.code.toByte(),
+                'F'.code.toByte(),
+                'F'.code.toByte(),
+                22,
+                0,
+                0,
+                0,
+                'W'.code.toByte(),
+                'E'.code.toByte(),
+                'B'.code.toByte(),
+                'P'.code.toByte(),
+                'V'.code.toByte(),
+                'P'.code.toByte(),
+                '8'.code.toByte(),
+                'X'.code.toByte(),
+                10,
+                0,
+                0,
+                0,
+                0x02,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+            )
+        val staticWebp =
+            byteArrayOf(
+                'R'.code.toByte(),
+                'I'.code.toByte(),
+                'F'.code.toByte(),
+                'F'.code.toByte(),
+                20,
+                0,
+                0,
+                0,
+                'W'.code.toByte(),
+                'E'.code.toByte(),
+                'B'.code.toByte(),
+                'P'.code.toByte(),
+                'V'.code.toByte(),
+                'P'.code.toByte(),
+                '8'.code.toByte(),
+                'L'.code.toByte(),
+                8,
+                0,
+                0,
+                0,
+                0x2F,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+            )
         assertTrue(isAnimatedRasterBytes(animWebp))
         assertFalse(isAnimatedRasterBytes(staticWebp))
 
         // Multi-frame GIF89a (2 image descriptors) vs single-frame GIF89a
-        val animGif = byteArrayOf(
-            'G'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(), '8'.code.toByte(), '9'.code.toByte(), 'a'.code.toByte(),
-            1, 0, 1, 0, 0, 0, 0,
-            0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 1, 0, 0,
-            0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 1, 0, 0,
-            0x3B,
-        )
-        val staticGif = byteArrayOf(
-            'G'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(), '8'.code.toByte(), '9'.code.toByte(), 'a'.code.toByte(),
-            1, 0, 1, 0, 0, 0, 0,
-            0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 1, 0, 0,
-            0x3B,
-        )
+        val animGif =
+            byteArrayOf(
+                'G'.code.toByte(),
+                'I'.code.toByte(),
+                'F'.code.toByte(),
+                '8'.code.toByte(),
+                '9'.code.toByte(),
+                'a'.code.toByte(),
+                1,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0x2C,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                1,
+                0,
+                0,
+                2,
+                1,
+                0,
+                0,
+                0x2C,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                1,
+                0,
+                0,
+                2,
+                1,
+                0,
+                0,
+                0x3B,
+            )
+        val staticGif =
+            byteArrayOf(
+                'G'.code.toByte(),
+                'I'.code.toByte(),
+                'F'.code.toByte(),
+                '8'.code.toByte(),
+                '9'.code.toByte(),
+                'a'.code.toByte(),
+                1,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0x2C,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                1,
+                0,
+                0,
+                2,
+                1,
+                0,
+                0,
+                0x3B,
+            )
         assertTrue(isAnimatedRasterBytes(animGif))
         assertFalse(isAnimatedRasterBytes(staticGif))
 
         // APNG (`acTL` chunk before `IDAT`) vs static PNG (`IDAT` first)
-        val apng = byteArrayOf(
-            0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 0x0D, 0x0A, 0x1A, 0x0A,
-            0, 0, 0, 13, 'I'.code.toByte(), 'H'.code.toByte(), 'D'.code.toByte(), 'R'.code.toByte(),
-            0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 8, 'a'.code.toByte(), 'c'.code.toByte(), 'T'.code.toByte(), 'L'.code.toByte(),
-            0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0,
-        )
-        val staticPng = byteArrayOf(
-            0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 0x0D, 0x0A, 0x1A, 0x0A,
-            0, 0, 0, 13, 'I'.code.toByte(), 'H'.code.toByte(), 'D'.code.toByte(), 'R'.code.toByte(),
-            0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 4, 'I'.code.toByte(), 'D'.code.toByte(), 'A'.code.toByte(), 'T'.code.toByte(),
-            0, 0, 0, 0, 0, 0, 0, 0,
-        )
+        val apng =
+            byteArrayOf(
+                0x89.toByte(),
+                'P'.code.toByte(),
+                'N'.code.toByte(),
+                'G'.code.toByte(),
+                0x0D,
+                0x0A,
+                0x1A,
+                0x0A,
+                0,
+                0,
+                0,
+                13,
+                'I'.code.toByte(),
+                'H'.code.toByte(),
+                'D'.code.toByte(),
+                'R'.code.toByte(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                8,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                8,
+                'a'.code.toByte(),
+                'c'.code.toByte(),
+                'T'.code.toByte(),
+                'L'.code.toByte(),
+                0,
+                0,
+                0,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+            )
+        val staticPng =
+            byteArrayOf(
+                0x89.toByte(),
+                'P'.code.toByte(),
+                'N'.code.toByte(),
+                'G'.code.toByte(),
+                0x0D,
+                0x0A,
+                0x1A,
+                0x0A,
+                0,
+                0,
+                0,
+                13,
+                'I'.code.toByte(),
+                'H'.code.toByte(),
+                'D'.code.toByte(),
+                'R'.code.toByte(),
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                8,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                4,
+                'I'.code.toByte(),
+                'D'.code.toByte(),
+                'A'.code.toByte(),
+                'T'.code.toByte(),
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+            )
         assertTrue(isAnimatedRasterBytes(apng))
         assertFalse(isAnimatedRasterBytes(staticPng))
     }
