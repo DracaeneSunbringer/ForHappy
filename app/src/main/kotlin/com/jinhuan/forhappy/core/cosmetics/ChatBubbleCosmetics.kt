@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.dp
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.model.ChatBoost
 import com.jinhuan.forhappy.core.model.ChatUser
+import com.jinhuan.forhappy.core.util.HexAlphaOrder
+import com.jinhuan.forhappy.core.util.parseHexColorOrNull
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
@@ -5406,21 +5408,13 @@ object ChatBubbleCosmetics {
         }
     }
 
-    fun parseHexColorPure(hex: String, fallback: Color = Color.Transparent): Color {
-        val clean = hex.trim().removePrefix("#")
-        val expanded = when (clean.length) {
-            3 -> "${clean[0]}${clean[0]}${clean[1]}${clean[1]}${clean[2]}${clean[2]}"
-            4 -> "${clean[3]}${clean[3]}${clean[0]}${clean[0]}${clean[1]}${clean[1]}${clean[2]}${clean[2]}"
-            8 -> {
-                // CSS #RRGGBBAA -> Android ARGB
-                clean.substring(6, 8) + clean.substring(0, 6)
-            }
-            6 -> clean
-            else -> return fallback
-        }
-        val parsed = expanded.toLongOrNull(16) ?: return fallback
-        return if (expanded.length == 6) Color(0xFF000000L or parsed) else Color(parsed)
-    }
+    fun parseHexColorPure(hex: String, fallback: Color = Color.Transparent): Color =
+        parseHexColorOrNull(
+            raw = hex,
+            alphaOrder = HexAlphaOrder.CSS_RGBA,
+            allowShortHex = true,
+            allowAlpha = true,
+        ) ?: fallback
 
     fun hslToColor(hDeg: Float, sPct: Float, lPct: Float, alpha: Float = 1f): Color {
         val h = ((hDeg % 360f) + 360f) % 360f

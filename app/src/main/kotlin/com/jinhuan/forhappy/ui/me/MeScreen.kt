@@ -101,6 +101,7 @@ import com.jinhuan.forhappy.core.update.UpdateStatus
 import com.jinhuan.forhappy.ui.components.BadgeArtIcon
 import com.jinhuan.forhappy.ui.components.BadgeChipView
 import com.jinhuan.forhappy.ui.components.BadgePill
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.ui.components.ForHappyAvatar
 import com.jinhuan.forhappy.ui.components.ForHappyBellIconButton
 import com.jinhuan.forhappy.ui.components.ForHappySearchField
@@ -119,8 +120,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 private val ME_STREAM_TABS = listOf(
@@ -507,7 +506,12 @@ fun MeScreen(
                                             }
                                         }
                                         val joinDate = me.createdAt?.takeIf { it > 0L }?.let {
-                                            " · ${SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).format(Date(it * 1000L))} 加入"
+                                            val formatted = ForHappyTimeFormatters.formatEpochSec(
+                                                epochSec = it,
+                                                formatter = ForHappyTimeFormatters.YYYY_MM_DD_CN,
+                                                zone = ForHappyTimeFormatters.systemZone(),
+                                            )
+                                            " · $formatted 加入"
                                         }.orEmpty()
                                         Text("@${me.username}$joinDate", color = palette.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         me.bio?.takeIf { it.isNotBlank() }?.let { bio ->

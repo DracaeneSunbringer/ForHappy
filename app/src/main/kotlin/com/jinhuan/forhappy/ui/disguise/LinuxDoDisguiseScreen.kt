@@ -42,6 +42,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Reply
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
@@ -55,7 +56,6 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.PushPin
@@ -146,7 +146,7 @@ import com.jinhuan.forhappy.ui.components.RichChatBodyView
 import com.jinhuan.forhappy.ui.components.forHappyInputTextStyle
 import com.jinhuan.forhappy.ui.components.formatUnreadBadgeCount
 import com.jinhuan.forhappy.ui.compose.ComposeMediaStager
-import com.jinhuan.forhappy.ui.compose.ImageMaskEditorScreen
+import com.jinhuan.forhappy.ui.compose.ImageMaskEditorDialog
 import com.jinhuan.forhappy.ui.theme.LocalBossKeyActive
 import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
 import com.jinhuan.forhappy.ui.theme.TABULAR_FONT_FEATURE
@@ -1651,7 +1651,7 @@ fun LinuxDoDisguiseScreen(
                                             fontWeight = FontWeight.Medium,
                                         )
                                         Icon(
-                                            imageVector = if (commentsExpanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowRight,
+                                            imageVector = if (commentsExpanded) Icons.Rounded.KeyboardArrowDown else Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                             contentDescription = null,
                                             tint = lc.muted,
                                             modifier = Modifier.size(16.dp),
@@ -2645,28 +2645,13 @@ private fun LinuxDoComposerSheet(
         }
     }
 
-    if (!bossKeyActive) {
-        maskEditorIndex?.let { startIdx ->
-            if (stagedItems.isNotEmpty()) {
-                Dialog(
-                    onDismissRequest = { maskEditorIndex = null },
-                    properties = FullscreenDialogProperties,
-                ) {
-                    ConfigureFullscreenDialogWindow(darkStatusIcons = false)
-                    ImageMaskEditorScreen(
-                        context = context,
-                        imageItems = stagedItems.toList(),
-                        initialIndex = startIdx,
-                        onItemUpdated = { updated ->
-                            val idx = stagedItems.indexOfFirst { it.id == updated.id }
-                            if (idx >= 0) stagedItems[idx] = updated
-                        },
-                        onDismiss = { maskEditorIndex = null },
-                    )
-                }
-            }
-        }
-    }
+    ImageMaskEditorDialog(
+        bossKeyActive = bossKeyActive,
+        initialIndex = maskEditorIndex,
+        context = context,
+        stagedItems = stagedItems,
+        onDismiss = { maskEditorIndex = null },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -2861,7 +2846,7 @@ private fun LinuxDoPreferencesOverlay(
                                     Text("锁屏文档样式预览", color = lc.text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                     Text("预览只读文档界面并测试长按标题退出手势", color = lc.muted, fontSize = 11.sp)
                                 }
-                                Icon(Icons.Rounded.KeyboardArrowRight, contentDescription = null, tint = lc.muted)
+                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = lc.muted)
                             }
                         }
                     }
