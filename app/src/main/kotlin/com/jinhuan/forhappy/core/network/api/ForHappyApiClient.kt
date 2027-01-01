@@ -90,6 +90,7 @@ import com.jinhuan.forhappy.core.network.media.WebAssetCacheManager
 import com.jinhuan.forhappy.core.network.pet.PetCoexistenceCoordinator
 import com.jinhuan.forhappy.core.network.rust.RustNetManager
 import com.jinhuan.forhappy.core.network.scheduler.RequestSchedulerInterceptor
+import com.jinhuan.forhappy.core.util.sha256Hex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -121,7 +122,6 @@ import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.net.SocketTimeoutException
 import java.net.URLEncoder
-import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -2245,11 +2245,6 @@ class ForHappyApiClient(
             }
         }
     }
-
-    private fun sha256Hex(text: String): String =
-        MessageDigest.getInstance("SHA-256")
-            .digest(text.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
 
     private fun enc(value: String): String = URLEncoder.encode(value, Charsets.UTF_8.name())
 }

@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.model.NOTIF_CATEGORY_TABS
 import com.jinhuan.forhappy.core.model.NOTIF_PREF_OPTIONS
 import com.jinhuan.forhappy.core.model.NotifItem
@@ -88,10 +89,7 @@ import com.jinhuan.forhappy.ui.theme.LocalForHappyPalette
 import com.jinhuan.forhappy.ui.wall.ConfigureFullscreenDialogWindow
 import com.jinhuan.forhappy.ui.wall.DialogBackOwnerScope
 import com.jinhuan.forhappy.ui.wall.FullscreenDialogProperties
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 val NOTIF_PREF_GROUPS: List<Pair<String, List<String>>> = listOf(
     "互动" to listOf("like", "emoji", "reply", "comment", "creply", "mention", "post_at"),
@@ -932,15 +930,22 @@ internal fun formatRelativeNotifTime(atSec: Long, nowMs: Long = System.currentTi
         set(Calendar.MILLISECOND, 0)
     }
     val yesterdayStartMs = todayCal.timeInMillis - 86_400_000L
-    val hm = SimpleDateFormat("HH:mm", Locale.CHINA).format(Date(targetMs))
+    val zone = ForHappyTimeFormatters.systemZone()
+    val hm = ForHappyTimeFormatters.formatEpochMillis(targetMs, ForHappyTimeFormatters.HH_MM_CN, zone)
     if (targetMs >= todayCal.timeInMillis) return "今天 $hm"
     if (targetMs >= yesterdayStartMs) return "昨天 $hm"
     val sameYear = targetCal.get(Calendar.YEAR) == todayCal.get(Calendar.YEAR)
-    val pattern = if (sameYear) "M月d日 HH:mm" else "yyyy年M月d日 HH:mm"
-    return SimpleDateFormat(pattern, Locale.CHINA).format(Date(targetMs))
+    val formatter = if (sameYear) {
+        ForHappyTimeFormatters.M_MONTH_D_DAY_HH_MM_CN
+    } else {
+        ForHappyTimeFormatters.YYYY_YEAR_M_MONTH_D_DAY_HH_MM_CN
+    }
+    return ForHappyTimeFormatters.formatEpochMillis(targetMs, formatter, zone)
 }
 
-private fun formatFullNotifTime(atSec: Long): String {
-    if (atSec <= 0L) return ""
-    return SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA).format(Date(atSec * 1000L))
-}
+private fun formatFullNotifTime(atSec: Long): String =
+    ForHappyTimeFormatters.formatPositiveEpochSec(
+        epochSec = atSec,
+        formatter = ForHappyTimeFormatters.YYYY_MM_DD_HH_MM_CN,
+        zone = ForHappyTimeFormatters.systemZone(),
+    )

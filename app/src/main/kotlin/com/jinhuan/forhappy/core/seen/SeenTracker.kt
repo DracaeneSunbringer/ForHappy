@@ -1,5 +1,6 @@
 package com.jinhuan.forhappy.core.seen
 
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.clock.ServerClock
 import com.jinhuan.forhappy.core.db.ForHappyDatabase
 import com.jinhuan.forhappy.core.model.ForHappyJson
@@ -19,10 +20,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
 
 @Serializable
 private data class DailySeenSnapshot(
@@ -437,10 +434,11 @@ class SeenTracker(
         private fun seenDailyKey(uid: Long): String = "seen-day:$uid"
         private fun seenKnownKey(uid: Long): String = "seen-known:$uid"
 
-        fun dayOfUtc8(epochSec: Long): String {
-            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            sdf.timeZone = TimeZone.getTimeZone("GMT+08:00")
-            return sdf.format(Date(epochSec * 1000L))
-        }
+        fun dayOfUtc8(epochSec: Long): String =
+            ForHappyTimeFormatters.formatEpochSec(
+                epochSec = epochSec,
+                formatter = ForHappyTimeFormatters.YYYY_MM_DD_US,
+                zone = ForHappyTimeFormatters.UTC_PLUS_8,
+            )
     }
 }

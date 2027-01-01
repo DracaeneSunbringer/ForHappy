@@ -127,6 +127,35 @@ private data class DecodedMaskSource(
 )
 
 @Composable
+fun ImageMaskEditorDialog(
+    bossKeyActive: Boolean,
+    initialIndex: Int?,
+    context: Context,
+    stagedItems: MutableList<com.jinhuan.forhappy.core.compose.ComposeTrayItem>,
+    onDismiss: () -> Unit,
+) {
+    if (bossKeyActive) return
+    val startIdx = initialIndex ?: return
+    if (stagedItems.isEmpty()) return
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = FullscreenDialogProperties,
+    ) {
+        ConfigureFullscreenDialogWindow(darkStatusIcons = false)
+        ImageMaskEditorScreen(
+            context = context,
+            imageItems = stagedItems.toList(),
+            initialIndex = startIdx,
+            onItemUpdated = { updated ->
+                val idx = stagedItems.indexOfFirst { it.id == updated.id }
+                if (idx >= 0) stagedItems[idx] = updated
+            },
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+@Composable
 fun ImageMaskEditorScreen(
     context: Context,
     imageItems: List<com.jinhuan.forhappy.core.compose.ComposeTrayItem>,

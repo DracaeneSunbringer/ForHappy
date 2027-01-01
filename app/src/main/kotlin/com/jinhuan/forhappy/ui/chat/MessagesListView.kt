@@ -112,6 +112,7 @@ import com.jinhuan.forhappy.core.model.DecoConfig
 import com.jinhuan.forhappy.core.model.DmThread
 import com.jinhuan.forhappy.core.model.GroupMemberItem
 import com.jinhuan.forhappy.core.model.MeUser
+import com.jinhuan.forhappy.core.clock.ForHappyTimeFormatters
 import com.jinhuan.forhappy.core.model.UnifiedSessionItem
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
 import com.jinhuan.forhappy.core.network.media.MediaUrlRewriter
@@ -136,9 +137,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Unified `消息` Tab Level-0 screen (`02c §1`):
@@ -2032,7 +2030,11 @@ fun ChatHistorySearchDialog(
                     items(results, key = { "hist_srch_${it.id}" }) { m ->
                         val ts = remember(m.createdAt) {
                             runCatching {
-                                SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(m.createdAt * 1000L))
+                                ForHappyTimeFormatters.formatEpochSec(
+                                    epochSec = m.createdAt,
+                                    formatter = ForHappyTimeFormatters.MM_DD_HH_MM_CN,
+                                    zone = ForHappyTimeFormatters.systemZone(),
+                                )
                             }.getOrDefault("")
                         }
                         Surface(
@@ -2104,15 +2106,17 @@ private fun formatSessionTime(epochSec: Long): String {
     val nowSec = ServerClock.serverNowSec()
     val todayDay = (nowSec + 28_800L).floorDiv(86_400L)
     val itemDay = (epochSec + 28_800L).floorDiv(86_400L)
-    val pattern = when {
-        itemDay == todayDay -> "HH:mm"
-        todayDay - itemDay == 1L -> "'昨天' HH:mm"
-        else -> "MM-dd"
+    val formatter = when {
+        itemDay == todayDay -> ForHappyTimeFormatters.HH_MM_CN
+        todayDay - itemDay == 1L -> ForHappyTimeFormatters.YESTERDAY_HH_MM_CN
+        else -> ForHappyTimeFormatters.MM_DD_CN
     }
     return runCatching {
-        SimpleDateFormat(pattern, Locale.CHINA).apply {
-            timeZone = java.util.TimeZone.getTimeZone("Asia/Shanghai")
-        }.format(Date(epochSec * 1000L))
+        ForHappyTimeFormatters.formatEpochSec(
+            epochSec = epochSec,
+            formatter = formatter,
+            zone = ForHappyTimeFormatters.SHANGHAI_ZONE,
+        )
     }.getOrDefault("")
 }
 
