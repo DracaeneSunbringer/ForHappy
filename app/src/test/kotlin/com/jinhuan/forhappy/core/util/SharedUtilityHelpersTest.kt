@@ -4,7 +4,11 @@ import androidx.compose.ui.graphics.Color
 import com.jinhuan.forhappy.core.cosmetics.ChatBubbleCosmetics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
 import com.jinhuan.forhappy.ui.me.parseHexColor as parseMeHexColor
 import com.jinhuan.forhappy.ui.theme.parseHexColorOrNull as parseThemeHexColorOrNull
 
@@ -24,6 +28,64 @@ class SharedUtilityHelpersTest {
             "c2c9a422dcc83403370b667f377dc68a38d2c9667848a12d97e862caf55ad6b6",
             sha256Hex("欢欢"),
         )
+    }
+
+    @Test
+    fun sha256HexByteArrayComputesEmptyKnownAndBinaryDigests() {
+        assertEquals(
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            sha256Hex(ByteArray(0)),
+        )
+        assertEquals(
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            sha256Hex("abc".toByteArray(Charsets.UTF_8)),
+        )
+        assertEquals(
+            sha256Hex("欢欢"),
+            sha256Hex("欢欢".toByteArray(Charsets.UTF_8)),
+        )
+        // Binary bytes including high-bit (>= 0x80) values
+        val binary = byteArrayOf(0x00, 0x0f, 0x7f, 0x80.toByte(), 0xff.toByte())
+        assertEquals(
+            "9d67e63e5d5eba2386e62f2e9b21cb4effaf101a72b0dc4f34772557f0cb96b8",
+            sha256Hex(binary),
+        )
+    }
+
+    @Test
+    fun sha256HexFileComputesEmptyKnownAndMultiChunkDigestsAndPropagatesIoError() {
+        val tempDir = Files.createTempDirectory("forhappy_hash_utils").toFile()
+        val emptyFile = File(tempDir, "empty.bin")
+        val smallFile = File(tempDir, "abc.bin")
+        val largeFile = File(tempDir, "large.bin")
+        val missingFile = File(tempDir, "missing.bin")
+        try {
+            emptyFile.writeBytes(ByteArray(0))
+            assertEquals(
+                "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                sha256Hex(emptyFile),
+            )
+
+            smallFile.writeBytes("abc".toByteArray(Charsets.UTF_8))
+            assertEquals(
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                sha256Hex(smallFile),
+            )
+
+            // Exceed 16 KiB buffer boundary (40 KiB + 123 bytes)
+            val largePayload = ByteArray(40 * 1024 + 123) { idx -> ((idx * 31 + 17) and 0xFF).toByte() }
+            largeFile.writeBytes(largePayload)
+            assertEquals(sha256Hex(largePayload), sha256Hex(largeFile))
+
+            assertThrows(IOException::class.java) {
+                sha256Hex(missingFile)
+            }
+        } finally {
+            emptyFile.delete()
+            smallFile.delete()
+            largeFile.delete()
+            tempDir.delete()
+        }
     }
 
     @Test
