@@ -2,6 +2,7 @@ package com.jinhuan.forhappy.ui.navigation
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -114,7 +115,9 @@ import com.jinhuan.forhappy.core.model.TodayStats
 import com.jinhuan.forhappy.core.navigation.DeepLinkRouter
 import com.jinhuan.forhappy.core.navigation.DeepLinkTarget
 import com.jinhuan.forhappy.core.navigation.SharedIncomingPayload
+import com.jinhuan.forhappy.core.navigation.StealthExemptionGate
 import com.jinhuan.forhappy.core.network.api.ForHappyApiClient
+import com.jinhuan.forhappy.core.network.api.MeFetchResult
 import com.jinhuan.forhappy.core.update.UpdateStatus
 import com.jinhuan.forhappy.ui.chat.ChatNotificationJump
 import com.jinhuan.forhappy.ui.chat.ChatScreen
@@ -152,6 +155,7 @@ import com.jinhuan.forhappy.ui.wall.MemeDetailModal
 import com.jinhuan.forhappy.ui.wall.WallScreen
 import com.jinhuan.forhappy.ui.web.LoginWebSheet
 import com.jinhuan.forhappy.ui.web.ShelllessWebScreen
+import com.jinhuan.forhappy.ui.web.WebSecurityPolicies
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -183,6 +187,7 @@ fun ForHappyShell(
     privacyConfig: PrivacyStealthConfig,
     bossKeyActive: Boolean,
     privacyShieldEnabled: Boolean,
+    pauseCosmeticAnimations: Boolean = false,
     activeIconAlias: AppIconAlias,
     incomingIntents: Flow<Intent> = emptyFlow(),
     onChangeTheme: (AppThemeMode) -> Unit,
@@ -192,6 +197,7 @@ fun ForHappyShell(
     onUpdatePrivacyConfig: (PrivacyStealthConfig) -> Unit,
     onSetBossKeyActive: (Boolean) -> Unit,
     onTogglePrivacyShield: (Boolean) -> Unit,
+    onTogglePauseCosmeticAnimations: (Boolean) -> Unit = {},
     onChangeIconAlias: (AppIconAlias) -> Unit,
 ) {
     val palette = LocalForHappyPalette.current
@@ -266,6 +272,9 @@ fun ForHappyShell(
 
     val currentBossActive by rememberUpdatedState(bossKeyActive)
     val currentDisguise by rememberUpdatedState(effectiveDisguise)
+    var pendingExpiredLoginPrompt by remember { mutableStateOf(false) }
+    var lastPausedAtMs by remember { mutableLongStateOf(0L) }
+    var lastResumeSessionCheckAtMs by remember { mutableLongStateOf(0L) }
 
     suspend fun refreshNotifsSuspend(targetUserId: Long? = me?.id) {
         val uid = targetUserId ?: return
@@ -347,7 +356,28 @@ fun ForHappyShell(
             scope = scope,
             hasSessionCookie = { api.cookieJar.hasSessionCookieFor() },
             fetchCommunitySkinsCatalog = { api.fetchCommunitySkinsCatalog() },
-            fetchMe = { api.fetchMe() },
+            fetchMe = {
+                when (val meResult = api.fetchMeWithStatus()) {
+                    is MeFetchResult.Authenticated -> {
+                        pendingExpiredLoginPrompt = false
+                        meResult.user
+                    }
+                    is MeFetchResult.Unauthorized -> {
+                        api.clearLocalSessionState()
+                        me = null
+                        notifs = emptyList()
+                        notifUnreadCount = 0
+                        showNotifsSheet = false
+                        todayStats = null
+                        chatController.resetSession()
+                        null
+                    }
+                    is MeFetchResult.Error -> {
+                        // Keep cached `me` intact when offline, gateway starting, or server 5xx.
+                        me
+                    }
+                }
+            },
             scanDynamicTopbarModules = { api.scanDynamicTopbarModules() },
             loadPinnedHubIds = { scanned -> loadPinnedHubIds(api, resolveHubCatalog(scanned)) },
             fetchNotices = { api.fetchNotices() },
@@ -373,23 +403,24 @@ fun ForHappyShell(
     }
 
     fun openSmartRoute(rawRoute: String, title: String = "探索页面") {
-        val clean = rawRoute.trim()
-        if (clean.isBlank()) return
-        val pathOnly = when {
-            clean.startsWith("http://", ignoreCase = true) || clean.startsWith("https://", ignoreCase = true) -> {
-                val uri = runCatching { android.net.Uri.parse(clean) }.getOrNull()
-                val host = uri?.host?.lowercase().orEmpty()
-                if (host != "52dmeme.com" && host != "www.52dmeme.com" && host != "cc.52dmeme.com") {
-                    webLinkModalTitle = title.takeIf { it != "探索页面" }
-                    webLinkModalUrl = clean
-                    return
+        val resolved = WebSecurityPolicies.resolveSmartRouteTarget(rawRoute)
+        val (clean, pathOnly) = when (resolved) {
+            WebSecurityPolicies.SmartRouteTarget.Blocked -> return
+            is WebSecurityPolicies.SmartRouteTarget.ExternalBrowser -> {
+                StealthExemptionGate.markInternalJump()
+                val launched = runCatching {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(resolved.url))
+                        .addCategory(Intent.CATEGORY_BROWSABLE)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(intent)
                 }
-                uri?.path.orEmpty()
+                if (launched.isFailure) {
+                    StealthExemptionGate.clear()
+                }
+                return
             }
-            else -> clean.substringBefore('?').substringBefore('#')
-        }.let { p ->
-            val withSlash = if (p.startsWith("/")) p else "/$p"
-            if (withSlash.length > 1) withSlash.trimEnd('/') else withSlash
+            is WebSecurityPolicies.SmartRouteTarget.InternalRoute ->
+                resolved.normalizedRoute to resolved.pathOnly
         }
 
         val normalizedPath = when (pathOnly) {
@@ -574,13 +605,77 @@ fun ForHappyShell(
         startupGraceElapsed = true
     }
 
+    val clearLoggedOutState: () -> Unit = {
+        me = null
+        notifs = emptyList()
+        notifUnreadCount = 0
+        showNotifsSheet = false
+        todayStats = null
+        chatController.resetSession()
+    }
+
+    fun handleSessionExpired() {
+        if (me == null) return
+        clearLoggedOutState()
+        scope.launch {
+            api.clearLocalSessionState()
+        }
+        if (currentBossActive || currentDisguise != AppDisguiseMode.NONE) {
+            pendingExpiredLoginPrompt = true
+        } else {
+            pendingExpiredLoginPrompt = false
+            showLoginModal = true
+            scope.launch {
+                snackbarHostState.showSnackbar("登录状态已过期，请重新登录")
+            }
+        }
+    }
+
+    LaunchedEffect(api) {
+        api.sessionExpiredEvents.collect {
+            handleSessionExpired()
+        }
+    }
+
+    LaunchedEffect(bossKeyActive, effectiveDisguise, pendingExpiredLoginPrompt) {
+        if (pendingExpiredLoginPrompt && !bossKeyActive && effectiveDisguise == AppDisguiseMode.NONE) {
+            pendingExpiredLoginPrompt = false
+            if (me == null) {
+                showLoginModal = true
+                snackbarHostState.showSnackbar("登录状态已过期，请重新登录")
+            }
+        }
+    }
+
     val shellLifecycleOwner = LocalLifecycleOwner.current
     var isShellResumed by remember { mutableStateOf(true) }
     DisposableEffect(shellLifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> isShellResumed = true
-                Lifecycle.Event.ON_PAUSE -> isShellResumed = false
+                Lifecycle.Event.ON_RESUME -> {
+                    isShellResumed = true
+                    val nowMs = System.currentTimeMillis()
+                    val pausedDurationMs = if (lastPausedAtMs > 0L) nowMs - lastPausedAtMs else 0L
+                    val sinceLastCheckMs = nowMs - lastResumeSessionCheckAtMs
+                    if (me != null && pausedDurationMs >= 60_000L && sinceLastCheckMs >= 60_000L) {
+                        lastResumeSessionCheckAtMs = nowMs
+                        scope.launch {
+                            when (val res = api.fetchMeWithStatus()) {
+                                is com.jinhuan.forhappy.core.network.api.MeFetchResult.Unauthorized -> {
+                                    handleSessionExpired()
+                                }
+                                is com.jinhuan.forhappy.core.network.api.MeFetchResult.Authenticated -> {
+                                    me = res.user
+                                }
+                                is com.jinhuan.forhappy.core.network.api.MeFetchResult.Error -> Unit
+                            }
+                        }
+                    }
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    isShellResumed = false
+                    lastPausedAtMs = System.currentTimeMillis()
+                }
                 else -> Unit
             }
         }
@@ -733,14 +828,6 @@ fun ForHappyShell(
         onDispose {
             chatController.onGroupReadAcknowledged = null
         }
-    }
-
-    val clearLoggedOutState: () -> Unit = {
-        me = null
-        notifs = emptyList()
-        notifUnreadCount = 0
-        showNotifsSheet = false
-        todayStats = null
     }
 
     CompositionLocalProvider(LocalCosmeticHttpClient provides api.okHttpClient) {
@@ -1037,6 +1124,7 @@ fun ForHappyShell(
                         accentConfig = accentConfig,
                         privacyConfig = privacyConfig,
                         privacyShieldEnabled = privacyShieldEnabled,
+                        pauseCosmeticAnimations = pauseCosmeticAnimations,
                         activeIconAlias = activeIconAlias,
                         notifUnreadCount = notifUnreadCount,
                         onOpenNotifications = { showNotifsSheet = true },
@@ -1046,15 +1134,10 @@ fun ForHappyShell(
                         onChangeDisguise = onChangeDisguise,
                         onUpdatePrivacyConfig = onUpdatePrivacyConfig,
                         onTogglePrivacyShield = onTogglePrivacyShield,
+                        onTogglePauseCosmeticAnimations = onTogglePauseCosmeticAnimations,
                         onChangeIconAlias = onChangeIconAlias,
                         onRequireLogin = { showLoginModal = true },
-                        onLoggedOut = {
-                            me = null
-                            notifs = emptyList()
-                            notifUnreadCount = 0
-                            showNotifsSheet = false
-                            todayStats = null
-                        },
+                        onLoggedOut = clearLoggedOutState,
                         onOpenMeme = { id -> shellDetailMemeId = id },
                         onNavigateToAuthor = { uname ->
                             wallTagArg = null

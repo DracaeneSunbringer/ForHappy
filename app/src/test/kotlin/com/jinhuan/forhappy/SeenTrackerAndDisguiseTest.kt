@@ -9,7 +9,14 @@ import com.jinhuan.forhappy.core.seen.SeenTracker
 import com.jinhuan.forhappy.core.seen.computeVisibleAreaRatio
 import com.jinhuan.forhappy.core.seen.shouldCountSeenDwell
 import com.jinhuan.forhappy.ui.disguise.FeishuDisguiseHelpers
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -231,5 +238,163 @@ class SeenTrackerAndDisguiseTest {
         tracker2.bindUserBlocking(42L)
         assertTrue(tracker2.isSeen(11744L))
         assertEquals(0, tracker2.dailySeenCount.value)
+    }
+
+    @Test
+    fun seenTrackerCoalescesRapidMarksIntoSingleBatchedWrite() = runBlocking {
+        val kv = ConcurrentHashMap<String, String>()
+        var batchWriteCalls = 0
+        var lastBatchKeys: Set<String> = emptySet()
+        val tracker = SeenTracker(
+            kvGet = { kv[it] },
+            kvPut = { k, v -> kv[k] = v },
+            kvPutBatch = { entries ->
+                batchWriteCalls += 1
+                lastBatchKeys = entries.keys.toSet()
+                kv.putAll(entries)
+            },
+            sendVisitsFn = { _, _ -> true },
+            nowSecFn = { 1794933000L },
+            persistDebounceMs = 80L,
+        )
+
+        tracker.bindUserAndSync(42L)
+        for (id in 1L..20L) {
+            assertTrue(tracker.markSeenSuspend(id, memeDay = "2026-11-18"))
+        }
+        // Rapid burst must not have executed 60 synchronous writes
+        assertEquals(0, batchWriteCalls)
+
+        // Wait for single debounced batch persist
+        kotlinx.coroutines.withTimeout(1500L) {
+            while (batchWriteCalls == 0) {
+                kotlinx.coroutines.delay(15L)
+            }
+        }
+        assertEquals(1, batchWriteCalls)
+        assertEquals(setOf("seen-known:42", "seen-day:42", "seen-pending:42"), lastBatchKeys)
+        assertTrue(kv["seen-known:42"]!!.contains("20"))
+    }
+
+    @Test
+    fun seenTrackerPersistsOutsideStateMutexWithoutBlockingMarkSeen() = runBlocking {
+        val kv = ConcurrentHashMap<String, String>()
+        val writeEntered = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val releaseWrite = kotlinx.coroutines.CompletableDeferred<Unit>()
+        var writeCalls = 0
+        val tracker = SeenTracker(
+            kvGet = { kv[it] },
+            kvPut = { k, v -> kv[k] = v },
+            kvPutBatch = { entries ->
+                writeCalls += 1
+                if (writeCalls == 1) {
+                    writeEntered.complete(Unit)
+                    runBlocking { releaseWrite.await() }
+                }
+                kv.putAll(entries)
+            },
+            sendVisitsFn = { _, _ -> true },
+            nowSecFn = { 1794933000L },
+            persistDebounceMs = 60_000L,
+        )
+
+        tracker.bindUserAndSync(77L)
+        assertTrue(tracker.markSeenSuspend(1001L, memeDay = "2026-11-18"))
+
+        val persistJob = launch(Dispatchers.IO) {
+            tracker.persistDirtyNow()
+        }
+        writeEntered.await()
+
+        // While kvPutBatch is blocked in disk I/O, markSeenSuspend must acquire stateMutex without blocking
+        val secondMarked = kotlinx.coroutines.withTimeout(500L) {
+            tracker.markSeenSuspend(1002L, memeDay = "2026-11-18")
+        }
+        assertTrue(secondMarked)
+        assertTrue(tracker.isSeen(1002L))
+
+        releaseWrite.complete(Unit)
+        persistJob.join()
+
+        // Persist the second update that arrived while the first write was in flight
+        tracker.persistDirtyNow()
+        assertEquals(2, writeCalls)
+        assertTrue(kv["seen-known:77"]!!.contains("1001"))
+        assertTrue(kv["seen-known:77"]!!.contains("1002"))
+    }
+
+    @Test
+    fun seenTrackerPersistsPreviousUserDirtyStateOnUserSwitch() = runBlocking {
+        val kv = ConcurrentHashMap<String, String>()
+        val tracker = SeenTracker(
+            kvGet = { kv[it] },
+            kvPut = { k, v -> kv[k] = v },
+            kvPutBatch = { entries -> kv.putAll(entries) },
+            sendVisitsFn = { _, _ -> true },
+            nowSecFn = { 1794933000L },
+            persistDebounceMs = 60_000L,
+        )
+
+        tracker.bindUserAndSync(100L)
+        assertTrue(tracker.markSeenSuspend(555L, memeDay = "2026-11-18"))
+        // Switch immediately before debounce expires -> must persist user 100's dirty state under uid 100
+        tracker.bindUserAndSync(200L)
+
+        assertTrue(kv["seen-known:100"]?.contains("555") == true)
+        assertTrue(kv["seen-day:100"]?.contains("555") == true)
+        assertTrue(kv["seen-pending:100"]?.contains("555") == true)
+        assertFalse(tracker.isSeen(555L))
+
+        // Switching back to user 100 restores persisted known ID
+        tracker.bindUserAndSync(100L)
+        assertTrue(tracker.isSeen(555L))
+    }
+
+    @Test
+    fun dayOfUtc8PreservesUtc8MidnightBoundaries() {
+        // 2026-11-17 15:59:59 UTC == 2026-11-17 23:59:59+08:00
+        assertEquals("2026-11-17", SeenTracker.dayOfUtc8(1794931199L))
+        // 2026-11-17 16:00:00 UTC == 2026-11-18 00:00:00+08:00
+        assertEquals("2026-11-18", SeenTracker.dayOfUtc8(1794931200L))
+        // Leap day: 2024-02-28 16:00:00 UTC == 2024-02-29 00:00:00+08:00
+        assertEquals("2024-02-29", SeenTracker.dayOfUtc8(1709136000L))
+    }
+
+    @Test
+    fun seenTrackerBatches100MarksWith5000TrackedIdsIntoSingleWrite() = runBlocking {
+        val kv = ConcurrentHashMap<String, String>()
+        val seedIds = (1L..5000L).toList()
+        kv["seen-known:9"] = ForHappyJson.encodeToString(
+            ListSerializer(Long.serializer()),
+            seedIds,
+        )
+        var batchCalls = 0
+        var kvEntriesWritten = 0
+        val tracker = SeenTracker(
+            kvGet = { kv[it] },
+            kvPut = { k, v -> kv[k] = v },
+            kvPutBatch = { entries ->
+                batchCalls += 1
+                kvEntriesWritten += entries.size
+                kv.putAll(entries)
+            },
+            sendVisitsFn = { _, _ -> true },
+            nowSecFn = { 1794933000L },
+            persistDebounceMs = 60_000L,
+        )
+
+        tracker.bindUserAndSync(9L)
+        val startNs = System.nanoTime()
+        for (id in 5001L..5100L) {
+            assertTrue(tracker.markSeenSuspend(id, memeDay = "2026-11-18"))
+        }
+        tracker.persistDirtyNow()
+        val elapsedMs = (System.nanoTime() - startNs) / 1_000_000L
+
+        assertEquals(1, batchCalls)
+        assertEquals(3, kvEntriesWritten)
+        assertTrue("Expected batched 5000-ID persist to complete quickly, took ${elapsedMs}ms", elapsedMs < 5_000L)
+        assertTrue(tracker.isSeen(5100L))
+        assertEquals(100, tracker.dailySeenCount.value)
     }
 }

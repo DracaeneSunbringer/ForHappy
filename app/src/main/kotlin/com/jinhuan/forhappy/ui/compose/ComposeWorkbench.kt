@@ -39,6 +39,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import com.jinhuan.forhappy.ui.components.linkPreviewImageContentDescription
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -1244,11 +1245,11 @@ fun ComposeWorkbench(
                                         }
                                         if (pv.media.isNotEmpty()) {
                                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                items(pv.media) { m ->
+                                                itemsIndexed(pv.media) { index, m ->
                                                     AsyncImage(
                                                         model = MediaUrlRewriter.rewriteMediaUrl(m.poster ?: m.url),
                                                         imageLoader = api.imageLoader,
-                                                        contentDescription = null,
+                                                        contentDescription = linkPreviewImageContentDescription(index, pv.media.size),
                                                         contentScale = ContentScale.Crop,
                                                         modifier = Modifier
                                                             .size(84.dp)

@@ -39,9 +39,28 @@ class SeenTracker(
     private val sendVisitsFn: suspend (List<SeenVisitEntry>, Long) -> Boolean,
     private val nowSecFn: () -> Long = { ServerClock.serverNowSec() },
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val kvPutBatch: ((Map<String, String>) -> Unit)? = null,
+    private val persistDebounceMs: Long = PERSIST_DEBOUNCE_MS,
 ) {
+    private data class DailyPersistPayload(
+        val uid: Long,
+        val day: String,
+        val ids: List<Long>,
+    )
+
+    private data class PersistSnapshot(
+        val known: Pair<Long, List<Long>>? = null,
+        val daily: DailyPersistPayload? = null,
+        val pending: Pair<Long, List<SeenVisitEntry>>? = null,
+        val guest: List<Long>? = null,
+    ) {
+        val isEmpty: Boolean
+            get() = known == null && daily == null && pending == null && guest == null
+    }
+
     private val stateMutex = Mutex()
     private val flushMutex = Mutex()
+    private val persistMutex = Mutex()
     private var guestLoaded = false
     private var ownerUid: Long = 0L
     private var currentDay: String = dayOfUtc8(nowSecFn())
@@ -53,8 +72,14 @@ class SeenTracker(
     private val sessionFirstSeenIds = HashSet<Long>()
     private val dayDeltaCreditedIds = HashSet<Long>()
 
+    private var dirtyKnown = false
+    private var dirtyDaily = false
+    private var dirtyPending = false
+    private var dirtyGuest = false
+
     private var flushJob: Job? = null
     private var retryJob: Job? = null
+    private var persistJob: Job? = null
 
     private val _seenIds = MutableStateFlow<Set<Long>>(emptySet())
     val seenIds: StateFlow<Set<Long>> = _seenIds.asStateFlow()
@@ -78,11 +103,18 @@ class SeenTracker(
     fun bindUserBlocking(userId: Long?) {
         val targetUid = userId?.takeIf { it > 0L } ?: 0L
         val shouldFlush = kotlinx.coroutines.runBlocking {
-            stateMutex.withLock {
+            val (prevSnapshot, hasDirtyAfterSwitch, flushNeeded) = stateMutex.withLock {
                 ensureGuestLoadedLocked()
-                restoreOrSwitchUserLocked(targetUid)
-                ownerUid > 0L && pendingQueue.isNotEmpty()
+                val prev = restoreOrSwitchUserLocked(targetUid)
+                Triple(prev, hasDirtyLocked(), ownerUid > 0L && pendingQueue.isNotEmpty())
             }
+            if (prevSnapshot != null) {
+                writeSnapshot(prevSnapshot)
+            }
+            if (hasDirtyAfterSwitch) {
+                scheduleDebouncedPersist()
+            }
+            flushNeeded
         }
         if (shouldFlush) {
             scope.launch { flushNow() }
@@ -90,11 +122,16 @@ class SeenTracker(
     }
 
     internal suspend fun bindUserAndSync(targetUid: Long) {
-        var shouldFlush = false
-        stateMutex.withLock {
+        val (prevSnapshot, hasDirtyAfterSwitch, shouldFlush) = stateMutex.withLock {
             ensureGuestLoadedLocked()
-            restoreOrSwitchUserLocked(targetUid)
-            shouldFlush = ownerUid > 0L && pendingQueue.isNotEmpty()
+            val prev = restoreOrSwitchUserLocked(targetUid)
+            Triple(prev, hasDirtyLocked(), ownerUid > 0L && pendingQueue.isNotEmpty())
+        }
+        if (prevSnapshot != null) {
+            writeSnapshot(prevSnapshot)
+        }
+        if (hasDirtyAfterSwitch) {
+            scheduleDebouncedPersist()
         }
         if (shouldFlush) {
             flushNow()
@@ -109,39 +146,52 @@ class SeenTracker(
     }
 
     internal suspend fun ingestFetchedMemesSuspend(items: List<MemeItem>) {
-        stateMutex.withLock {
+        val shouldPersist = stateMutex.withLock {
             ensureGuestLoadedLocked()
             val today = dayOfUtc8(nowSecFn())
             if (currentDay != today) {
                 currentDay = today
                 dailyIds.clear()
+                if (ownerUid > 0L) {
+                    dirtyDaily = true
+                }
             }
-            var changed = false
+            var knownChanged = false
+            var dailyChanged = false
+            var guestChanged = false
             for (m in items) {
                 val seenAt = m.seenAt ?: continue
                 if (seenAt > 0L && m.id > 0L) {
                     if (ownerUid > 0L) {
-                        if (knownIds.add(m.id)) changed = true
+                        if (knownIds.add(m.id)) knownChanged = true
                         if (dayOfUtc8(seenAt) == today && dailyIds.add(m.id)) {
-                            changed = true
+                            dailyChanged = true
                         }
                     } else {
-                        if (localGuestIds.add(m.id)) changed = true
+                        if (localGuestIds.add(m.id)) guestChanged = true
                     }
                 }
             }
+            val changed = knownChanged || dailyChanged || guestChanged
             if (changed) {
                 if (ownerUid > 0L) {
                     while (knownIds.size > LOCAL_SEEN_LIMIT) {
                         knownIds.remove(knownIds.iterator().next())
                     }
-                    saveKnownLocked()
-                    saveDailyLocked()
+                    if (knownChanged) dirtyKnown = true
+                    if (dailyChanged) dirtyDaily = true
                 } else {
-                    saveGuestLocked()
+                    while (localGuestIds.size > LOCAL_SEEN_LIMIT) {
+                        localGuestIds.remove(localGuestIds.iterator().next())
+                    }
+                    if (guestChanged) dirtyGuest = true
                 }
                 publishSnapshotsLocked()
             }
+            hasDirtyLocked()
+        }
+        if (shouldPersist) {
+            scheduleDebouncedPersist()
         }
     }
 
@@ -178,7 +228,7 @@ class SeenTracker(
         memeDay: String? = null,
     ): Boolean {
         if (memeId <= 0L) return false
-        return stateMutex.withLock {
+        val (enqueued, shouldPersist) = stateMutex.withLock {
             ensureGuestLoadedLocked()
             val nowSec = nowSecFn()
             val today = dayOfUtc8(nowSec)
@@ -189,7 +239,7 @@ class SeenTracker(
                         val cur = _newlySeenByDay.value
                         _newlySeenByDay.value = cur + (memeDay to ((cur[memeDay] ?: 0) + 1))
                     }
-                    return@withLock false
+                    return@withLock (false to hasDirtyLocked())
                 }
                 val wasNew = localGuestIds.add(memeId)
                 while (localGuestIds.size > LOCAL_SEEN_LIMIT) {
@@ -198,14 +248,14 @@ class SeenTracker(
                 }
                 if (wasNew) {
                     sessionFirstSeenIds.add(memeId)
-                    saveGuestLocked()
+                    dirtyGuest = true
                     if (!memeDay.isNullOrBlank() && dayDeltaCreditedIds.add(memeId)) {
                         val cur = _newlySeenByDay.value
                         _newlySeenByDay.value = cur + (memeDay to ((cur[memeDay] ?: 0) + 1))
                     }
                     publishSnapshotsLocked()
                 }
-                return@withLock false
+                return@withLock (false to hasDirtyLocked())
             }
 
             restoreOrSwitchUserLocked(ownerUid)
@@ -220,7 +270,7 @@ class SeenTracker(
                 _newlySeenByDay.value = cur + (memeDay to ((cur[memeDay] ?: 0) + 1))
             }
             if (alreadySeen && alreadyDaily) {
-                return@withLock false
+                return@withLock (false to hasDirtyLocked())
             }
 
             knownIds.add(memeId)
@@ -229,12 +279,16 @@ class SeenTracker(
             }
             dailyIds.add(memeId)
             pendingQueue["$today:$memeId"] = SeenVisitEntry(id = memeId, at = nowSec)
-            saveKnownLocked()
-            saveDailyLocked()
-            savePendingLocked()
+            dirtyKnown = true
+            dirtyDaily = true
+            dirtyPending = true
             publishSnapshotsLocked()
-            true
+            true to true
         }
+        if (shouldPersist) {
+            scheduleDebouncedPersist()
+        }
+        return enqueued
     }
 
     fun resetDayDeltaCounter() {
@@ -259,6 +313,62 @@ class SeenTracker(
         }
     }
 
+    private fun scheduleDebouncedPersist() {
+        persistJob?.cancel()
+        persistJob = scope.launch {
+            delay(persistDebounceMs)
+            persistDirtyNow()
+        }
+    }
+
+    internal suspend fun persistDirtyNow() {
+        persistJob?.cancel()
+        persistMutex.withLock {
+            val snapshot = stateMutex.withLock { captureDirtySnapshotLocked() } ?: return
+            writeSnapshotLocked(snapshot)
+        }
+    }
+
+    private suspend fun writeSnapshot(snapshot: PersistSnapshot) {
+        if (snapshot.isEmpty) return
+        persistMutex.withLock {
+            writeSnapshotLocked(snapshot)
+        }
+    }
+
+    private fun writeSnapshotLocked(snapshot: PersistSnapshot) {
+        val batch = LinkedHashMap<String, String>()
+        snapshot.known?.let { (uid, ids) ->
+            batch[seenKnownKey(uid)] = ForHappyJson.encodeToString(ListSerializer(Long.serializer()), ids)
+        }
+        snapshot.daily?.let { (uid, day, ids) ->
+            batch[seenDailyKey(uid)] = ForHappyJson.encodeToString(
+                DailySeenSnapshot.serializer(),
+                DailySeenSnapshot(day = day, ids = ids),
+            )
+        }
+        snapshot.pending?.let { (uid, list) ->
+            val encoded = if (list.isEmpty()) {
+                ""
+            } else {
+                ForHappyJson.encodeToString(ListSerializer(SeenVisitEntry.serializer()), list)
+            }
+            batch[seenPendingKey(uid)] = encoded
+        }
+        snapshot.guest?.let { ids ->
+            batch[KEY_GUEST_SEEN] = ForHappyJson.encodeToString(ListSerializer(Long.serializer()), ids)
+        }
+        if (batch.isEmpty()) return
+        val batchWriter = kvPutBatch
+        if (batchWriter != null) {
+            batchWriter(batch)
+        } else {
+            for ((k, v) in batch) {
+                kvPut(k, v)
+            }
+        }
+    }
+
     suspend fun flushNow(): Boolean {
         flushJob?.cancel()
         return flushMutex.withLock {
@@ -270,11 +380,15 @@ class SeenTracker(
                     }
                     ownerUid to pendingQueue.entries.take(MAX_BATCH_SIZE).map { it.key to it.value }
                 }
-                if (uid <= 0L || batch.isEmpty()) return@withLock true
+                if (uid <= 0L || batch.isEmpty()) {
+                    persistDirtyNow()
+                    return@withLock true
+                }
                 val ok = runCatching {
                     sendVisitsFn(batch.map { it.second }, uid)
                 }.getOrDefault(false)
                 if (!ok) {
+                    persistDirtyNow()
                     scheduleRetryFlush()
                     return@withLock false
                 }
@@ -285,11 +399,12 @@ class SeenTracker(
                             pendingQueue.remove(key)
                         }
                     }
-                    savePendingLocked()
+                    dirtyPending = true
                     pendingQueue.isEmpty()
                 }
                 _flushRevision.value += 1
             }
+            persistDirtyNow()
             true
         }
     }
@@ -306,18 +421,20 @@ class SeenTracker(
         publishSnapshotsLocked()
     }
 
-    private fun restoreOrSwitchUserLocked(uid: Long) {
+    private fun restoreOrSwitchUserLocked(uid: Long): PersistSnapshot? {
         val today = dayOfUtc8(nowSecFn())
         if (ownerUid == uid) {
             if (currentDay != today) {
                 currentDay = today
                 dailyIds.clear()
-                saveDailyLocked()
+                if (ownerUid > 0L) {
+                    dirtyDaily = true
+                }
                 publishSnapshotsLocked()
             }
-            return
+            return null
         }
-        savePendingLocked()
+        val prevSnapshot = captureDirtySnapshotLocked()
         pendingQueue.clear()
         knownIds.clear()
         dailyIds.clear()
@@ -328,7 +445,7 @@ class SeenTracker(
         _newlySeenByDay.value = emptyMap()
         if (uid <= 0L) {
             publishSnapshotsLocked()
-            return
+            return prevSnapshot
         }
 
         val rawKnown = kvGet(seenKnownKey(uid))
@@ -372,34 +489,50 @@ class SeenTracker(
             }
         }
         publishSnapshotsLocked()
+        return prevSnapshot
     }
 
-    private fun savePendingLocked() {
+    private fun hasDirtyLocked(): Boolean =
+        dirtyKnown || dirtyDaily || dirtyPending || dirtyGuest
+
+    private fun captureDirtySnapshotLocked(): PersistSnapshot? {
+        if (!hasDirtyLocked()) return null
         val uid = ownerUid
-        if (uid <= 0L) return
-        val list = pendingQueue.values.toList()
-        val encoded = if (list.isEmpty()) "" else ForHappyJson.encodeToString(ListSerializer(SeenVisitEntry.serializer()), list)
-        kvPut(seenPendingKey(uid), encoded)
-    }
-
-    private fun saveKnownLocked() {
-        val uid = ownerUid
-        if (uid <= 0L) return
-        val trimmed = knownIds.toList().takeLast(LOCAL_SEEN_LIMIT)
-        kvPut(seenKnownKey(uid), ForHappyJson.encodeToString(ListSerializer(Long.serializer()), trimmed))
-    }
-
-    private fun saveDailyLocked() {
-        val uid = ownerUid
-        if (uid <= 0L) return
-        val trimmed = dailyIds.toList().takeLast(LOCAL_SEEN_LIMIT)
-        val snap = DailySeenSnapshot(day = currentDay, ids = trimmed)
-        kvPut(seenDailyKey(uid), ForHappyJson.encodeToString(DailySeenSnapshot.serializer(), snap))
-    }
-
-    private fun saveGuestLocked() {
-        val trimmed = localGuestIds.toList().takeLast(LOCAL_SEEN_LIMIT)
-        kvPut(KEY_GUEST_SEEN, ForHappyJson.encodeToString(ListSerializer(Long.serializer()), trimmed))
+        val knownPayload = if (dirtyKnown && uid > 0L) {
+            uid to knownIds.toList().takeLast(LOCAL_SEEN_LIMIT)
+        } else {
+            null
+        }
+        val dailyPayload = if (dirtyDaily && uid > 0L) {
+            DailyPersistPayload(
+                uid = uid,
+                day = currentDay,
+                ids = dailyIds.toList().takeLast(LOCAL_SEEN_LIMIT),
+            )
+        } else {
+            null
+        }
+        val pendingPayload = if (dirtyPending && uid > 0L) {
+            uid to pendingQueue.values.toList()
+        } else {
+            null
+        }
+        val guestPayload = if (dirtyGuest) {
+            localGuestIds.toList().takeLast(LOCAL_SEEN_LIMIT)
+        } else {
+            null
+        }
+        dirtyKnown = false
+        dirtyDaily = false
+        dirtyPending = false
+        dirtyGuest = false
+        val snap = PersistSnapshot(
+            known = knownPayload,
+            daily = dailyPayload,
+            pending = pendingPayload,
+            guest = guestPayload,
+        )
+        return if (snap.isEmpty) null else snap
     }
 
     private fun publishSnapshotsLocked() {
@@ -415,11 +548,11 @@ class SeenTracker(
     companion object {
         const val DWELL_THRESHOLD_MS = 800L
         private const val FLUSH_DEBOUNCE_MS = 1500L
+        private const val PERSIST_DEBOUNCE_MS = 300L
         private const val RETRY_DELAY_MS = 5000L
         private const val MAX_BATCH_SIZE = 100
         private const val LOCAL_SEEN_LIMIT = 5000
         private const val KEY_GUEST_SEEN = "seen.guest_local"
-
         fun forDatabase(
             db: ForHappyDatabase,
             sendVisitsFn: suspend (List<SeenVisitEntry>, Long) -> Boolean,
@@ -427,6 +560,7 @@ class SeenTracker(
             kvGet = db::getKvBlocking,
             kvPut = db::putKvBlocking,
             sendVisitsFn = sendVisitsFn,
+            kvPutBatch = db::putKvBatchBlocking,
         )
 
         private fun seenPendingKey(uid: Long): String = "seen-pending:$uid"

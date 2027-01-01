@@ -11,6 +11,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.res.stringResource
+import com.jinhuan.forhappy.R
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -1498,6 +1500,8 @@ fun DecoStudioDialog(
     api: ForHappyApiClient,
     me: MeUser,
     initialCleanRaw: String?,
+    pauseCosmeticAnimations: Boolean = false,
+    onTogglePauseCosmeticAnimations: (Boolean) -> Unit = {},
     onSaved: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -1851,7 +1855,9 @@ fun DecoStudioDialog(
                             ?: if (config.bubbleSkin.isBlank() || config.bubbleSkin == "default") "默认" else config.bubbleSkin
                         val replyName = BadgeAndCosmeticRegistry.resolveCommunitySkinMeta(config.communityReplyId)?.name
 
-                        CompositionLocalProvider(LocalPauseCosmeticAnimations provides config.cleanPauseOrnaments) {
+                        CompositionLocalProvider(
+                            LocalPauseCosmeticAnimations provides (LocalPauseCosmeticAnimations.current || config.cleanPauseOrnaments),
+                        ) {
                         Surface(
                             color = palette.surface2,
                             shape = RoundedCornerShape(14.dp),
@@ -2566,6 +2572,12 @@ fun DecoStudioDialog(
                                     }
                                     CleanDecoToggleRow("隐藏聊天气泡外挂件动效", config.cleanPauseOrnaments) {
                                         persistCleanTab(config.copy(cleanPauseOrnaments = it))
+                                    }
+                                    CleanDecoToggleRow(
+                                        stringResource(R.string.setting_pause_cosmetic_animations),
+                                        pauseCosmeticAnimations,
+                                    ) {
+                                        onTogglePauseCosmeticAnimations(it)
                                     }
                                     HorizontalDivider(color = palette.line.copy(alpha = 0.6f))
                                     OutlinedButton(

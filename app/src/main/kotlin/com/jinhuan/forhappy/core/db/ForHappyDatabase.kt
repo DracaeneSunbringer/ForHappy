@@ -10,16 +10,25 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 
+interface CookiePersistenceStore {
+    fun loadAllCookiesBlocking(): List<ForHappyDatabase.PersistedCookie>
+    fun upsertCookiesBlocking(cookies: List<ForHappyDatabase.PersistedCookie>)
+    fun clearAllCookiesBlocking()
+}
+
 /**
  * Lightweight SQLiteOpenHelper database storing:
  * - Key-value app preferences & dynamic module registry
  * - Persisted Cloudflare EdgePin `select_state`
- * - Host-scoped HTTP cookies
+ * - Host-scoped HTTP cookies (values encrypted at rest via [CookieValueCipher])
  * - Sticker extension resolution cache (`[pack:name]` -> `.png`/`.gif`/`.webp`)
  * - Cached chat messages and offline inflight message queue
  * - Web asset cache index (`asset_cache_meta`)
  */
-class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
+class ForHappyDatabase(
+    context: Context,
+    private val cookieCipher: CookieValueCipher = AndroidKeystoreCookieCipher,
+) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION), CookiePersistenceStore {
 
     companion object {
         private const val DB_NAME = "forhappy.db"
@@ -30,6 +39,7 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
         private const val TBL_STICKER_EXT = "sticker_ext_index"
         private const val TBL_CHAT_MESSAGES = "chat_messages"
         private const val TBL_ASSET_META = "web_asset_meta"
+        private const val CHAT_CACHE_LIMIT = 400
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -141,6 +151,26 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
         writableDatabase.insertWithOnConflict(TBL_KV, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    fun putKvBatchBlocking(entries: Map<String, String>) {
+        if (entries.isEmpty()) return
+        val db = writableDatabase
+        val now = System.currentTimeMillis()
+        db.beginTransaction()
+        try {
+            for ((key, value) in entries) {
+                val cv = ContentValues().apply {
+                    put("k", key)
+                    put("v", value)
+                    put("updated_at", now)
+                }
+                db.insertWithOnConflict(TBL_KV, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     suspend fun getStickerExt(pack: String, name: String): String? = withContext(Dispatchers.IO) {
         val key = "$pack:$name"
         readableDatabase.rawQuery("SELECT ext FROM $TBL_STICKER_EXT WHERE sticker_key = ?", arrayOf(key)).use { c ->
@@ -190,6 +220,8 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
     }
 
     private fun upsertChatMessagesLocked(db: SQLiteDatabase, groupId: Long, messages: List<ChatMessage>) {
+        val groupIdArg = groupId.toString()
+        var insertedCount = 0
         for (m in messages) {
             val msgKey = if (m.id > 0L) "srv:${m.id}" else "loc:${m.localId ?: System.nanoTime()}"
             val cv = ContentValues().apply {
@@ -201,22 +233,41 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
                 put("created_at", m.createdAt)
                 put("json", ForHappyJson.encodeToString(m))
             }
-            db.insertWithOnConflict(TBL_CHAT_MESSAGES, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
-        }
-        // Trim cached rows per group to latest 400
-        db.execSQL(
-            """
-            DELETE FROM $TBL_CHAT_MESSAGES
-            WHERE group_id = ? AND msg_key NOT IN (
-                SELECT msg_key FROM $TBL_CHAT_MESSAGES
-                WHERE group_id = ?
-                ORDER BY CASE WHEN server_id > 0 THEN server_id ELSE 9223372036854775807 END DESC,
-                         created_at DESC
-                LIMIT 400
+            val updated = db.update(
+                TBL_CHAT_MESSAGES,
+                cv,
+                "group_id = ? AND msg_key = ?",
+                arrayOf(groupIdArg, msgKey),
             )
-            """.trimIndent(),
-            arrayOf(groupId.toString(), groupId.toString()),
-        )
+            if (updated == 0) {
+                db.insertWithOnConflict(TBL_CHAT_MESSAGES, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+                insertedCount++
+            }
+        }
+        if (insertedCount > 0) {
+            val totalRows = db.rawQuery(
+                "SELECT COUNT(*) FROM $TBL_CHAT_MESSAGES WHERE group_id = ?",
+                arrayOf(groupIdArg),
+            ).use { c ->
+                if (c.moveToFirst()) c.getLong(0) else 0L
+            }
+            if (totalRows > CHAT_CACHE_LIMIT) {
+                // Trim cached rows per group to latest 400
+                db.execSQL(
+                    """
+                    DELETE FROM $TBL_CHAT_MESSAGES
+                    WHERE group_id = ? AND msg_key NOT IN (
+                        SELECT msg_key FROM $TBL_CHAT_MESSAGES
+                        WHERE group_id = ?
+                        ORDER BY CASE WHEN server_id > 0 THEN server_id ELSE 9223372036854775807 END DESC,
+                                 created_at DESC
+                        LIMIT $CHAT_CACHE_LIMIT
+                    )
+                    """.trimIndent(),
+                    arrayOf(groupIdArg, groupIdArg),
+                )
+            }
+        }
     }
 
     suspend fun deleteLocalChatMessage(groupId: Long, localId: String) = withContext(Dispatchers.IO) {
@@ -282,31 +333,60 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
         val hostOnly: Boolean,
     )
 
-    fun loadAllCookiesBlocking(): List<PersistedCookie> {
+    override fun loadAllCookiesBlocking(): List<PersistedCookie> {
         val now = System.currentTimeMillis()
         val list = mutableListOf<PersistedCookie>()
+        val toReencrypt = mutableListOf<PersistedCookie>()
+        val corruptedKeys = mutableListOf<Array<String>>()
         readableDatabase.rawQuery(
             "SELECT host, name, value, domain, path, expires_at_ms, secure, http_only, host_only FROM $TBL_COOKIES WHERE expires_at_ms > ?",
             arrayOf(now.toString()),
         ).use { c ->
             while (c.moveToNext()) {
-                list += PersistedCookie(
-                    host = c.getString(0),
-                    name = c.getString(1),
-                    value = c.getString(2),
-                    domain = c.getString(3),
-                    path = c.getString(4),
+                val host = c.getString(0)
+                val name = c.getString(1)
+                val rawValue = c.getString(2)
+                val domain = c.getString(3)
+                val path = c.getString(4)
+                val decrypted = runCatching { cookieCipher.decrypt(rawValue) }
+                    .getOrElse { CookieValueCipher.DecryptResult(plaintext = null) }
+                val plain = decrypted.plaintext
+                if (plain == null) {
+                    corruptedKeys += arrayOf(host, domain, path, name)
+                    continue
+                }
+                val item = PersistedCookie(
+                    host = host,
+                    name = name,
+                    value = plain,
+                    domain = domain,
+                    path = path,
                     expiresAtMs = c.getLong(5),
                     secure = c.getInt(6) != 0,
                     httpOnly = c.getInt(7) != 0,
                     hostOnly = c.getInt(8) != 0,
                 )
+                list += item
+                if (decrypted.needsReencrypt && plain.isNotEmpty()) {
+                    toReencrypt += item
+                }
             }
+        }
+        if (corruptedKeys.isNotEmpty()) {
+            runCatching {
+                val db = writableDatabase
+                for (keyArgs in corruptedKeys) {
+                    db.delete(TBL_COOKIES, "host = ? AND domain = ? AND path = ? AND name = ?", keyArgs)
+                }
+            }
+        }
+        if (toReencrypt.isNotEmpty()) {
+            runCatching { upsertCookiesBlocking(toReencrypt) }
         }
         return list
     }
 
-    fun upsertCookiesBlocking(cookies: List<PersistedCookie>) {
+    override fun upsertCookiesBlocking(cookies: List<PersistedCookie>) {
         if (cookies.isEmpty()) return
         val db = writableDatabase
         db.beginTransaction()
@@ -319,10 +399,11 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
                         arrayOf(ck.host, ck.domain, ck.path, ck.name),
                     )
                 } else {
+                    val encryptedValue = cookieCipher.encrypt(ck.value)
                     val cv = ContentValues().apply {
                         put("host", ck.host)
                         put("name", ck.name)
-                        put("value", ck.value)
+                        put("value", encryptedValue)
                         put("domain", ck.domain)
                         put("path", ck.path)
                         put("expires_at_ms", ck.expiresAtMs)
@@ -339,7 +420,7 @@ class ForHappyDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nu
         }
     }
 
-    fun clearAllCookiesBlocking() {
+    override fun clearAllCookiesBlocking() {
         writableDatabase.delete(TBL_COOKIES, null, null)
     }
 }
