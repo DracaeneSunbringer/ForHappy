@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -36,8 +37,34 @@ class WebAssetCacheManager(
 
     private val cacheDir = File(context.cacheDir, "forhappy_web_assets").apply { mkdirs() }
 
-    private fun isCoveredHost(host: String): Boolean =
-        host == "52dmeme.com" || host == "cc.52dmeme.com" || host == "img.52dmeme.com"
+    companion object {
+        private val COVERED_HOSTS = setOf("52dmeme.com", "cc.52dmeme.com", "img.52dmeme.com")
+        private val ALLOWED_MUTATION_METHODS = setOf("POST", "PUT", "PATCH", "DELETE")
+
+        internal fun isCoveredHostName(host: String): Boolean =
+            host.lowercase() in COVERED_HOSTS
+
+        internal fun validateBridgedMutationRequest(
+            method: String,
+            urlString: String,
+        ): BridgedHttpResult? {
+            val parsed = urlString.trim().toHttpUrlOrNull()
+                ?: return BridgedHttpResult(403, "application/json", """{"error":"invalid url"}""")
+            if (!parsed.scheme.equals("https", ignoreCase = true)) {
+                return BridgedHttpResult(403, "application/json", """{"error":"https required"}""")
+            }
+            if (!isCoveredHostName(parsed.host)) {
+                return BridgedHttpResult(403, "application/json", """{"error":"forbidden host"}""")
+            }
+            val safeMethod = method.trim().uppercase()
+            if (safeMethod !in ALLOWED_MUTATION_METHODS) {
+                return BridgedHttpResult(405, "application/json", """{"error":"method not allowed"}""")
+            }
+            return null
+        }
+    }
+
+    private fun isCoveredHost(host: String): Boolean = isCoveredHostName(host)
 
     private fun isCacheableAsset(path: String): Boolean {
         return path.endsWith(".js", ignoreCase = true) ||
@@ -192,19 +219,14 @@ class WebAssetCacheManager(
         contentType: String?,
         bodyText: String?,
     ): BridgedHttpResult = withContext(Dispatchers.IO) {
-        val parsed = runCatching { android.net.Uri.parse(urlString) }.getOrNull()
-        val host = parsed?.host?.lowercase().orEmpty()
-        if (!isCoveredHost(host)) {
-            return@withContext BridgedHttpResult(403, "application/json", """{"error":"forbidden host"}""")
+        validateBridgedMutationRequest(method, urlString)?.let { rejected ->
+            return@withContext rejected
         }
-        val safeMethod = method.uppercase()
+        val safeMethod = method.trim().uppercase()
         val mediaType = (contentType?.takeIf { it.isNotBlank() } ?: "application/json; charset=utf-8").toMediaTypeOrNull()
-        val reqBody = when (safeMethod) {
-            "GET", "HEAD" -> null
-            else -> (bodyText ?: "{}").toRequestBody(mediaType)
-        }
+        val reqBody = (bodyText ?: "{}").toRequestBody(mediaType)
         val req = Request.Builder()
-            .url(urlString)
+            .url(urlString.trim())
             .method(safeMethod, reqBody)
             .header("Accept", "application/json, text/plain, */*")
             .build()
