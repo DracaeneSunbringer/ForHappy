@@ -29,10 +29,26 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.AltRoute
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Campaign
+import androidx.compose.material.icons.rounded.CardGiftcard
+import androidx.compose.material.icons.rounded.CollectionsBookmark
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Newspaper
+import androidx.compose.material.icons.rounded.Pets
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.Yard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,6 +69,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -96,22 +113,22 @@ data class HubModuleEntry(
     val id: String,
     val label: String,
     val route: String,
-    val emoji: String,
+    val icon: ImageVector,
     val subtitle: String,
     val isNew: Boolean = false,
 )
 
 private val BUILT_IN_HUB_CATALOG =
     listOf(
-        HubModuleEntry("moyu", "摸鱼日历", "/moyu", "📅", "倒计时 · 每日日报"),
-        HubModuleEntry("road", "鞭打路线", "/road", "🛣️", "点子 · Bug · 投票评论"),
-        HubModuleEntry("pets", "鱼鱼谷", "/pets", "🐾", "小岛 · 擂台 · 串门 · 管家"),
-        HubModuleEntry("novels", "尽欢书房", "/novels", "📖", "连载书架 · 创作工坊"),
-        HubModuleEntry("gacha", "抽卡与集卡", "/gacha", "🃏", "星匣 · 52B巡展 · 原生图鉴"),
-        HubModuleEntry("wealth", "站内财富榜", "/wealth-rank", "🏆", "可用余额榜 · 累计总额榜"),
-        HubModuleEntry("isle_games", "谷内游乐与竞技", "/arcade", "🎪", "游乐馆 · 擂台 · 串门 · 榜单"),
-        HubModuleEntry("series", "图集专栏", "/series", "🗂️", "主题合集 · 专栏检索"),
-        HubModuleEntry("community_updates", "社区更新", "/community-updates", "📰", "功能上新 · 修复日志 · 需求"),
+        HubModuleEntry("moyu", "摸鱼日历", "/moyu", Icons.Rounded.CalendarMonth, "倒计时 · 每日日报"),
+        HubModuleEntry("road", "鞭打路线", "/road", Icons.AutoMirrored.Rounded.AltRoute, "点子 · Bug · 投票评论"),
+        HubModuleEntry("pets", "鱼鱼谷", "/pets", Icons.Rounded.Pets, "小岛 · 擂台 · 串门 · 管家"),
+        HubModuleEntry("novels", "尽欢书房", "/novels", Icons.AutoMirrored.Rounded.MenuBook, "连载书架 · 创作工坊"),
+        HubModuleEntry("gacha", "抽卡与集卡", "/gacha", Icons.Rounded.Style, "星匣 · 52B巡展 · 原生图鉴"),
+        HubModuleEntry("wealth", "站内财富榜", "/wealth-rank", Icons.Rounded.EmojiEvents, "可用余额榜 · 累计总额榜"),
+        HubModuleEntry("isle_games", "谷内游乐与竞技", "/arcade", Icons.Rounded.SportsEsports, "游乐馆 · 擂台 · 串门 · 榜单"),
+        HubModuleEntry("series", "图集专栏", "/series", Icons.Rounded.CollectionsBookmark, "主题合集 · 专栏检索"),
+        HubModuleEntry("community_updates", "社区更新", "/community-updates", Icons.Rounded.Campaign, "功能上新 · 修复日志 · 需求"),
     )
 
 private val EXCLUDED_DYNAMIC_PREFIXES = listOf("/wall", "/chat", "/me", "/settings", "/dm")
@@ -131,21 +148,21 @@ fun resolveHubCatalog(dynamicModules: List<DynamicModule>): List<HubModuleEntry>
             if (normRoute in builtInRoutes) return@mapNotNull null
             if (TopbarModuleScanner.isRetiredRoute(normRoute)) return@mapNotNull null
             if (EXCLUDED_DYNAMIC_PREFIXES.any { normRoute == it || normRoute.startsWith("$it/") }) return@mapNotNull null
-            val emoji =
+            val icon =
                 when (mod.iconKey.lowercase()) {
-                    "book", "novel" -> "📚"
-                    "game", "arcade" -> "🕹️"
-                    "gift", "raffle" -> "🎁"
-                    "chart", "rank" -> "📊"
-                    "pet", "farm" -> "🌱"
-                    "news" -> "📰"
-                    else -> "✨"
+                    "book", "novel" -> Icons.Rounded.AutoStories
+                    "game", "arcade" -> Icons.Rounded.SportsEsports
+                    "gift", "raffle" -> Icons.Rounded.CardGiftcard
+                    "chart", "rank" -> Icons.Rounded.BarChart
+                    "pet", "farm" -> Icons.Rounded.Yard
+                    "news" -> Icons.Rounded.Newspaper
+                    else -> Icons.Rounded.AutoAwesome
                 }
             HubModuleEntry(
                 id = mod.id.ifBlank { "dyn_${normRoute.trimStart('/')}" },
                 label = mod.label,
                 route = normRoute,
-                emoji = emoji,
+                icon = icon,
                 subtitle = normRoute,
                 isNew = mod.isNewFromTopbar,
             )
@@ -265,7 +282,7 @@ fun HubScreen(
                     id = match?.id ?: "route_${clean.hashCode()}",
                     label = label.ifBlank { match?.label ?: "探索页面" },
                     route = clean,
-                    emoji = match?.emoji ?: "🌐",
+                    icon = match?.icon ?: Icons.Rounded.Public,
                     subtitle = clean,
                 )
             }
@@ -622,7 +639,12 @@ fun HubScreen(
                                         .clip(RoundedCornerShape(10.dp))
                                         .background(palette.surface2),
                             ) {
-                                Text(entry.emoji, fontSize = 20.sp)
+                                Icon(
+                                    imageVector = entry.icon,
+                                    contentDescription = null,
+                                    tint = palette.primary,
+                                    modifier = Modifier.size(20.dp),
+                                )
                             }
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -940,7 +962,12 @@ private fun FeaturedBentoTile(
                             .clip(RoundedCornerShape(14.dp))
                             .background(palette.primaryContainer),
                 ) {
-                    Text(entry.emoji, fontSize = 22.sp)
+                    Icon(
+                        imageVector = entry.icon,
+                        contentDescription = null,
+                        tint = palette.primary,
+                        modifier = Modifier.size(22.dp),
+                    )
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
@@ -1022,7 +1049,12 @@ private fun PinnedGridTile(
                             .clip(RoundedCornerShape(if (palette.isModernUi) 13.dp else 11.dp))
                             .background(palette.surface2),
                 ) {
-                    Text(entry.emoji, fontSize = 20.sp)
+                    Icon(
+                        imageVector = entry.icon,
+                        contentDescription = null,
+                        tint = palette.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
                 Text(
                     text = entry.label,
@@ -1241,7 +1273,12 @@ private fun HubMoyuHeroCard(
                             .then(if (palette.isModernUi) Modifier else Modifier.border(1.dp, palette.line, CircleShape))
                             .clickable(role = Role.Button) { onOpenPets() },
                 ) {
-                    Text("🐾", fontSize = 22.sp)
+                    Icon(
+                        imageVector = Icons.Rounded.Pets,
+                        contentDescription = "鱼鱼谷",
+                        tint = palette.primary,
+                        modifier = Modifier.size(22.dp),
+                    )
                 }
             }
         }

@@ -59,6 +59,7 @@ import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Image
@@ -1164,10 +1165,10 @@ fun WallScreen(
                                             modifier =
                                                 Modifier
                                                     .fillMaxWidth()
-                                                    .height(36.dp)
+                                                    .heightIn(min = 36.dp)
                                                     .clip(RoundedCornerShape(8.dp))
                                                     .clickable(role = Role.Button) { showDayJumpSheet = true }
-                                                    .padding(horizontal = 4.dp),
+                                                    .padding(horizontal = 4.dp, vertical = 6.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
@@ -2043,7 +2044,18 @@ private fun CleanMemeCard(
                                 .padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text("📝 文字帖", color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.EditNote,
+                                contentDescription = null,
+                                tint = palette.primary,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text("文字帖", color = palette.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
                         if (bodyPreview.isNotBlank()) {
                             Text(
                                 text = bodyPreview,

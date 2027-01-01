@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -50,6 +51,7 @@ import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -62,7 +64,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -589,7 +590,15 @@ fun MoyuCalendarDialog(
                             )
 
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .toggleable(
+                                            value = showInWallHeader,
+                                            role = Role.Checkbox,
+                                            onValueChange = { showInWallHeader = it },
+                                        ).padding(vertical = 4.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -597,10 +606,18 @@ fun MoyuCalendarDialog(
                                     Text("在壁纸流顶栏显示今日收益", color = palette.text, fontSize = 13.sp)
                                     Text("伪装模式与老板键下会自动隐藏", color = palette.muted, fontSize = 11.sp)
                                 }
-                                Switch(checked = showInWallHeader, onCheckedChange = { showInWallHeader = it })
+                                Checkbox(checked = showInWallHeader, onCheckedChange = null)
                             }
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .toggleable(
+                                            value = showPetOnCard,
+                                            role = Role.Checkbox,
+                                            onValueChange = { showPetOnCard = it },
+                                        ).padding(vertical = 4.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -608,7 +625,7 @@ fun MoyuCalendarDialog(
                                     Text("摸鱼卡片角标显示宠物", color = palette.text, fontSize = 13.sp)
                                     Text("点击角标可快速跳转鱼鱼谷", color = palette.muted, fontSize = 11.sp)
                                 }
-                                Switch(checked = showPetOnCard, onCheckedChange = { showPetOnCard = it })
+                                Checkbox(checked = showPetOnCard, onCheckedChange = null)
                             }
 
                             HorizontalDivider(

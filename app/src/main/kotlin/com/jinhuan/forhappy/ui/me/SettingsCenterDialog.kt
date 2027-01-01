@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -44,6 +46,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
@@ -58,6 +61,7 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -592,7 +596,12 @@ private fun StealthAndPracticeSubpage(
                                         .then(if (practiceBlur) Modifier.blur(12.dp) else Modifier)
                                         .clickable(role = Role.Button) { practiceBlur = !practiceBlur },
                             ) {
-                                Text("🖼️", fontSize = 26.sp)
+                                Icon(
+                                    imageVector = Icons.Rounded.Image,
+                                    contentDescription = null,
+                                    tint = palette.primary,
+                                    modifier = Modifier.size(28.dp),
+                                )
                             }
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
@@ -1643,13 +1652,37 @@ private fun AiPrefsSubpage(
                     maxLines = 4,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .toggleable(
+                                value = enableComment,
+                                role = Role.Checkbox,
+                                onValueChange = { enableComment = it },
+                            ).padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text("允许参与评论互动", color = palette.text, fontSize = 13.sp)
-                    Switch(checked = enableComment, onCheckedChange = { enableComment = it })
+                    Checkbox(checked = enableComment, onCheckedChange = null)
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .toggleable(
+                                value = enableNovel,
+                                role = Role.Checkbox,
+                                onValueChange = { enableNovel = it },
+                            ).padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text("允许辅助书房接龙", color = palette.text, fontSize = 13.sp)
-                    Switch(checked = enableNovel, onCheckedChange = { enableNovel = it })
+                    Checkbox(checked = enableNovel, onCheckedChange = null)
                 }
                 Button(
                     enabled = !saving,
@@ -1728,8 +1761,8 @@ private fun NetworkDiagnosticsSubpage(api: ForHappyApiClient) {
                 Button(
                     enabled = customIpInput.isNotBlank(),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(40.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp),
+                    modifier = Modifier.heightIn(min = 40.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                     onClick = {
                         val next = netConfig.customNodes + CustomEdgeNode(ip = customIpInput.trim(), note = "手动添加")
                         api.rustNetManager.updateSettings(customNodes = next)
@@ -1920,8 +1953,8 @@ private fun AboutUpdateSubpage(updateController: AppUpdateController) {
                     )
                     Button(
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.height(40.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp),
+                        modifier = Modifier.heightIn(min = 40.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         onClick = { updateController.saveCustomMirrorPrefix(customMirrorInput) },
                     ) {
                         Text("保存", fontSize = 12.5.sp)
