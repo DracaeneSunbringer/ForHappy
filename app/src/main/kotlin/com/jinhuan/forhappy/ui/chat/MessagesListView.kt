@@ -2037,7 +2037,7 @@ fun ChatHistorySearchDialog(
                             shape = CircleShape,
                             modifier =
                                 Modifier
-                                    .height(38.dp)
+                                    .heightIn(min = 38.dp)
                                     .border(
                                         1.dp,
                                         if (onlyImages) palette.primary else palette.line.copy(alpha = 0.7f),
@@ -2047,7 +2047,7 @@ fun ChatHistorySearchDialog(
                         ) {
                             Box(
                                 contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 12.dp),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             ) {
                                 Text(
                                     text = "只看图",

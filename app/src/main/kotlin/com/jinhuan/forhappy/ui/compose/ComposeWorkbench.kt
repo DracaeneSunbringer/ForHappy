@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -63,6 +64,7 @@ import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -75,7 +77,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -1941,7 +1942,15 @@ fun ComposeWorkbench(
                     item(key = "switches_section") {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .toggleable(
+                                            value = spoiler,
+                                            role = Role.Checkbox,
+                                            onValueChange = { spoiler = it },
+                                        ).padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
@@ -1952,12 +1961,21 @@ fun ComposeWorkbench(
                                         Text("其他用户浏览时默认模糊", color = palette.muted, fontSize = 11.sp)
                                     }
                                 }
-                                Switch(checked = spoiler, onCheckedChange = { spoiler = it })
+                                Checkbox(checked = spoiler, onCheckedChange = null)
                             }
 
                             if (genre == ComposeGenre.IMAGE) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .toggleable(
+                                                value = aiOff,
+                                                enabled = aiToggleAllowed,
+                                                role = Role.Checkbox,
+                                                onValueChange = { aiOff = it },
+                                            ).padding(vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
@@ -1968,10 +1986,10 @@ fun ComposeWorkbench(
                                             Text(aiStatusNote, color = palette.muted, fontSize = 11.sp)
                                         }
                                     }
-                                    Switch(
+                                    Checkbox(
                                         checked = aiOff,
                                         enabled = aiToggleAllowed,
-                                        onCheckedChange = { aiOff = it },
+                                        onCheckedChange = null,
                                     )
                                 }
 

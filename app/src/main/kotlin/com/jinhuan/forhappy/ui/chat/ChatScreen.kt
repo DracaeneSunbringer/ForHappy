@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
@@ -5392,7 +5393,7 @@ private fun SwipeableChatRow(
                 ) {
                     Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = palette.danger, modifier = Modifier.size(13.dp))
                     Spacer(Modifier.width(3.dp))
-                    Text("发送失败 · 点此携带 retry:true 重发", color = palette.danger, fontSize = 10.sp)
+                    Text("发送失败 · 点击重发", color = palette.danger, fontSize = 10.sp)
                     Spacer(Modifier.width(3.dp))
                     Icon(Icons.Rounded.Refresh, contentDescription = null, tint = palette.danger, modifier = Modifier.size(12.dp))
                 }
@@ -6008,8 +6009,8 @@ private fun BoostComposerSheet(
                     enabled = !busy && units in 1..BOOST_MAX_LEN,
                     colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.onPrimary),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(40.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp),
+                    modifier = Modifier.heightIn(min = 40.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                     onClick = {
                         busy = true
                         scope.launch {

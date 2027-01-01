@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -930,7 +932,7 @@ fun WallSearchScreen(
                             modifier =
                                 Modifier
                                     .weight(1f)
-                                    .height(40.dp)
+                                    .heightIn(min = 40.dp)
                                     .then(
                                         if (palette.isModernUi && palette.cardBorder == Color.Transparent) {
                                             Modifier
@@ -946,8 +948,8 @@ fun WallSearchScreen(
                             Row(
                                 modifier =
                                     Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 12.dp),
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(Icons.Rounded.Search, contentDescription = null, tint = palette.muted, modifier = Modifier.size(18.dp))
@@ -1579,8 +1581,8 @@ fun MemeQuickActionsSheet(
                         Button(
                             enabled = newFolderName.isNotBlank(),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.height(40.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp),
+                            modifier = Modifier.heightIn(min = 40.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                             onClick = {
                                 scope.launch {
                                     val (createdId, updatedFolders) = api.createFolder(newFolderName)
@@ -1726,12 +1728,20 @@ fun MemeQuickActionsSheet(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .toggleable(
+                                    value = editSpoiler,
+                                    role = Role.Checkbox,
+                                    onValueChange = { editSpoiler = it },
+                                ).padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("标为敏感内容", color = palette.text, fontSize = 14.sp)
-                        Switch(checked = editSpoiler, onCheckedChange = { editSpoiler = it })
+                        Checkbox(checked = editSpoiler, onCheckedChange = null)
                     }
                     Button(
                         onClick = {

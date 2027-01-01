@@ -1734,7 +1734,12 @@ fun ForHappyShell(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
-                                        Text(entry.emoji, fontSize = 18.sp)
+                                        Icon(
+                                            imageVector = entry.icon,
+                                            contentDescription = null,
+                                            tint = palette.primary,
+                                            modifier = Modifier.size(20.dp),
+                                        )
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(entry.label, color = palette.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                                             Text(entry.subtitle, color = palette.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

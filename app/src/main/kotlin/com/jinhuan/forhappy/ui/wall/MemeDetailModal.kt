@@ -46,12 +46,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AddReaction
 import androidx.compose.material.icons.rounded.AlternateEmail
+import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EmojiEmotions
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -66,6 +68,7 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -76,7 +79,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -936,7 +938,7 @@ fun MemeDetailModal(
                                                     modifier =
                                                         Modifier
                                                             .weight(1f)
-                                                            .height(38.dp)
+                                                            .heightIn(min = 38.dp)
                                                             .clickable(role = Role.Button) {
                                                                 if (me == null) {
                                                                     onRequireLogin()
@@ -948,8 +950,8 @@ fun MemeDetailModal(
                                                     Box(
                                                         modifier =
                                                             Modifier
-                                                                .fillMaxSize()
-                                                                .padding(horizontal = 14.dp),
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 14.dp, vertical = 8.dp),
                                                         contentAlignment = Alignment.CenterStart,
                                                     ) {
                                                         Text("说点什么…", color = palette.muted, fontSize = 13.sp)
@@ -1002,11 +1004,11 @@ fun MemeDetailModal(
                                                     shape = RoundedCornerShape(999.dp),
                                                     modifier =
                                                         Modifier
-                                                            .height(34.dp)
+                                                            .heightIn(min = 34.dp)
                                                             .clickable(role = Role.Button) { if (me == null) onRequireLogin() else showBoostSheet = true },
                                                 ) {
                                                     Box(
-                                                        modifier = Modifier.padding(horizontal = 9.dp),
+                                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                                                         contentAlignment = Alignment.Center,
                                                     ) {
                                                         Text("「」", color = palette.primary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -1155,8 +1157,8 @@ fun MemeDetailModal(
                                                     Button(
                                                         enabled = commentDraft.isNotBlank() && !postingComment,
                                                         shape = RoundedCornerShape(12.dp),
-                                                        modifier = Modifier.height(38.dp),
-                                                        contentPadding = PaddingValues(horizontal = 14.dp),
+                                                        modifier = Modifier.heightIn(min = 38.dp),
+                                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                                         colors =
                                                             ButtonDefaults.buttonColors(
                                                                 containerColor = palette.primary,
@@ -1946,7 +1948,19 @@ private fun EmbeddedPuzzleCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("🎁 奖励：$rw", color = palette.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CardGiftcard,
+                                contentDescription = null,
+                                tint = palette.primary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text("奖励：$rw", color = palette.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
                         TextButton(onClick = { onCopyReward(rw) }) { Text("复制") }
                     }
                 }
@@ -1975,8 +1989,8 @@ private fun EmbeddedPuzzleCard(
                     Button(
                         enabled = !submitting && answerDraft.isNotBlank(),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.height(40.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp),
+                        modifier = Modifier.heightIn(min = 40.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         onClick = {
                             if (me == null) {
                                 onRequireLogin()
@@ -2097,8 +2111,8 @@ private fun QuickBoostComposerSheet(
                 Button(
                     enabled = !busy && units in 1..BOOST_MAX_LEN,
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(40.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp),
+                    modifier = Modifier.heightIn(min = 40.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                     onClick = { submitBoost(draft) },
                 ) {
                     Text("发送")
@@ -2516,12 +2530,20 @@ fun ComposeMemeModal(
                     )
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .toggleable(
+                                    value = spoiler,
+                                    role = Role.Checkbox,
+                                    onValueChange = { spoiler = it },
+                                ).padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("标为慎点 / NSFW（默认模糊）", color = palette.muted, fontSize = 13.sp)
-                        Switch(checked = spoiler, onCheckedChange = { spoiler = it })
+                        Checkbox(checked = spoiler, onCheckedChange = null)
                     }
 
                     if (!statusText.isNullOrBlank()) {

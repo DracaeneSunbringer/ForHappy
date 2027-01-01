@@ -197,4 +197,33 @@ class AccessibilitySemanticsTest {
             undersizedViolations.isEmpty(),
         )
     }
+
+    @Test
+    fun `UI sources do not expose internal retry protocol copy to end users`() {
+        val uiRoot =
+            listOf(
+                File("src/main/kotlin/com/jinhuan/forhappy/ui"),
+                File("app/src/main/kotlin/com/jinhuan/forhappy/ui"),
+            ).firstOrNull { it.exists() && it.isDirectory }
+        if (uiRoot == null) return
+
+        val leakedCopyViolations = mutableListOf<String>()
+        uiRoot
+            .walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .forEach { file ->
+                file.readLines().forEachIndexed { idx, line ->
+                    val trimmed = line.trim()
+                    if (trimmed.startsWith("//") || trimmed.startsWith("import ")) return@forEachIndexed
+                    if (line.contains("retry:true", ignoreCase = true)) {
+                        leakedCopyViolations += "${file.name}:${idx + 1}: $trimmed"
+                    }
+                }
+            }
+
+        assertTrue(
+            "Found internal retry:true protocol copy exposed in UI sources:\n${leakedCopyViolations.joinToString("\n")}",
+            leakedCopyViolations.isEmpty(),
+        )
+    }
 }
