@@ -11,13 +11,16 @@ import com.jinhuan.forhappy.core.compose.PublishStrategy
 import com.jinhuan.forhappy.core.compose.PuzzleDraftSpec
 import com.jinhuan.forhappy.core.compose.PuzzleLayerDraft
 import com.jinhuan.forhappy.core.compose.SocialLinkDetector
+import com.jinhuan.forhappy.core.compose.applyVideoPosterUploadResult
 import com.jinhuan.forhappy.core.compose.computePublishButtonLabel
 import com.jinhuan.forhappy.core.compose.pendingBatchesToPublish
 import com.jinhuan.forhappy.core.compose.planPublishBatches
+import com.jinhuan.forhappy.core.compose.resolvePuzzleAttachOutcome
 import com.jinhuan.forhappy.core.model.ForHappyJson
 import com.jinhuan.forhappy.core.navigation.DeepLinkRouter
 import kotlinx.serialization.encodeToString
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -227,5 +230,77 @@ class Phase3ComposeAndMaskTest {
         assertEquals(2, decoded.trayItems.first().maskOps.size)
         assertTrue(decoded.trayItems.first().keepOriginalUnmasked)
         assertEquals("隐藏奖励", decoded.puzzle.rewardText)
+    }
+
+    @Test
+    fun puzzleAttachFailureRetainsDraftAndSwitchesButtonLabelToRetry() {
+        val postedItems = listOf(
+            ComposeTrayItem(id = "a", postedMemeId = 5201L),
+        )
+        val batches = planPublishBatches(postedItems, PublishStrategy.MERGE_ONE)
+        assertTrue(pendingBatchesToPublish(batches).isEmpty())
+
+        // Normal label without pending puzzle retry
+        assertEquals("发布", computePublishButtonLabel(ComposeGenre.IMAGE, batches))
+
+        // Failure outcome keeps draft and modal open, setting pendingPuzzleMemeId
+        val failOutcome = resolvePuzzleAttachOutcome(
+            targetMemeId = 5201L,
+            attachResult = Result.failure(IllegalStateException("服务繁忙")),
+        )
+        assertFalse(failOutcome.shouldClearDraft)
+        assertFalse(failOutcome.shouldDismiss)
+        assertEquals(5201L, failOutcome.pendingPuzzleMemeId)
+        assertTrue(failOutcome.statusMessage.orEmpty().contains("No.5201"))
+        assertTrue(failOutcome.statusMessage.orEmpty().contains("服务繁忙"))
+        assertEquals(
+            "重试挂载谜题",
+            computePublishButtonLabel(ComposeGenre.IMAGE, batches, pendingPuzzleMemeId = failOutcome.pendingPuzzleMemeId),
+        )
+
+        // Retry success clears draft and allows dismissal
+        val okOutcome = resolvePuzzleAttachOutcome(
+            targetMemeId = 5201L,
+            attachResult = Result.success(Unit),
+        )
+        assertTrue(okOutcome.shouldClearDraft)
+        assertTrue(okOutcome.shouldDismiss)
+        assertNull(okOutcome.pendingPuzzleMemeId)
+        assertNull(okOutcome.statusMessage)
+    }
+
+    @Test
+    fun videoPosterUploadFailureMarksItemFailedWhilePreservingUploadedVideoKeyForRetry() {
+        val videoItem = ComposeTrayItem(
+            id = "vid-1",
+            localFilePath = "/cache/clip.mp4",
+            posterLocalPath = "/cache/clip_poster.jpg",
+            isVideo = true,
+            uploadedKey = "r2/video-key-123",
+            uploadState = "uploading",
+        )
+
+        val failedOutcome = applyVideoPosterUploadResult(
+            item = videoItem,
+            uploadResult = Result.failure(IllegalStateException("封面上传超时")),
+        )
+        assertFalse(failedOutcome.succeeded)
+        assertEquals("failed", failedOutcome.item.uploadState)
+        assertEquals("封面上传超时", failedOutcome.item.uploadError)
+        assertEquals("封面上传超时", failedOutcome.errorMessage)
+        // Main video key stays intact so retry skips re-uploading the video file
+        assertEquals("r2/video-key-123", failedOutcome.item.uploadedKey)
+        assertNull(failedOutcome.item.uploadedPosterKey)
+
+        // Retry poster upload succeeds and populates uploadedPosterKey
+        val retryItem = failedOutcome.item.copy(uploadState = "uploading", uploadError = null)
+        val successOutcome = applyVideoPosterUploadResult(
+            item = retryItem,
+            uploadResult = Result.success("r2/poster-key-456"),
+        )
+        assertTrue(successOutcome.succeeded)
+        assertNull(successOutcome.errorMessage)
+        assertEquals("r2/video-key-123", successOutcome.item.uploadedKey)
+        assertEquals("r2/poster-key-456", successOutcome.item.uploadedPosterKey)
     }
 }

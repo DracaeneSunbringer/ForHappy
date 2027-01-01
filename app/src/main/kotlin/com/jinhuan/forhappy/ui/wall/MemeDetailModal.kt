@@ -152,6 +152,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.roundToInt
 
@@ -231,6 +232,7 @@ fun MemeDetailModal(
 
     // Inline feedback toast (likes breakdown / copy / errors)
     var statusBanner by remember { mutableStateOf<String?>(null) }
+    var liking by remember(memeId) { mutableStateOf(false) }
 
     LaunchedEffect(statusBanner) {
         if (statusBanner != null) {
@@ -336,15 +338,44 @@ fun MemeDetailModal(
             onRequireLogin()
             return
         }
+        if (liking) return
+        liking = true
+        val optimistic = m.copy(
+            liked = !m.liked,
+            likes = if (m.liked) maxOf(0, m.likes - 1) else m.likes + 1,
+            likeCount = if (m.liked) maxOf(0, m.likeCount - 1) else m.likeCount + 1,
+        )
+        item = optimistic
+        onStateUpdated(optimistic)
         scope.launch {
-            api.toggleLike(m.id)
-            val updated = m.copy(
-                liked = !m.liked,
-                likes = if (m.liked) maxOf(0, m.likes - 1) else m.likes + 1,
-                likeCount = if (m.liked) maxOf(0, m.likeCount - 1) else m.likeCount + 1,
-            )
-            item = updated
-            onStateUpdated(updated)
+            try {
+                val res = api.toggleLike(m.id)
+                if (res == null) {
+                    val rolledBack = (item ?: m).copy(
+                        liked = m.liked,
+                        likes = m.likes,
+                        likeCount = m.likeCount,
+                    )
+                    item = rolledBack
+                    onStateUpdated(rolledBack)
+                    statusBanner = "点赞失败，请重试"
+                } else {
+                    val serverLiked = res["liked"]?.jsonPrimitive?.booleanOrNull
+                    val serverLikes = res["likes"]?.jsonPrimitive?.intOrNull
+                        ?: res["like_count"]?.jsonPrimitive?.intOrNull
+                    if (serverLiked != null || serverLikes != null) {
+                        val reconciled = (item ?: optimistic).copy(
+                            liked = serverLiked ?: optimistic.liked,
+                            likes = serverLikes ?: optimistic.likes,
+                            likeCount = serverLikes ?: optimistic.likeCount,
+                        )
+                        item = reconciled
+                        onStateUpdated(reconciled)
+                    }
+                }
+            } finally {
+                liking = false
+            }
         }
     }
 

@@ -509,7 +509,7 @@ class ForHappyApiClient(
         return runCatching { ForHappyJson.decodeFromString<DaysResponse>(res.body) }.getOrDefault(DaysResponse())
     }
 
-    suspend fun fetchMemesPage(
+    suspend fun fetchMemesPageResult(
         limit: Int = 30,
         offset: Int = 0,
         page: Int? = null,
@@ -526,7 +526,7 @@ class ForHappyApiClient(
         nsfwHide: Boolean = false,
         nsfwModeParam: String? = null,
         author: String? = null,
-    ): MemesPageResponse {
+    ): Result<MemesPageResponse> {
         val effectiveNsfw = nsfwModeParam ?: if (nsfwHide) "0" else null
         val usePageParam = page != null && page > 0 && day.isNullOrBlank() && (focus == null || focus <= 0L)
         val q = buildList {
@@ -564,26 +564,76 @@ class ForHappyApiClient(
         } else {
             executeRawJson("GET", "/api/memes?$q")
         }
-        if (res.code !in 200..299) return MemesPageResponse()
-        val obj = runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull() ?: return MemesPageResponse()
-        val arr = obj["items"] ?: obj["memes"] ?: return MemesPageResponse()
+        if (res.code == 0) {
+            return Result.failure(IllegalStateException("网络异常，请检查连接后重试"))
+        }
+        if (res.code !in 200..299) {
+            val serverErr = runCatching {
+                ForHappyJson.parseToJsonElement(res.body).jsonObject["error"]?.jsonPrimitive?.contentOrNull
+            }.getOrNull()?.takeIf { it.isNotBlank() }
+            return Result.failure(IllegalStateException(serverErr ?: "加载失败 (HTTP ${res.code})"))
+        }
+        val obj = runCatching { ForHappyJson.parseToJsonElement(res.body).jsonObject }.getOrNull()
+            ?: return Result.failure(IllegalStateException("数据解析失败"))
+        val arr = obj["items"] ?: obj["memes"]
+            ?: return Result.failure(IllegalStateException("数据解析失败"))
         val items = runCatching {
             ForHappyJson.decodeFromJsonElement(ListSerializer(MemeItem.serializer()), arr)
-        }.getOrDefault(emptyList())
+        }.getOrElse {
+            return Result.failure(IllegalStateException("数据解析失败", it))
+        }
         val respOffset = obj["offset"]?.jsonPrimitive?.intOrNull ?: offset
         val more = obj["more"]?.jsonPrimitive?.booleanOrNull ?: (items.size >= limit)
         val anchor = obj["anchor"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
         val unseenTotal = obj["unseen_total"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.intOrNull
         val total = obj["total"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.intOrNull
-        return MemesPageResponse(
-            items = items,
-            offset = respOffset,
-            more = more,
-            anchor = anchor,
-            unseenTotal = unseenTotal,
-            total = total,
+        return Result.success(
+            MemesPageResponse(
+                items = items,
+                offset = respOffset,
+                more = more,
+                anchor = anchor,
+                unseenTotal = unseenTotal,
+                total = total,
+            ),
         )
     }
+
+    suspend fun fetchMemesPage(
+        limit: Int = 30,
+        offset: Int = 0,
+        page: Int? = null,
+        day: String? = null,
+        focus: Long? = null,
+        tag: String? = null,
+        query: String? = null,
+        series: String? = null,
+        sort: String = "new",
+        unseenOnly: Boolean = false,
+        beforeAnchor: String? = null,
+        guestSeenIds: List<Long> = emptyList(),
+        textFilter: String = "",
+        nsfwHide: Boolean = false,
+        nsfwModeParam: String? = null,
+        author: String? = null,
+    ): MemesPageResponse = fetchMemesPageResult(
+        limit = limit,
+        offset = offset,
+        page = page,
+        day = day,
+        focus = focus,
+        tag = tag,
+        query = query,
+        series = series,
+        sort = sort,
+        unseenOnly = unseenOnly,
+        beforeAnchor = beforeAnchor,
+        guestSeenIds = guestSeenIds,
+        textFilter = textFilter,
+        nsfwHide = nsfwHide,
+        nsfwModeParam = nsfwModeParam,
+        author = author,
+    ).getOrDefault(MemesPageResponse())
 
     suspend fun fetchMemes(
         limit: Int = 30,

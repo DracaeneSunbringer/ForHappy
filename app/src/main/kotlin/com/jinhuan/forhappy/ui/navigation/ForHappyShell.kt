@@ -1656,6 +1656,7 @@ fun ForHappyShell(
             onEdited = {
                 wallRefreshSignal++
             },
+            onRequireLogin = { showLoginModal = true },
             onDismiss = { activeComposeRequest = null },
         )
     }
